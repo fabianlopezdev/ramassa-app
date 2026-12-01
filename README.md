@@ -238,10 +238,11 @@ How it is wired:
   in every other build.
 - The `eas-build-pre-install` hook refuses `APP_VARIANT` and
   `EXPO_PUBLIC_TEST_SIGN_IN` on any production profile.
-- Staging Android builds without `google-services.json`, because that file only
-  knows `com.ramassa.app`. Push notifications are therefore off on staging. Add an
-  Android app `com.ramassa.app.staging` to the Firebase project first if staging
-  ever needs push.
+- `google-services.json` lists two Android apps of the Firebase project
+  `ramassa-app`: `com.ramassa.app` and `com.ramassa.app.staging` (RAPP-978), so
+  the staging build registers for push notifications too. Expo keeps the sending
+  key per package: the staging package needs its own FCM V1 key in the EAS
+  credentials, or a notification to a staging phone is refused.
 
 ### 1. Set the EAS preview environment (names only, values from the staging project)
 

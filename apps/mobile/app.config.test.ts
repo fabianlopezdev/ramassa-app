@@ -69,23 +69,25 @@ describe('the staging variant is a separate app that takes over-the-air updates'
     expect(staging().android?.package).toBe('com.ramassa.app.staging');
   });
 
-  test('it drops the Firebase file, whose only Android client is the real package', () => {
+  test('it keeps the Firebase file, which lists the real package and the staging one (RAPP-978)', () => {
     const firebase = readJson<{
       client: { client_info: { android_client_info: { package_name: string } } }[];
     }>('google-services.json');
     const packages = firebase.client.map(
       (client) => client.client_info.android_client_info.package_name,
     );
-    expect(packages).not.toContain(STAGING_ANDROID_PACKAGE);
-    expect(staging().android?.googleServicesFile).toBeUndefined();
+    // Without its package in the file the staging build fails, and without the
+    // file the staging app never registers for notifications.
+    expect(packages).toContain('com.ramassa.app');
+    expect(packages).toContain(STAGING_ANDROID_PACKAGE);
+    expect(staging().android?.googleServicesFile).toBe('./google-services.json');
   });
 
   test('everything else on Android and the shared settings stay as in app.json', () => {
     const base = baseConfig();
     const resolved = staging();
-    const { googleServicesFile, package: basePackage, ...baseAndroid } = base.android ?? {};
+    const { package: basePackage, ...baseAndroid } = base.android ?? {};
     const { package: stagingPackage, ...stagingAndroid } = resolved.android ?? {};
-    expect(googleServicesFile).toBe('./google-services.json');
     expect(basePackage).toBe('com.ramassa.app');
     expect(stagingPackage).toBe(STAGING_ANDROID_PACKAGE);
     expect(stagingAndroid).toEqual(baseAndroid);
