@@ -100,12 +100,13 @@ export function resolveAppConfig(config: ExpoConfig, env: AppVariantEnv): ExpoCo
   if (!isStagingVariant(env)) return config;
 
   const iosBundleIdentifier = readStagingIosBundleIdentifier(env);
+  // google-services.json lists both Android packages, the real one and the
+  // staging one (RAPP-978). The Google Services Gradle plugin picks the client
+  // that matches the package and throws when none does
+  // (https://firebase.google.com/docs/android/google-services-plugin-and-file),
+  // so the staging package must stay in that file for staging to build and to
+  // register for notifications.
   const android = { ...config.android, package: STAGING_ANDROID_PACKAGE };
-  // google-services.json has one Android client, `com.ramassa.app`, and the
-  // Google Services Gradle plugin throws when no client matches the package
-  // (https://firebase.google.com/docs/android/google-services-plugin-and-file).
-  // Staging therefore builds without Firebase: push registration fails quietly.
-  delete android.googleServicesFile;
   const ios = { ...config.ios };
   delete ios.bundleIdentifier;
   if (iosBundleIdentifier !== undefined) {
