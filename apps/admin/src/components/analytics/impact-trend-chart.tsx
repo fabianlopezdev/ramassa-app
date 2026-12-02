@@ -15,14 +15,20 @@ const MAX_TREND_POINTS = 12;
 export function ImpactTrendChart({ points }: { readonly points: readonly TrendPoint[] }) {
   const { t, i18n } = useTranslation('admin');
   const visiblePoints = points.slice(-MAX_TREND_POINTS);
+  const language = i18n?.resolvedLanguage ?? 'ca';
+  // The screen-reader table names the full month and year; the axis keeps
+  // each label short so twelve months fit side by side.
   const formatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n?.resolvedLanguage ?? 'ca', {
-        month: 'short',
-        year: '2-digit',
-        timeZone: 'UTC',
-      }),
-    [i18n?.resolvedLanguage],
+    () => new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+    [language],
+  );
+  const monthLabel = useMemo(
+    () => new Intl.DateTimeFormat(language, { month: 'short', timeZone: 'UTC' }),
+    [language],
+  );
+  const yearLabel = useMemo(
+    () => new Intl.DateTimeFormat(language, { year: 'numeric', timeZone: 'UTC' }),
+    [language],
   );
   const plotWidth = CHART_WIDTH - CHART_LEFT - CHART_RIGHT;
   const plotHeight = CHART_HEIGHT - CHART_TOP - CHART_BOTTOM;
@@ -79,27 +85,43 @@ export function ImpactTrendChart({ points }: { readonly points: readonly TrendPo
             strokeLinejoin="round"
           />
         ) : null}
-        {visiblePoints.map((point, index) => (
-          <g key={point.monthStart}>
-            <circle
-              cx={x(index)}
-              cy={y(point.attendanceRate)}
-              r="5"
-              fill="var(--background)"
-              stroke="var(--primary)"
-              strokeWidth="3"
-            />
-            <text
-              x={x(index)}
-              y={CHART_HEIGHT - 18}
-              textAnchor="middle"
-              fill="var(--muted-foreground)"
-              fontSize="12"
-            >
-              {formatter.format(new Date(`${point.monthStart}T00:00:00Z`))}
-            </text>
-          </g>
-        ))}
+        {visiblePoints.map((point, index) => {
+          const month = new Date(`${point.monthStart}T00:00:00Z`);
+          // The year sits under the first month and under every January.
+          const showYear = index === 0 || month.getUTCMonth() === 0;
+          return (
+            <g key={point.monthStart}>
+              <circle
+                cx={x(index)}
+                cy={y(point.attendanceRate)}
+                r="5"
+                fill="var(--background)"
+                stroke="var(--primary)"
+                strokeWidth="3"
+              />
+              <text
+                x={x(index)}
+                y={CHART_HEIGHT - 22}
+                textAnchor="middle"
+                fill="var(--muted-foreground)"
+                fontSize="12"
+              >
+                {monthLabel.format(month)}
+              </text>
+              {showYear ? (
+                <text
+                  x={x(index)}
+                  y={CHART_HEIGHT - 6}
+                  textAnchor="middle"
+                  fill="var(--muted-foreground)"
+                  fontSize="12"
+                >
+                  {yearLabel.format(month)}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
       </svg>
       <table className="sr-only" data-testid="impact-trend-table">
         <caption>{t('impactTrendTableCaption')}</caption>
