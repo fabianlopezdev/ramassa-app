@@ -14,6 +14,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { useState, type FormEvent } from 'react';
@@ -105,107 +106,109 @@ export function ParticipantConsents({
   };
 
   return (
-    <section
-      aria-labelledby="participant-consents-title"
-      className="flex flex-col gap-4 rounded-xl border bg-card p-5"
-      data-testid="participant-consents-section"
-    >
-      <h2 id="participant-consents-title" className="text-start text-lg font-semibold">
-        {t('consents.title')}
-      </h2>
-      {rows.length === 0 ? (
-        <p className="text-start text-sm text-muted-foreground">{t('consents.none')}</p>
-      ) : (
-        <ul className="flex flex-col gap-3" data-testid="participant-consents">
-          {rows.map((row) => {
-            const current = row.history[0];
-            return (
-              <li
-                key={row.id}
-                className="flex flex-col gap-2 rounded-lg border p-3"
-                data-testid={`participant-consent-${row.key}`}
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="min-w-0 flex-1 text-start text-sm font-medium">{row.name}</p>
-                  <Badge variant={current?.granted ? 'secondary' : 'outline'}>
-                    {current === undefined
-                      ? t('consents.undecided')
-                      : current.granted
-                        ? t('consents.granted')
-                        : t('consents.notGranted')}
-                  </Badge>
-                </div>
-                {current?.wording ? (
-                  // The words she was shown (RAPP-614), in the language she read them.
-                  <p
-                    className="text-start text-xs text-muted-foreground"
-                    lang={current.language ?? undefined}
-                    dir="auto"
-                  >
-                    {current.wording}
-                  </p>
-                ) : null}
-                {row.history.length === 0 ? null : (
-                  <ol className="flex flex-col gap-1 text-start text-xs">
-                    {row.history.map((decision, index) => (
-                      <li key={`${decision.decidedAt}-${index}`} className="flex flex-col">
-                        <span>
-                          {[
-                            date(decision.decidedAt),
-                            decision.granted ? t('consents.granted') : t('consents.notGranted'),
-                            t(`consents.method.${decision.method}`, {
-                              defaultValue: decision.method,
-                            }),
-                            source(decision),
-                            decision.recordedByName,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                        {decision.reason === null ? null : (
-                          <span className="text-muted-foreground">{decision.reason}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-                {canRecord ? (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setRecording({ row, kind: 'paper' })}
-                      data-testid={`participant-consent-paper-${row.key}`}
+    <Card asChild className="flex flex-col gap-4">
+      <section
+        aria-labelledby="participant-consents-title"
+
+        data-testid="participant-consents-section"
+      >
+        <CardTitle asChild>
+          <h2 id="participant-consents-title">{t('consents.title')}</h2>
+        </CardTitle>
+        {rows.length === 0 ? (
+          <p className="text-start text-sm text-muted-foreground">{t('consents.none')}</p>
+        ) : (
+          <ul className="flex flex-col gap-3" data-testid="participant-consents">
+            {rows.map((row) => {
+              const current = row.history[0];
+              return (
+                <li
+                  key={row.id}
+                  className="flex flex-col gap-2 rounded-lg border p-3"
+                  data-testid={`participant-consent-${row.key}`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="min-w-0 flex-1 text-start text-sm font-medium">{row.name}</p>
+                    <Badge variant={current?.granted ? 'secondary' : 'outline'}>
+                      {current === undefined
+                        ? t('consents.undecided')
+                        : current.granted
+                          ? t('consents.granted')
+                          : t('consents.notGranted')}
+                    </Badge>
+                  </div>
+                  {current?.wording ? (
+                    // The words she was shown (RAPP-614), in the language she read them.
+                    <p
+                      className="text-start text-xs text-muted-foreground"
+                      lang={current.language ?? undefined}
+                      dir="auto"
                     >
-                      {t('consents.recordPaper')}
-                    </Button>
-                    {current?.granted ? (
+                      {current.wording}
+                    </p>
+                  ) : null}
+                  {row.history.length === 0 ? null : (
+                    <ol className="flex flex-col gap-1 text-start text-xs">
+                      {row.history.map((decision, index) => (
+                        <li key={`${decision.decidedAt}-${index}`} className="flex flex-col">
+                          <span>
+                            {[
+                              date(decision.decidedAt),
+                              decision.granted ? t('consents.granted') : t('consents.notGranted'),
+                              t(`consents.method.${decision.method}`, {
+                                defaultValue: decision.method,
+                              }),
+                              source(decision),
+                              decision.recordedByName,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                          {decision.reason === null ? null : (
+                            <span className="text-muted-foreground">{decision.reason}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                  {canRecord ? (
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => setRecording({ row, kind: 'withdraw' })}
-                        data-testid={`participant-consent-withdraw-${row.key}`}
+                        onClick={() => setRecording({ row, kind: 'paper' })}
+                        data-testid={`participant-consent-paper-${row.key}`}
                       >
-                        {t('consents.withdraw')}
+                        {t('consents.recordPaper')}
                       </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {recording === null ? null : (
-        <RecordConsentDialog
-          recording={recording}
-          onClose={() => setRecording(null)}
-          onRecord={onRecord}
-        />
-      )}
-    </section>
+                      {current?.granted ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setRecording({ row, kind: 'withdraw' })}
+                          data-testid={`participant-consent-withdraw-${row.key}`}
+                        >
+                          {t('consents.withdraw')}
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {recording === null ? null : (
+          <RecordConsentDialog
+            recording={recording}
+            onClose={() => setRecording(null)}
+            onRecord={onRecord}
+          />
+        )}
+      </section>
+    </Card>
   );
 }
 

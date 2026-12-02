@@ -16,6 +16,7 @@
 
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { TableCard } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -46,49 +47,51 @@ export function DeletionRequestsTable({ requests }: DeletionRequestsTableProps) 
       {requests.length === 0 ? (
         <p className="text-start text-sm text-muted-foreground">{t('deletionRequestsEmpty')}</p>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('deletionRequestColumnParticipant')}</TableHead>
-              <TableHead>{t('deletionRequestColumnReason')}</TableHead>
-              <TableHead>{t('deletionRequestColumnCreated')}</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {requests.map((request) => (
-              <TableRow key={request.id}>
-                <TableCell>
-                  {/* Her name since RAPP-286; the id only when the name cannot be read. */}
-                  {request.participant === null ? (
-                    <span className="font-mono text-xs">{request.profile_id}</span>
-                  ) : (
-                    `${request.participant.first_name} ${request.participant.last_name}`.trim() ||
-                    t('profile.anonymizedName')
-                  )}
-                </TableCell>
-                <TableCell>
-                  {request.reason === null || request.reason.trim().length === 0 ? (
-                    <span className="text-muted-foreground">{t('deletionRequestNoReason')}</span>
-                  ) : (
-                    request.reason
-                  )}
-                </TableCell>
-                <TableCell>{new Date(request.created_at).toLocaleDateString(locale)}</TableCell>
-                <TableCell>
-                  <Button asChild size="lg" variant="outline">
-                    <Link
-                      to="/participants/$participantId"
-                      params={{ participantId: request.profile_id }}
-                    >
-                      {t('deletionRequestOpen')}
-                    </Link>
-                  </Button>
-                </TableCell>
+        <TableCard>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('deletionRequestColumnParticipant')}</TableHead>
+                <TableHead>{t('deletionRequestColumnReason')}</TableHead>
+                <TableHead>{t('deletionRequestColumnCreated')}</TableHead>
+                <TableHead />
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {requests.map((request) => (
+                <TableRow key={request.id}>
+                  <TableCell>
+                    {/* Her name since RAPP-286; the id only when the name cannot be read. */}
+                    {request.participant === null ? (
+                      <span className="font-mono text-xs">{request.profile_id}</span>
+                    ) : (
+                      `${request.participant.first_name} ${request.participant.last_name}`.trim() ||
+                      t('profile.anonymizedName')
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {request.reason === null || request.reason.trim().length === 0 ? (
+                      <span className="text-muted-foreground">{t('deletionRequestNoReason')}</span>
+                    ) : (
+                      request.reason
+                    )}
+                  </TableCell>
+                  <TableCell>{new Date(request.created_at).toLocaleDateString(locale)}</TableCell>
+                  <TableCell>
+                    <Button asChild size="lg" variant="outline">
+                      <Link
+                        to="/participants/$participantId"
+                        params={{ participantId: request.profile_id }}
+                      >
+                        {t('deletionRequestOpen')}
+                      </Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableCard>
       )}
     </Page>
   );

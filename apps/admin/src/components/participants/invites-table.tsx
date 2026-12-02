@@ -12,9 +12,11 @@
  * would be all harness and no horse.
  */
 
+import { EmptyState } from '@/components/layout/empty-state';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { TableCard } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -75,41 +77,43 @@ export function InvitesTable({ invites }: InvitesTableProps) {
       </header>
 
       {invites.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-md border border-dashed p-8">
+        <EmptyState className="flex flex-col items-start gap-3">
           <p className="font-medium">{t('invitesEmpty')}</p>
-        </div>
+        </EmptyState>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-start">{t('inviteColumnEmail')}</TableHead>
-              <TableHead className="text-start">{t('columnEntity')}</TableHead>
-              <TableHead className="text-start">{t('inviteColumnInvitedBy')}</TableHead>
-              <TableHead className="text-start">{t('inviteColumnCreated')}</TableHead>
-              <TableHead className="text-start">{t('inviteColumnExpires')}</TableHead>
-              <TableHead className="text-start">{t('inviteColumnStatus')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {invites.map((invite) => {
-              const status = inviteStatus(invite, now);
-              return (
-                <TableRow key={invite.id}>
-                  <TableCell className="font-medium">{invite.email}</TableCell>
-                  <TableCell>{invite.reference_entity ?? none}</TableCell>
-                  <TableCell>{inviterName(invite) ?? t('noteAuthorUnknown')}</TableCell>
-                  <TableCell>{new Date(invite.created_at).toLocaleDateString(locale)}</TableCell>
-                  <TableCell>{new Date(invite.expires_at).toLocaleDateString(locale)}</TableCell>
-                  <TableCell>
-                    <Badge variant={STATUS_BADGE_VARIANT[status]}>
-                      {t(`inviteStatus${status.charAt(0).toUpperCase()}${status.slice(1)}`)}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        <TableCard>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-start">{t('inviteColumnEmail')}</TableHead>
+                <TableHead className="text-start">{t('columnEntity')}</TableHead>
+                <TableHead className="text-start">{t('inviteColumnInvitedBy')}</TableHead>
+                <TableHead className="text-start">{t('inviteColumnCreated')}</TableHead>
+                <TableHead className="text-start">{t('inviteColumnExpires')}</TableHead>
+                <TableHead className="text-start">{t('inviteColumnStatus')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {invites.map((invite) => {
+                const status = inviteStatus(invite, now);
+                return (
+                  <TableRow key={invite.id}>
+                    <TableCell className="font-medium">{invite.email}</TableCell>
+                    <TableCell>{invite.reference_entity ?? none}</TableCell>
+                    <TableCell>{inviterName(invite) ?? t('noteAuthorUnknown')}</TableCell>
+                    <TableCell>{new Date(invite.created_at).toLocaleDateString(locale)}</TableCell>
+                    <TableCell>{new Date(invite.expires_at).toLocaleDateString(locale)}</TableCell>
+                    <TableCell>
+                      <Badge variant={STATUS_BADGE_VARIANT[status]}>
+                        {t(`inviteStatus${status.charAt(0).toUpperCase()}${status.slice(1)}`)}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableCard>
       )}
     </Page>
   );

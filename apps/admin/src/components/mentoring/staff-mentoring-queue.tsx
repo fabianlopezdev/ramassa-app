@@ -1,6 +1,8 @@
 import { FormAnswerList } from '@/components/custom-forms/form-answer-list';
+import { ErrorNotice } from '@/components/layout/error-notice';
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/lib/supabase';
@@ -130,165 +132,164 @@ export function StaffMentoringQueue({
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {topicSummary.map((item) => (
-            <div key={item.topic} className="rounded-xl border bg-card p-4 text-card-foreground">
+            <Card key={item.topic}>
               <p className="text-sm text-muted-foreground">{t(topicKey[item.topic])}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{item.count}</p>
-            </div>
+            </Card>
           ))}
         </div>
       </section>
 
       {errorCode === null ? null : (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-        >
+        <ErrorNotice>
           {t('submitFailed')} ({errorCode})
-        </p>
+        </ErrorNotice>
       )}
 
       {requests.length === 0 ? (
-        <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">
-          {t('adminEmpty')}
-        </p>
+        <Card asChild className="text-center text-muted-foreground">
+          <p>{t('adminEmpty')}</p>
+        </Card>
       ) : (
         <ol data-testid="mentoring-queue" className="grid gap-4 lg:grid-cols-2">
           {requests.map((request) => {
             const draft = draftFor(request);
             const isSaving = savingId === request.id;
             return (
-              <li
-                key={request.id}
-                data-testid={`mentoring-row-${request.id}`}
-                className="space-y-5 rounded-xl border bg-card p-5 text-card-foreground shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <h2 className="text-lg font-semibold">
-                      {t('adminPlayer', {
-                        name: `${request.playerFirstName} ${request.playerLastName}`,
-                      })}
-                    </h2>
+              <Card asChild className="space-y-5" key={request.id}>
+                <li data-testid={`mentoring-row-${request.id}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <CardTitle asChild>
+                        <h2>
+                          {t('adminPlayer', {
+                            name: `${request.playerFirstName} ${request.playerLastName}`,
+                          })}
+                        </h2>
+                      </CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        {t('adminRequested', {
+                          date: formatter.format(new Date(request.createdAt)),
+                        })}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
+                      {t(
+                        request.status === 'requested'
+                          ? 'statusRequested'
+                          : request.status === 'scheduled'
+                            ? 'statusScheduled'
+                            : request.status === 'completed'
+                              ? 'statusCompleted'
+                              : 'statusCancelled',
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 rounded-lg bg-muted/50 p-4">
+                    <p className="font-semibold">{t(topicKey[request.topic])}</p>
+                    {request.topicDetail === null ? null : (
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          {t('adminRequestDetail')}
+                        </p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm">{request.topicDetail}</p>
+                      </div>
+                    )}
+                    {/* Her answers to the questions staff added to the form (RAPP-940). */}
+                    <FormAnswerList
+                      testId={`mentoring-answers-${request.id}`}
+                      answers={request.answers}
+                    />
                     <p className="text-sm text-muted-foreground">
-                      {t('adminRequested', { date: formatter.format(new Date(request.createdAt)) })}
+                      {t('adminPreferred', {
+                        value:
+                          request.preferredDate === null
+                            ? t('adminNoPreference')
+                            : formatPreferredSlot(
+                                request.preferredDate,
+                                request.preferredTime,
+                                preferredDateFormatter,
+                                preferredTimeFormatter,
+                              ),
+                      })}
                     </p>
                   </div>
-                  <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
-                    {t(
-                      request.status === 'requested'
-                        ? 'statusRequested'
-                        : request.status === 'scheduled'
-                          ? 'statusScheduled'
-                          : request.status === 'completed'
-                            ? 'statusCompleted'
-                            : 'statusCancelled',
-                    )}
-                  </span>
-                </div>
 
-                <div className="space-y-2 rounded-lg bg-muted/50 p-4">
-                  <p className="font-semibold">{t(topicKey[request.topic])}</p>
-                  {request.topicDetail === null ? null : (
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground">
-                        {t('adminRequestDetail')}
-                      </p>
-                      <p className="mt-1 whitespace-pre-wrap text-sm">{request.topicDetail}</p>
+                  {request.status === 'completed' || request.status === 'cancelled' ? null : (
+                    <div className="space-y-4">
+                      <label className="block space-y-1.5">
+                        <span className="text-sm font-medium">{t('adminSchedule')}</span>
+                        <Input
+                          data-testid={`mentoring-schedule-${request.id}`}
+                          type="datetime-local"
+                          value={draft.scheduledAt}
+                          onChange={(event) =>
+                            updateDraft(request, { scheduledAt: event.target.value })
+                          }
+                        />
+                      </label>
+                      <label className="block space-y-1.5">
+                        <span className="text-sm font-medium">{t('adminAssignee')}</span>
+                        <select
+                          data-testid={`mentoring-assignee-${request.id}`}
+                          value={draft.assignedStaffId}
+                          onChange={(event) =>
+                            updateDraft(request, { assignedStaffId: event.target.value })
+                          }
+                          className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        >
+                          {staff.map((member) => (
+                            <option key={member.id} value={member.id}>
+                              {`${member.firstName} ${member.lastName}`}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block space-y-1.5">
+                        <span className="text-sm font-medium">{t('adminStaffNotes')}</span>
+                        <Textarea
+                          data-testid={`mentoring-notes-${request.id}`}
+                          value={draft.staffNotes}
+                          maxLength={2000}
+                          onChange={(event) =>
+                            updateDraft(request, { staffNotes: event.target.value })
+                          }
+                        />
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          data-testid={`mentoring-submit-schedule-${request.id}`}
+                          disabled={
+                            isSaving ||
+                            draft.scheduledAt.length === 0 ||
+                            draft.assignedStaffId.length === 0
+                          }
+                          onClick={() => void schedule(request)}
+                        >
+                          {isSaving
+                            ? t('adminSaving')
+                            : t(
+                                request.status === 'scheduled'
+                                  ? 'adminRescheduleAction'
+                                  : 'adminScheduleAction',
+                              )}
+                        </Button>
+                        {request.status === 'scheduled' ? (
+                          <Button
+                            data-testid={`mentoring-complete-${request.id}`}
+                            variant="outline"
+                            disabled={isSaving}
+                            onClick={() => void complete(request)}
+                          >
+                            {t('adminCompleteAction')}
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
                   )}
-                  {/* Her answers to the questions staff added to the form (RAPP-940). */}
-                  <FormAnswerList
-                    testId={`mentoring-answers-${request.id}`}
-                    answers={request.answers}
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    {t('adminPreferred', {
-                      value:
-                        request.preferredDate === null
-                          ? t('adminNoPreference')
-                          : formatPreferredSlot(
-                              request.preferredDate,
-                              request.preferredTime,
-                              preferredDateFormatter,
-                              preferredTimeFormatter,
-                            ),
-                    })}
-                  </p>
-                </div>
-
-                {request.status === 'completed' || request.status === 'cancelled' ? null : (
-                  <div className="space-y-4">
-                    <label className="block space-y-1.5">
-                      <span className="text-sm font-medium">{t('adminSchedule')}</span>
-                      <Input
-                        data-testid={`mentoring-schedule-${request.id}`}
-                        type="datetime-local"
-                        value={draft.scheduledAt}
-                        onChange={(event) =>
-                          updateDraft(request, { scheduledAt: event.target.value })
-                        }
-                      />
-                    </label>
-                    <label className="block space-y-1.5">
-                      <span className="text-sm font-medium">{t('adminAssignee')}</span>
-                      <select
-                        data-testid={`mentoring-assignee-${request.id}`}
-                        value={draft.assignedStaffId}
-                        onChange={(event) =>
-                          updateDraft(request, { assignedStaffId: event.target.value })
-                        }
-                        className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                      >
-                        {staff.map((member) => (
-                          <option key={member.id} value={member.id}>
-                            {`${member.firstName} ${member.lastName}`}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="block space-y-1.5">
-                      <span className="text-sm font-medium">{t('adminStaffNotes')}</span>
-                      <Textarea
-                        data-testid={`mentoring-notes-${request.id}`}
-                        value={draft.staffNotes}
-                        maxLength={2000}
-                        onChange={(event) =>
-                          updateDraft(request, { staffNotes: event.target.value })
-                        }
-                      />
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        data-testid={`mentoring-submit-schedule-${request.id}`}
-                        disabled={
-                          isSaving ||
-                          draft.scheduledAt.length === 0 ||
-                          draft.assignedStaffId.length === 0
-                        }
-                        onClick={() => void schedule(request)}
-                      >
-                        {isSaving
-                          ? t('adminSaving')
-                          : t(
-                              request.status === 'scheduled'
-                                ? 'adminRescheduleAction'
-                                : 'adminScheduleAction',
-                            )}
-                      </Button>
-                      {request.status === 'scheduled' ? (
-                        <Button
-                          data-testid={`mentoring-complete-${request.id}`}
-                          variant="outline"
-                          disabled={isSaving}
-                          onClick={() => void complete(request)}
-                        >
-                          {t('adminCompleteAction')}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                )}
-              </li>
+                </li>
+              </Card>
             );
           })}
         </ol>

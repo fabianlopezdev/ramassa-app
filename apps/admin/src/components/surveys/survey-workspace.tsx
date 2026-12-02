@@ -4,6 +4,7 @@ import { TranslationReviewPanel } from '@/components/content/translation-review-
 import { Page } from '@/components/layout/page';
 import { AudiencePicker } from '@/components/notifications/audience-picker';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -348,201 +349,207 @@ export function SurveyWorkspace({
       </header>
 
       {isArchive ? null : (
-      <form
-        onSubmit={submit}
-        className="space-y-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
-      >
-        <h2 className="text-xl font-semibold">{t('newSurvey')}</h2>
-        <MultilingualEditor
-          fieldId="survey-title"
-          sourceLabel={t('surveyTitle')}
-          sourceValue={title}
-          review={titleReview.review}
-          maxLength={160}
-          onSourceChange={(value) => {
-            setTitle(value);
-            titleReview.reset();
-          }}
-          onTranslationChange={titleReview.edit}
-          translationNamespace="surveys"
-        />
-        <TranslationReviewPanel
-          fieldId="survey-title"
-          review={titleReview.review}
-          onApprove={titleReview.approve}
-          onReject={titleReview.reject}
-          onApproveAll={() => approveAll(titleReview.review, titleReview.approve)}
-          translationNamespace="surveys"
-        />
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={title.trim().length === 0 || generatingTitle}
-          onClick={() => void generateTitle()}
-        >
-          {generatingTitle ? t('generating') : t('generateTranslations')}
-        </Button>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          <label className="grid gap-2 text-sm font-medium">
-            {t('eventLabel')}
-            <select
-              value={eventId}
-              onChange={(event) => setEventId(event.target.value)}
-              className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
-            >
-              <option value="">{t('noEvent')}</option>
-              {options.events.map((event) => (
-                <option key={event.id} value={event.id}>
-                  {event.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-2 text-sm font-medium">
-            {t('publishAt')}
-            <Input
-              type="datetime-local"
-              value={publishedAt}
-              onChange={(event) => setPublishedAt(event.target.value)}
-              required
+        <Card asChild className="space-y-6">
+          <form onSubmit={submit}>
+            <CardTitle asChild>
+              <h2>{t('newSurvey')}</h2>
+            </CardTitle>
+            <MultilingualEditor
+              fieldId="survey-title"
+              sourceLabel={t('surveyTitle')}
+              sourceValue={title}
+              review={titleReview.review}
+              maxLength={160}
+              onSourceChange={(value) => {
+                setTitle(value);
+                titleReview.reset();
+              }}
+              onTranslationChange={titleReview.edit}
+              translationNamespace="surveys"
             />
-          </label>
-          <label className="grid gap-2 text-sm font-medium">
-            {t('closesAt')}
-            <Input
-              type="datetime-local"
-              value={closesAt}
-              onChange={(event) => setClosesAt(event.target.value)}
+            <TranslationReviewPanel
+              fieldId="survey-title"
+              review={titleReview.review}
+              onApprove={titleReview.approve}
+              onReject={titleReview.reject}
+              onApproveAll={() => approveAll(titleReview.review, titleReview.approve)}
+              translationNamespace="surveys"
             />
-          </label>
-        </div>
-
-        <fieldset className="rounded-xl border border-neutral-200 p-4">
-          <legend className="px-2 font-semibold">{t('notifications:audienceTitle')}</legend>
-          <AudiencePicker
-            idPrefix="survey"
-            audience={audience}
-            groups={groups}
-            options={options}
-            onChange={setAudience}
-          />
-        </fieldset>
-
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold">{t('questionsTitle')}</h3>
             <Button
               type="button"
-              variant="outline"
-              onClick={() => setQuestions((current) => [...current, newQuestion()])}
+              variant="secondary"
+              disabled={title.trim().length === 0 || generatingTitle}
+              onClick={() => void generateTitle()}
             >
-              {t('addQuestion')}
+              {generatingTitle ? t('generating') : t('generateTranslations')}
             </Button>
-          </div>
-          {questions.map((question, index) => (
-            <article
-              key={question.id}
-              data-testid={`survey-question-${index}`}
-              className="space-y-4 rounded-xl border border-neutral-200 p-4"
-            >
-              <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-                <label className="grid gap-2 text-sm font-medium">
-                  {t('questionType')}
-                  <select
-                    value={question.type}
-                    onChange={(event) => {
-                      const type = event.target.value as SurveyQuestionType;
-                      updateQuestion(question.id, {
-                        type,
-                        required: type !== 'free_text',
-                        options:
-                          type === 'multiple_choice'
-                            ? [
-                                { id: 'option_1', label: blankCopy() },
-                                { id: 'option_2', label: blankCopy() },
-                              ]
-                            : null,
-                      });
-                    }}
-                    className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
-                  >
-                    {QUESTION_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {t(type)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    checked={question.required}
-                    onChange={(event) =>
-                      updateQuestion(question.id, { required: event.target.checked })
-                    }
-                  />
-                  {t('required')}
-                </label>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <label className="grid gap-2 text-sm font-medium">
+                {t('eventLabel')}
+                <select
+                  value={eventId}
+                  onChange={(event) => setEventId(event.target.value)}
+                  className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
+                >
+                  <option value="">{t('noEvent')}</option>
+                  {options.events.map((event) => (
+                    <option key={event.id} value={event.id}>
+                      {event.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-2 text-sm font-medium">
+                {t('publishAt')}
+                <Input
+                  type="datetime-local"
+                  value={publishedAt}
+                  onChange={(event) => setPublishedAt(event.target.value)}
+                  required
+                />
+              </label>
+              <label className="grid gap-2 text-sm font-medium">
+                {t('closesAt')}
+                <Input
+                  type="datetime-local"
+                  value={closesAt}
+                  onChange={(event) => setClosesAt(event.target.value)}
+                />
+              </label>
+            </div>
+
+            <Card asChild>
+              <fieldset>
+                <legend className="px-2 font-semibold">{t('notifications:audienceTitle')}</legend>
+                <AudiencePicker
+                  idPrefix="survey"
+                  audience={audience}
+                  groups={groups}
+                  options={options}
+                  onChange={setAudience}
+                />
+              </fieldset>
+            </Card>
+
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-lg font-semibold">{t('questionsTitle')}</h3>
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={questions.length === 1}
-                  onClick={() =>
-                    setQuestions((current) => current.filter((item) => item.id !== question.id))
-                  }
+                  onClick={() => setQuestions((current) => [...current, newQuestion()])}
                 >
-                  {t('removeQuestion')}
+                  {t('addQuestion')}
                 </Button>
               </div>
-              <QuestionPromptEditor question={question} onUpdate={updateQuestion} />
-              {question.type === 'multiple_choice' ? (
-                <fieldset className="space-y-3 rounded-lg bg-canvas p-4">
-                  <legend className="px-2 font-medium">{t('choices')}</legend>
-                  {question.options?.map((option, optionIndex) => (
-                    <div key={option.id} className="grid gap-2 md:grid-cols-5">
-                      {ALL_LANGUAGES.map((language) => (
-                        <Input
-                          key={language}
-                          aria-label={`${t('choicePlaceholder', { number: optionIndex + 1 })} ${language}`}
-                          value={option.label[language]}
-                          onChange={(event) =>
+              {questions.map((question, index) => (
+                <Card asChild className="space-y-4" key={question.id}>
+                  <article data-testid={`survey-question-${index}`}>
+                    <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+                      <label className="grid gap-2 text-sm font-medium">
+                        {t('questionType')}
+                        <select
+                          value={question.type}
+                          onChange={(event) => {
+                            const type = event.target.value as SurveyQuestionType;
                             updateQuestion(question.id, {
-                              options: question.options?.map((item) =>
-                                item.id === option.id
-                                  ? {
-                                      ...item,
-                                      label: { ...item.label, [language]: event.target.value },
-                                    }
-                                  : item,
-                              ),
-                            })
+                              type,
+                              required: type !== 'free_text',
+                              options:
+                                type === 'multiple_choice'
+                                  ? [
+                                      { id: 'option_1', label: blankCopy() },
+                                      { id: 'option_2', label: blankCopy() },
+                                    ]
+                                  : null,
+                            });
+                          }}
+                          className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
+                        >
+                          {QUESTION_TYPES.map((type) => (
+                            <option key={type} value={type}>
+                              {t(type)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                        <input
+                          type="checkbox"
+                          checked={question.required}
+                          onChange={(event) =>
+                            updateQuestion(question.id, { required: event.target.checked })
                           }
-                          placeholder={`${t('choicePlaceholder', { number: optionIndex + 1 })} (${language})`}
                         />
-                      ))}
+                        {t('required')}
+                      </label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={questions.length === 1}
+                        onClick={() =>
+                          setQuestions((current) =>
+                            current.filter((item) => item.id !== question.id),
+                          )
+                        }
+                      >
+                        {t('removeQuestion')}
+                      </Button>
                     </div>
-                  ))}
-                </fieldset>
-              ) : null}
-            </article>
-          ))}
-        </section>
+                    <QuestionPromptEditor question={question} onUpdate={updateQuestion} />
+                    {question.type === 'multiple_choice' ? (
+                      <fieldset className="space-y-3 rounded-lg bg-canvas p-4">
+                        <legend className="px-2 font-medium">{t('choices')}</legend>
+                        {question.options?.map((option, optionIndex) => (
+                          <div key={option.id} className="grid gap-2 md:grid-cols-5">
+                            {ALL_LANGUAGES.map((language) => (
+                              <Input
+                                key={language}
+                                aria-label={`${t('choicePlaceholder', { number: optionIndex + 1 })} ${language}`}
+                                value={option.label[language]}
+                                onChange={(event) =>
+                                  updateQuestion(question.id, {
+                                    options: question.options?.map((item) =>
+                                      item.id === option.id
+                                        ? {
+                                            ...item,
+                                            label: {
+                                              ...item.label,
+                                              [language]: event.target.value,
+                                            },
+                                          }
+                                        : item,
+                                    ),
+                                  })
+                                }
+                                placeholder={`${t('choicePlaceholder', { number: optionIndex + 1 })} (${language})`}
+                              />
+                            ))}
+                          </div>
+                        ))}
+                      </fieldset>
+                    ) : null}
+                  </article>
+                </Card>
+              ))}
+            </section>
 
-        {notice === 'error' ? (
-          <p role="alert" className="text-sm text-red-700">
-            {titleReview.isPublishable ? t('error') : t('translationRequired')}
-          </p>
-        ) : null}
-        {notice === 'saved' ? (
-          <p role="status" className="text-sm text-green-700">
-            {t('saved')}
-          </p>
-        ) : null}
-        <Button type="submit" disabled={saving}>
-          {saving ? t('saving') : t('savePublish')}
-        </Button>
-      </form>
+            {notice === 'error' ? (
+              <p role="alert" className="text-sm text-red-700">
+                {titleReview.isPublishable ? t('error') : t('translationRequired')}
+              </p>
+            ) : null}
+            {notice === 'saved' ? (
+              <p role="status" className="text-sm text-green-700">
+                {t('saved')}
+              </p>
+            ) : null}
+            <Button type="submit" disabled={saving}>
+              {saving ? t('saving') : t('savePublish')}
+            </Button>
+          </form>
+        </Card>
       )}
 
       <section className="space-y-5" aria-labelledby="survey-results-title">
@@ -596,65 +603,69 @@ export function SurveyWorkspace({
               const aggregate = aggregates.byQuestion[question.id];
               if (!aggregate) return null;
               return (
-                <article
-                  key={question.id}
-                  className="rounded-xl border border-neutral-200 bg-white p-4"
-                >
-                  <h3 className="font-semibold">{question.prompt.ca}</h3>
-                  {aggregate.type === 'rating' ? (
-                    <div className="mt-3 space-y-2">
-                      <strong className="text-2xl">
-                        {t('ratingLabel', { count: aggregate.average.toFixed(1) })}
-                      </strong>
-                      {Object.entries(aggregate.counts).map(([rating, count]) => (
-                        <div key={rating} className="flex items-center gap-2 text-sm">
-                          <span className="w-8">
-                            {rating}
-                            {STAR_SYMBOL}
-                          </span>
-                          <span className="h-2 flex-1 rounded-full bg-muted">
-                            <span
-                              className="block h-2 rounded-full bg-primary"
-                              style={{ width: `${(count / aggregates.responseCount) * 100}%` }}
-                            />
-                          </span>
-                          <span>{count}</span>
+                <Card asChild key={question.id}>
+                  <article>
+                    <CardTitle asChild>
+                      <h3>{question.prompt.ca}</h3>
+                    </CardTitle>
+                    {aggregate.type === 'rating' ? (
+                      <div className="mt-3 space-y-2">
+                        <strong className="text-2xl">
+                          {t('ratingLabel', { count: aggregate.average.toFixed(1) })}
+                        </strong>
+                        {Object.entries(aggregate.counts).map(([rating, count]) => (
+                          <div key={rating} className="flex items-center gap-2 text-sm">
+                            <span className="w-8">
+                              {rating}
+                              {STAR_SYMBOL}
+                            </span>
+                            <span className="h-2 flex-1 rounded-full bg-muted">
+                              <span
+                                className="block h-2 rounded-full bg-primary"
+                                style={{ width: `${(count / aggregates.responseCount) * 100}%` }}
+                              />
+                            </span>
+                            <span>{count}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : aggregate.type === 'multiple_choice' ? (
+                      <ul className="mt-3 space-y-2">
+                        {Object.entries(aggregate.counts).map(([choice, count]) => (
+                          <li
+                            key={choice}
+                            className="flex justify-between rounded-lg bg-canvas p-2"
+                          >
+                            <span>{resolveChoiceLabel(question, choice, resolvedLanguage)}</span>
+                            <strong>{count}</strong>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : aggregate.type === 'yes_no' ? (
+                      <div className="mt-3 grid grid-cols-2 gap-3 text-center">
+                        <div className="rounded-lg bg-green-50 p-3">
+                          <strong>{t('yes')}</strong>
+                          <br />
+                          {aggregate.yes}
                         </div>
-                      ))}
-                    </div>
-                  ) : aggregate.type === 'multiple_choice' ? (
-                    <ul className="mt-3 space-y-2">
-                      {Object.entries(aggregate.counts).map(([choice, count]) => (
-                        <li key={choice} className="flex justify-between rounded-lg bg-canvas p-2">
-                          <span>{resolveChoiceLabel(question, choice, resolvedLanguage)}</span>
-                          <strong>{count}</strong>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : aggregate.type === 'yes_no' ? (
-                    <div className="mt-3 grid grid-cols-2 gap-3 text-center">
-                      <div className="rounded-lg bg-green-50 p-3">
-                        <strong>{t('yes')}</strong>
-                        <br />
-                        {aggregate.yes}
+                        <div className="rounded-lg bg-canvas p-3">
+                          <strong>{t('no')}</strong>
+                          <br />
+                          {aggregate.no}
+                        </div>
                       </div>
-                      <div className="rounded-lg bg-canvas p-3">
-                        <strong>{t('no')}</strong>
-                        <br />
-                        {aggregate.no}
-                      </div>
-                    </div>
-                  ) : (
-                    <ul className="mt-3 space-y-2">
-                      {aggregate.answers.map((answer) => (
-                        <li key={answer.playerId} className="rounded-lg bg-canvas p-3">
-                          <strong>{answer.playerName}</strong>
-                          <p>{answer.value}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </article>
+                    ) : (
+                      <ul className="mt-3 space-y-2">
+                        {aggregate.answers.map((answer) => (
+                          <li key={answer.playerId} className="rounded-lg bg-canvas p-3">
+                            <strong>{answer.playerName}</strong>
+                            <p>{answer.value}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                </Card>
               );
             })}
           </div>
@@ -664,22 +675,21 @@ export function SurveyWorkspace({
           <div className="space-y-3">
             <h3 className="font-semibold">{t('individualResponses')}</h3>
             {responses.map((response) => (
-              <details
-                key={response.id}
-                className="rounded-xl border border-neutral-200 bg-white p-4"
-              >
-                <summary className="cursor-pointer font-medium">
-                  {response.playerName} · {t(response.status)}
-                </summary>
-                <dl className="mt-3 grid gap-2 text-sm">
-                  {selectedSurvey?.questions.map((question) => (
-                    <div key={question.id}>
-                      <dt className="font-medium">{question.prompt.ca}</dt>
-                      <dd>{formatAnswer(question, response.answers[question.id])}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </details>
+              <Card asChild key={response.id}>
+                <details>
+                  <summary className="cursor-pointer font-medium">
+                    {response.playerName} · {t(response.status)}
+                  </summary>
+                  <dl className="mt-3 grid gap-2 text-sm">
+                    {selectedSurvey?.questions.map((question) => (
+                      <div key={question.id}>
+                        <dt className="font-medium">{question.prompt.ca}</dt>
+                        <dd>{formatAnswer(question, response.answers[question.id])}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              </Card>
             ))}
           </div>
         ) : null}

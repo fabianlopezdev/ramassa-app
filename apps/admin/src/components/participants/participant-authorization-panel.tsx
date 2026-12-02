@@ -12,6 +12,7 @@
  */
 
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import type { SeasonAnswersLine } from '@/lib/participant-fitxa';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -100,141 +101,143 @@ export function ParticipantAuthorizationPanel({
   }
 
   return (
-    <section
-      aria-labelledby="authorization-panel-title"
-      className="flex flex-col gap-4 rounded-xl border bg-card p-5"
-      data-testid="participant-authorization"
-    >
-      <h2 id="authorization-panel-title" className="text-start text-lg font-semibold">
-        {t('participants:authorizationTitle')}
-      </h2>
+    <Card asChild className="flex flex-col gap-4">
+      <section
+        aria-labelledby="authorization-panel-title"
 
-      {authorizations.length === 0 ? (
-        <p className="text-start text-sm text-muted-foreground">
-          {t('participants:authorizationNone')}
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {authorizations.map((authorization) => (
-            <li key={authorization.id} className="flex flex-col gap-1 rounded-lg border p-3">
-              <p className="text-start text-sm font-medium">
-                {authorization.method === 'paper'
-                  ? t('participants:authorizationPaperRow', {
-                      season: authorization.seasonName,
-                      date: authorization.paperSignedOn ?? '',
-                    })
-                  : t('participants:authorizationSignedRow', {
-                      season: authorization.seasonName,
-                      number: authorization.versionNumber ?? '',
-                      date: date(authorization.signedAt),
-                      method: t(`participants:authorizationMethod.${authorization.method}`),
-                    })}
-              </p>
-              {authorization.unableToDraw ? (
-                <p className="text-start text-xs text-muted-foreground">
-                  {t('participants:authorizationUnableToDraw')}
+        data-testid="participant-authorization"
+      >
+        <CardTitle asChild>
+          <h2 id="authorization-panel-title">{t('participants:authorizationTitle')}</h2>
+        </CardTitle>
+
+        {authorizations.length === 0 ? (
+          <p className="text-start text-sm text-muted-foreground">
+            {t('participants:authorizationNone')}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {authorizations.map((authorization) => (
+              <li key={authorization.id} className="flex flex-col gap-1 rounded-lg border p-3">
+                <p className="text-start text-sm font-medium">
+                  {authorization.method === 'paper'
+                    ? t('participants:authorizationPaperRow', {
+                        season: authorization.seasonName,
+                        date: authorization.paperSignedOn ?? '',
+                      })
+                    : t('participants:authorizationSignedRow', {
+                        season: authorization.seasonName,
+                        number: authorization.versionNumber ?? '',
+                        date: date(authorization.signedAt),
+                        method: t(`participants:authorizationMethod.${authorization.method}`),
+                      })}
                 </p>
-              ) : null}
-              {authorization.signature === null ? null : (
-                <SignatureDrawing
-                  strokes={authorization.signature}
-                  label={t('participants:authorizationSignatureLabel')}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* The season number is counted: earlier seasons plus the seasons she
-          signed (RAPP-306). Staff enter the seasons before the app. */}
-      <div className="flex flex-col gap-2">
-        <p className="text-start text-sm font-medium" data-testid="participant-season-number">
-          {participant.season_number == null
-            ? notProvided
-            : t('participants:seasonNumberValue', { number: participant.season_number })}
-        </p>
-        {onSetPriorSeasons === undefined ? null : (
-          <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => void savePrior(event)}
-          >
-            <label className="flex flex-col gap-1.5 text-sm font-medium">
-              <span>{t('participants:priorSeasonsLabel')}</span>
-              <input
-                id="prior-seasons"
-                name="prior-seasons"
-                type="number"
-                min={0}
-                max={20}
-                required
-                className="h-9 w-24 rounded-md border border-input bg-transparent px-3 text-sm"
-              />
-            </label>
-            <Button type="submit" variant="outline">
-              {t('participants:priorSeasonsSave')}
-            </Button>
-            {priorStatus === 'saved' ? (
-              <p aria-live="polite" className="text-start text-sm text-muted-foreground">
-                {t('participants:priorSeasonsSaved')}
-              </p>
-            ) : null}
-            {priorStatus === 'failed' ? (
-              <p role="alert" className="text-start text-sm text-destructive">
-                {t('participants:priorSeasonsFailed')}
-              </p>
-            ) : null}
-          </form>
-        )}
-      </div>
-
-      {seasonAnswers.length === 0 ? null : (
-        <div className="flex flex-col gap-1">
-          <h3 className="text-start text-sm font-semibold">
-            {t('participants:seasonAnswersTitle')}
-          </h3>
-          <ul className="flex flex-col gap-1" data-testid="participant-season-answers">
-            {seasonAnswers.map((answers) => (
-              <li key={answers.seasonName} className="text-start text-sm">
-                <span className="font-medium">{answers.seasonName}</span>
-                {': '}
-                {answers.text === '' ? notProvided : answers.text}
+                {authorization.unableToDraw ? (
+                  <p className="text-start text-xs text-muted-foreground">
+                    {t('participants:authorizationUnableToDraw')}
+                  </p>
+                ) : null}
+                {authorization.signature === null ? null : (
+                  <SignatureDrawing
+                    strokes={authorization.signature}
+                    label={t('participants:authorizationSignatureLabel')}
+                  />
+                )}
               </li>
             ))}
           </ul>
-        </div>
-      )}
+        )}
 
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => void recordPaper(event)}
-        data-testid="paper-authorization-form"
-      >
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          <span>{t('participants:authorizationPaperDate')}</span>
-          <input
-            id="paper-signed-on"
-            name="paper-signed-on"
-            type="date"
-            required
-            max={new Date().toISOString().slice(0, 10)}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-          />
-        </label>
-        <Button type="submit" variant="outline" disabled={status === 'saving'}>
-          {t('participants:authorizationPaperAction')}
-        </Button>
-        {status === 'saved' ? (
-          <p aria-live="polite" className="text-start text-sm text-muted-foreground">
-            {t('participants:authorizationPaperSaved')}
+        {/* The season number is counted: earlier seasons plus the seasons she
+          signed (RAPP-306). Staff enter the seasons before the app. */}
+        <div className="flex flex-col gap-2">
+          <p className="text-start text-sm font-medium" data-testid="participant-season-number">
+            {participant.season_number == null
+              ? notProvided
+              : t('participants:seasonNumberValue', { number: participant.season_number })}
           </p>
-        ) : null}
-        {status === 'failed' ? (
-          <p role="alert" className="text-start text-sm text-destructive">
-            {t('participants:authorizationPaperFailed')}
-          </p>
-        ) : null}
-      </form>
-    </section>
+          {onSetPriorSeasons === undefined ? null : (
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={(event) => void savePrior(event)}
+            >
+              <label className="flex flex-col gap-1.5 text-sm font-medium">
+                <span>{t('participants:priorSeasonsLabel')}</span>
+                <input
+                  id="prior-seasons"
+                  name="prior-seasons"
+                  type="number"
+                  min={0}
+                  max={20}
+                  required
+                  className="h-9 w-24 rounded-md border border-input bg-transparent px-3 text-sm"
+                />
+              </label>
+              <Button type="submit" variant="outline">
+                {t('participants:priorSeasonsSave')}
+              </Button>
+              {priorStatus === 'saved' ? (
+                <p aria-live="polite" className="text-start text-sm text-muted-foreground">
+                  {t('participants:priorSeasonsSaved')}
+                </p>
+              ) : null}
+              {priorStatus === 'failed' ? (
+                <p role="alert" className="text-start text-sm text-destructive">
+                  {t('participants:priorSeasonsFailed')}
+                </p>
+              ) : null}
+            </form>
+          )}
+        </div>
+
+        {seasonAnswers.length === 0 ? null : (
+          <div className="flex flex-col gap-1">
+            <h3 className="text-start text-sm font-semibold">
+              {t('participants:seasonAnswersTitle')}
+            </h3>
+            <ul className="flex flex-col gap-1" data-testid="participant-season-answers">
+              {seasonAnswers.map((answers) => (
+                <li key={answers.seasonName} className="text-start text-sm">
+                  <span className="font-medium">{answers.seasonName}</span>
+                  {': '}
+                  {answers.text === '' ? notProvided : answers.text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => void recordPaper(event)}
+          data-testid="paper-authorization-form"
+        >
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            <span>{t('participants:authorizationPaperDate')}</span>
+            <input
+              id="paper-signed-on"
+              name="paper-signed-on"
+              type="date"
+              required
+              max={new Date().toISOString().slice(0, 10)}
+              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+            />
+          </label>
+          <Button type="submit" variant="outline" disabled={status === 'saving'}>
+            {t('participants:authorizationPaperAction')}
+          </Button>
+          {status === 'saved' ? (
+            <p aria-live="polite" className="text-start text-sm text-muted-foreground">
+              {t('participants:authorizationPaperSaved')}
+            </p>
+          ) : null}
+          {status === 'failed' ? (
+            <p role="alert" className="text-start text-sm text-destructive">
+              {t('participants:authorizationPaperFailed')}
+            </p>
+          ) : null}
+        </form>
+      </section>
+    </Card>
   );
 }

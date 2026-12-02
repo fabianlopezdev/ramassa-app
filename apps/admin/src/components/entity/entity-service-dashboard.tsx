@@ -1,5 +1,7 @@
+import { EmptyState } from '@/components/layout/empty-state';
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { Link } from '@tanstack/react-router';
@@ -78,117 +80,124 @@ export function EntityServiceDashboard({
       )}
 
       {notifications.length === 0 ? null : (
-        <section className="rounded-xl border bg-card p-5" aria-labelledby="decision-title">
-          <h2 id="decision-title" className="text-lg font-semibold">
-            {t('entity-services:decisionTitle')}
-          </h2>
-          <ol className="mt-4 grid gap-3" data-testid="entity-service-decisions">
-            {notifications.map((notification) => (
-              <li key={notification.id} className="rounded-lg bg-muted p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-medium">
-                      {notification.serviceTitle[
-                        language as keyof typeof notification.serviceTitle
-                      ] ?? notification.serviceTitle.ca}
-                    </p>
-                    <p className="mt-1 text-sm">
-                      {notification.kind === 'approved'
-                        ? t('entity-services:decisionApproved')
-                        : t('entity-services:decisionRejected')}
-                    </p>
+        <Card asChild>
+          <section aria-labelledby="decision-title">
+            <CardTitle asChild>
+              <h2 id="decision-title">{t('entity-services:decisionTitle')}</h2>
+            </CardTitle>
+            <ol className="mt-4 grid gap-3" data-testid="entity-service-decisions">
+              {notifications.map((notification) => (
+                <li key={notification.id} className="rounded-lg bg-muted p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-medium">
+                        {notification.serviceTitle[
+                          language as keyof typeof notification.serviceTitle
+                        ] ?? notification.serviceTitle.ca}
+                      </p>
+                      <p className="mt-1 text-sm">
+                        {notification.kind === 'approved'
+                          ? t('entity-services:decisionApproved')
+                          : t('entity-services:decisionRejected')}
+                      </p>
+                    </div>
+                    <time
+                      className="text-xs text-muted-foreground"
+                      dateTime={notification.createdAt}
+                    >
+                      {new Intl.DateTimeFormat(language, {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      }).format(new Date(notification.createdAt))}
+                    </time>
                   </div>
-                  <time className="text-xs text-muted-foreground" dateTime={notification.createdAt}>
-                    {new Intl.DateTimeFormat(language, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    }).format(new Date(notification.createdAt))}
-                  </time>
-                </div>
-                {notification.comment === null ? null : (
-                  <p
-                    className="mt-3 whitespace-pre-wrap text-sm"
-                    data-testid={`entity-service-decision-comment-${notification.id}`}
-                  >
-                    {notification.comment}
-                  </p>
-                )}
-                <Button asChild variant="link" className="mt-2 h-auto p-0">
-                  <Link
-                    to="/portal/services/$serviceId"
-                    params={{ serviceId: notification.serviceId }}
-                  >
-                    {t('entity-services:decisionOpen')}
-                  </Link>
-                </Button>
-              </li>
-            ))}
-          </ol>
-        </section>
+                  {notification.comment === null ? null : (
+                    <p
+                      className="mt-3 whitespace-pre-wrap text-sm"
+                      data-testid={`entity-service-decision-comment-${notification.id}`}
+                    >
+                      {notification.comment}
+                    </p>
+                  )}
+                  <Button asChild variant="link" className="mt-2 h-auto p-0">
+                    <Link
+                      to="/portal/services/$serviceId"
+                      params={{ serviceId: notification.serviceId }}
+                    >
+                      {t('entity-services:decisionOpen')}
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </Card>
       )}
 
       {services.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
+        <EmptyState className="text-center">
           <h2 className="font-medium">{t('entity-services:emptyTitle')}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{t('entity-services:emptyBody')}</p>
-        </div>
+        </EmptyState>
       ) : (
         <ul className="grid gap-4" data-testid="entity-service-list">
           {services.map((service) => {
             const category = categories.find((item) => item.id === service.category_id);
             const actions = getEntityServiceActions(service.status);
             return (
-              <li
+              <Card
+                asChild
+                className="flex flex-wrap items-center justify-between gap-4"
                 key={service.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5"
-                data-testid={`entity-service-row-${service.id}`}
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-medium">{service.title.ca}</h2>
-                    <EntityServiceStateChip service={service} />
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {category?.name[language as keyof typeof category.name] ?? category?.name.ca}
-                  </p>
-                  {service.rejection_reason === null ? null : (
-                    <p className="mt-2 text-sm text-destructive">
-                      {t('entity-services:rejectionLabel')}: {service.rejection_reason}
+                <li data-testid={`entity-service-row-${service.id}`}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-medium">{service.title.ca}</h2>
+                      <EntityServiceStateChip service={service} />
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {category?.name[language as keyof typeof category.name] ?? category?.name.ca}
                     </p>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild variant="outline" size="sm">
-                    <Link to="/portal/services/$serviceId" params={{ serviceId: service.id }}>
-                      {actions.includes('edit')
-                        ? t('entity-services:edit')
-                        : t('entity-services:view')}
-                    </Link>
-                  </Button>
-                  {actions.includes('resubmit') ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      data-testid={`entity-service-resubmit-${service.id}`}
-                      onClick={() => void resubmit(service.id)}
-                    >
-                      {t('entity-services:resubmit')}
+                    {service.rejection_reason === null ? null : (
+                      <p className="mt-2 text-sm text-destructive">
+                        {t('entity-services:rejectionLabel')}: {service.rejection_reason}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button asChild variant="outline" size="sm">
+                      <Link to="/portal/services/$serviceId" params={{ serviceId: service.id }}>
+                        {actions.includes('edit')
+                          ? t('entity-services:edit')
+                          : t('entity-services:view')}
+                      </Link>
                     </Button>
-                  ) : null}
-                  {actions.includes('delete') ? (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      data-testid={`entity-service-delete-${service.id}`}
-                      onClick={() => void remove(service.id)}
-                    >
-                      {t('entity-services:delete')}
-                    </Button>
-                  ) : null}
-                </div>
-              </li>
+                    {actions.includes('resubmit') ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        data-testid={`entity-service-resubmit-${service.id}`}
+                        onClick={() => void resubmit(service.id)}
+                      >
+                        {t('entity-services:resubmit')}
+                      </Button>
+                    ) : null}
+                    {actions.includes('delete') ? (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        data-testid={`entity-service-delete-${service.id}`}
+                        onClick={() => void remove(service.id)}
+                      >
+                        {t('entity-services:delete')}
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              </Card>
             );
           })}
         </ul>

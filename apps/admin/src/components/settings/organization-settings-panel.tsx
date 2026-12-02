@@ -2,8 +2,10 @@ import {
   AuthenticatedMediaImage,
   loadAuthenticatedMediaObjectUrl,
 } from '@/components/content/authenticated-media-image';
+import { MessageToast } from '@/components/layout/message-toast';
 import { Page, PageHeader } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card, TableCard } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -15,7 +17,6 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { mediaWorkerUrl } from '@/lib/media-worker';
-import { CircleAlert, CircleCheck, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppError } from '@ramassa/shared/errors';
@@ -273,35 +274,7 @@ export function OrganizationSettingsPanel({
     <Page data-testid="organization-settings">
       <PageHeader title={t('title')} description={t('intro')} />
 
-      <div className="pointer-events-none fixed inset-x-4 top-4 z-50 sm:start-auto sm:end-6 sm:w-96">
-        {(['success', 'error'] as const).map((kind) => (
-          <div key={kind} role={kind === 'success' ? 'status' : 'alert'} aria-atomic="true">
-            {message?.kind === kind ? (
-              <div className="pointer-events-auto flex items-start gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-lg">
-                {kind === 'success' ? (
-                  <CircleCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                ) : (
-                  <CircleAlert
-                    className="mt-0.5 size-5 shrink-0 text-destructive"
-                    aria-hidden="true"
-                  />
-                )}
-                <p className="min-w-0 flex-1 break-words text-sm font-medium">{message.text}</p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="-my-1 shrink-0"
-                  aria-label={t('common:close')}
-                  onClick={() => setMessage(null)}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        ))}
-      </div>
+      <MessageToast message={message} onClose={() => setMessage(null)} />
 
       <Tabs
         defaultValue={openTab}
@@ -319,135 +292,136 @@ export function OrganizationSettingsPanel({
 
         <TabsContent value="organization" className="space-y-6">
           <SectionHeader title={t('tabOrganization')} intro={t('intro')} />
-          <form
-            className="grid gap-5 rounded-xl border bg-card p-5"
-            onSubmit={submitOrganization}
-            onChange={() => setMessage(null)}
-            data-testid="organization-settings-form"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('organizationName')}>
-                <Input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  required
-                  disabled={!canEditOrganization}
-                />
-              </Field>
-              <Field label={t('contactEmail')}>
-                <Input
-                  type="email"
-                  value={contactEmail}
-                  onChange={(event) => setContactEmail(event.target.value)}
-                  disabled={!canEditOrganization}
-                />
-              </Field>
-              <Field label={t('contactPhone')}>
-                <Input
-                  value={contactPhone}
-                  onChange={(event) => setContactPhone(event.target.value)}
-                  disabled={!canEditOrganization}
-                />
-              </Field>
-              <Field label={t('logo')}>
-                <Input
-                  name="logo"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(event) => setLogoFile(event.target.files?.[0] ?? null)}
-                  disabled={!canEditBranding}
-                />
-              </Field>
-            </div>
-            <p className="text-xs text-muted-foreground">{t('logoHelp')}</p>
-            {organization.logo_url !== null && accessToken !== undefined ? (
-              <AuthenticatedMediaImage
-                objectKeyOrUrl={organization.logo_url}
-                mediaWorkerUrl={mediaWorkerUrl}
-                accessToken={accessToken}
-                alt={organization.name}
-                className="max-h-20 max-w-48 object-contain"
-              />
-            ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('primaryColor')}>
-                <div className="flex gap-2">
+          <Card asChild className="grid gap-5">
+            <form
+              onSubmit={submitOrganization}
+              onChange={() => setMessage(null)}
+              data-testid="organization-settings-form"
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t('organizationName')}>
                   <Input
-                    aria-label={`${t('primaryColor')} picker`}
-                    type="color"
-                    className="w-14 p-1"
-                    value={primaryColor}
-                    onChange={(event) => setPrimaryColor(event.target.value.toUpperCase())}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    required
+                    disabled={!canEditOrganization}
+                  />
+                </Field>
+                <Field label={t('contactEmail')}>
+                  <Input
+                    type="email"
+                    value={contactEmail}
+                    onChange={(event) => setContactEmail(event.target.value)}
+                    disabled={!canEditOrganization}
+                  />
+                </Field>
+                <Field label={t('contactPhone')}>
+                  <Input
+                    value={contactPhone}
+                    onChange={(event) => setContactPhone(event.target.value)}
+                    disabled={!canEditOrganization}
+                  />
+                </Field>
+                <Field label={t('logo')}>
+                  <Input
+                    name="logo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) => setLogoFile(event.target.files?.[0] ?? null)}
                     disabled={!canEditBranding}
                   />
-                  <Input
-                    aria-label={`${t('primaryColor')} hex`}
-                    value={primaryColor}
-                    onChange={(event) => setPrimaryColor(event.target.value)}
-                    disabled={!canEditBranding}
-                  />
-                </div>
-              </Field>
-              <Field label={t('secondaryColor')}>
-                <div className="flex gap-2">
-                  <Input
-                    aria-label={`${t('secondaryColor')} picker`}
-                    type="color"
-                    className="w-14 p-1"
-                    value={secondaryColor}
-                    onChange={(event) => setSecondaryColor(event.target.value.toUpperCase())}
-                    disabled={!canEditBranding}
-                  />
-                  <Input
-                    aria-label={`${t('secondaryColor')} hex`}
-                    value={secondaryColor}
-                    onChange={(event) => setSecondaryColor(event.target.value)}
-                    disabled={!canEditBranding}
-                  />
-                </div>
-              </Field>
-            </div>
-            <p className="text-xs text-muted-foreground">{t('contrastHelp')}</p>
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-medium">{t('languages')}</legend>
-              <div className="flex flex-wrap gap-4">
-                {SUPPORTED_LANGUAGES.map((language) => (
-                  <label key={language} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={availableLanguages.includes(language)}
-                      disabled={
-                        !canEditOrganization || organization.locked_default_language === language
-                      }
-                      onChange={() => toggleLanguage(language)}
-                    />
-                    <span lang={language}>{LANGUAGE_NATIVE_NAMES[language]}</span>
-                  </label>
-                ))}
+                </Field>
               </div>
-            </fieldset>
-            <Field label={t('defaultLanguage')}>
-              <select
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                value={defaultLanguage}
-                disabled={!canEditOrganization || organization.locked_default_language !== null}
-                onChange={(event) => setDefaultLanguage(event.target.value as SupportedLanguage)}
-              >
-                {availableLanguages.map((language) => (
-                  <option key={language} value={language}>
-                    {LANGUAGE_NATIVE_NAMES[language]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            {organization.locked_default_language !== null ? (
-              <p className="rounded-lg bg-muted p-3 text-sm">{t('languageLocked')}</p>
-            ) : null}
-            <p className="text-xs text-muted-foreground">{t('fundingNotice')}</p>
-            <Button type="submit" className="w-fit" disabled={pending !== null}>
-              {pending === 'organization' ? t('working') : t('save')}
-            </Button>
-          </form>
+              <p className="text-xs text-muted-foreground">{t('logoHelp')}</p>
+              {organization.logo_url !== null && accessToken !== undefined ? (
+                <AuthenticatedMediaImage
+                  objectKeyOrUrl={organization.logo_url}
+                  mediaWorkerUrl={mediaWorkerUrl}
+                  accessToken={accessToken}
+                  alt={organization.name}
+                  className="max-h-20 max-w-48 object-contain"
+                />
+              ) : null}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t('primaryColor')}>
+                  <div className="flex gap-2">
+                    <Input
+                      aria-label={`${t('primaryColor')} picker`}
+                      type="color"
+                      className="w-14 p-1"
+                      value={primaryColor}
+                      onChange={(event) => setPrimaryColor(event.target.value.toUpperCase())}
+                      disabled={!canEditBranding}
+                    />
+                    <Input
+                      aria-label={`${t('primaryColor')} hex`}
+                      value={primaryColor}
+                      onChange={(event) => setPrimaryColor(event.target.value)}
+                      disabled={!canEditBranding}
+                    />
+                  </div>
+                </Field>
+                <Field label={t('secondaryColor')}>
+                  <div className="flex gap-2">
+                    <Input
+                      aria-label={`${t('secondaryColor')} picker`}
+                      type="color"
+                      className="w-14 p-1"
+                      value={secondaryColor}
+                      onChange={(event) => setSecondaryColor(event.target.value.toUpperCase())}
+                      disabled={!canEditBranding}
+                    />
+                    <Input
+                      aria-label={`${t('secondaryColor')} hex`}
+                      value={secondaryColor}
+                      onChange={(event) => setSecondaryColor(event.target.value)}
+                      disabled={!canEditBranding}
+                    />
+                  </div>
+                </Field>
+              </div>
+              <p className="text-xs text-muted-foreground">{t('contrastHelp')}</p>
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-medium">{t('languages')}</legend>
+                <div className="flex flex-wrap gap-4">
+                  {SUPPORTED_LANGUAGES.map((language) => (
+                    <label key={language} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={availableLanguages.includes(language)}
+                        disabled={
+                          !canEditOrganization || organization.locked_default_language === language
+                        }
+                        onChange={() => toggleLanguage(language)}
+                      />
+                      <span lang={language}>{LANGUAGE_NATIVE_NAMES[language]}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <Field label={t('defaultLanguage')}>
+                <select
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                  value={defaultLanguage}
+                  disabled={!canEditOrganization || organization.locked_default_language !== null}
+                  onChange={(event) => setDefaultLanguage(event.target.value as SupportedLanguage)}
+                >
+                  {availableLanguages.map((language) => (
+                    <option key={language} value={language}>
+                      {LANGUAGE_NATIVE_NAMES[language]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {organization.locked_default_language !== null ? (
+                <p className="rounded-lg bg-muted p-3 text-sm">{t('languageLocked')}</p>
+              ) : null}
+              <p className="text-xs text-muted-foreground">{t('fundingNotice')}</p>
+              <Button type="submit" className="w-fit" disabled={pending !== null}>
+                {pending === 'organization' ? t('working') : t('save')}
+              </Button>
+            </form>
+          </Card>
         </TabsContent>
 
         <TabsContent value="documents" className="space-y-6">
@@ -468,31 +442,29 @@ export function OrganizationSettingsPanel({
               {t('documentSearch')}
             </Button>
           </form>
-          <form
-            className="grid gap-3 rounded-xl border bg-card p-4"
-            onSubmit={submitDocument}
-            data-testid="document-upload-form"
-          >
-            <Field label={t('documentUpload')}>
-              <Input
-                name="document"
-                type="file"
-                required
-                accept="application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              />
-            </Field>
-            <p className="text-xs text-muted-foreground">{t('documentHelp')}</p>
-            <Button type="submit" className="w-fit" disabled={pending !== null}>
-              {pending === 'document' ? t('working') : t('documentUpload')}
-            </Button>
-          </form>
+          <Card asChild className="grid gap-3">
+            <form onSubmit={submitDocument} data-testid="document-upload-form">
+              <Field label={t('documentUpload')}>
+                <Input
+                  name="document"
+                  type="file"
+                  required
+                  accept="application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                />
+              </Field>
+              <p className="text-xs text-muted-foreground">{t('documentHelp')}</p>
+              <Button type="submit" className="w-fit" disabled={pending !== null}>
+                {pending === 'document' ? t('working') : t('documentUpload')}
+              </Button>
+            </form>
+          </Card>
           {photoHandoff}
           {documents.length === 0 ? (
-            <p className="rounded-xl border p-6 text-sm text-muted-foreground">
-              {t('documentsEmpty')}
-            </p>
+            <Card asChild className="text-sm text-muted-foreground">
+              <p>{t('documentsEmpty')}</p>
+            </Card>
           ) : (
-            <div className="overflow-x-auto rounded-xl border">
+            <TableCard>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -527,7 +499,7 @@ export function OrganizationSettingsPanel({
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </TableCard>
           )}
         </TabsContent>
       </Tabs>

@@ -1,6 +1,8 @@
+import { EmptyState } from '@/components/layout/empty-state';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -94,50 +96,52 @@ export function ServiceReviewQueue({ page, search, categories }: ServiceReviewQu
       </div>
 
       {page.items.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
+        <EmptyState className="text-center">
           <h2 className="font-medium">{t('reviewQueueEmptyTitle')}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{t('reviewQueueEmptyBody')}</p>
-        </div>
+        </EmptyState>
       ) : (
         <ol className="grid gap-3" data-testid="service-review-queue">
           {page.items.map((item) => (
-            <li
+            <Card
+              asChild
+              className="flex flex-wrap items-center justify-between gap-4"
               key={`${item.kind}-${item.id}`}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5"
-              data-testid={`service-review-item-${item.id}`}
             >
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-medium">{item.title[locale] ?? item.title.ca}</h2>
-                  <Badge variant={item.kind === 'pending' ? 'default' : 'secondary'}>
-                    {item.kind === 'pending'
-                      ? t('reviewKindPending')
-                      : t('reviewKindPublishedEdit')}
-                  </Badge>
+              <li data-testid={`service-review-item-${item.id}`}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-medium">{item.title[locale] ?? item.title.ca}</h2>
+                    <Badge variant={item.kind === 'pending' ? 'default' : 'secondary'}>
+                      {item.kind === 'pending'
+                        ? t('reviewKindPending')
+                        : t('reviewKindPublishedEdit')}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {[item.providerName, item.contactName].filter(Boolean).join(' · ')}
+                  </p>
+                  <time
+                    className="mt-2 block text-xs text-muted-foreground"
+                    dateTime={item.changedAt}
+                  >
+                    {new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'ca', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }).format(new Date(item.changedAt))}
+                  </time>
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {[item.providerName, item.contactName].filter(Boolean).join(' · ')}
-                </p>
-                <time
-                  className="mt-2 block text-xs text-muted-foreground"
-                  dateTime={item.changedAt}
-                >
-                  {new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'ca', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }).format(new Date(item.changedAt))}
-                </time>
-              </div>
-              <Button asChild size="sm">
-                <Link
-                  to="/content/services/reviews/$serviceId"
-                  params={{ serviceId: item.serviceId }}
-                  search={item.kind === 'published_edit' ? { notification: item.id } : {}}
-                >
-                  {t('reviewOpen')}
-                </Link>
-              </Button>
-            </li>
+                <Button asChild size="sm">
+                  <Link
+                    to="/content/services/reviews/$serviceId"
+                    params={{ serviceId: item.serviceId }}
+                    search={item.kind === 'published_edit' ? { notification: item.id } : {}}
+                  >
+                    {t('reviewOpen')}
+                  </Link>
+                </Button>
+              </li>
+            </Card>
           ))}
         </ol>
       )}

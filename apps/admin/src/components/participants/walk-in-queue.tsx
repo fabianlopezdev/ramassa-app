@@ -14,6 +14,7 @@
 
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WalkInSigning } from '@ramassa/shared/authorization';
@@ -90,95 +91,94 @@ export function WalkInQueue({ walkIns, players, onConfirm, onMerge, onDiscard }:
           {walkIns.map((walkIn) => {
             const isBusy = busyId === walkIn.id;
             return (
-              <li
-                key={walkIn.id}
-                className="flex flex-col gap-3 rounded-xl border p-4"
-                data-testid={`walk-in-${walkIn.id}`}
-              >
-                <div className="flex flex-col gap-0.5">
-                  <p className="text-start font-medium">
-                    {walkIn.firstName} {walkIn.lastName}
-                  </p>
-                  <p className="text-start text-sm text-muted-foreground">
-                    {t('walkIns.signedBy', {
-                      name: walkIn.collectedByName,
-                      date: new Date(walkIn.signedAt).toLocaleString(i18n.resolvedLanguage),
-                    })}
-                  </p>
-                </div>
+              <Card asChild className="flex flex-col gap-3" key={walkIn.id}>
+                <li data-testid={`walk-in-${walkIn.id}`}>
+                  <div className="flex flex-col gap-0.5">
+                    <p className="text-start font-medium">
+                      {walkIn.firstName} {walkIn.lastName}
+                    </p>
+                    <p className="text-start text-sm text-muted-foreground">
+                      {t('walkIns.signedBy', {
+                        name: walkIn.collectedByName,
+                        date: new Date(walkIn.signedAt).toLocaleString(i18n.resolvedLanguage),
+                      })}
+                    </p>
+                  </div>
 
-                <form
-                  className="flex flex-wrap items-end gap-2"
-                  onSubmit={(event) => {
-                    const email = field(event, 'email');
-                    if (email !== '') void run(walkIn.id, () => onConfirm(walkIn.id, email));
-                  }}
-                >
-                  <label className="flex min-w-64 flex-col gap-1.5 text-sm font-medium">
-                    <span>{t('walkIns.emailLabel')}</span>
-                    <input
-                      name="email"
-                      type="email"
-                      required
-                      autoComplete="off"
-                      className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                    />
-                  </label>
-                  <Button type="submit" disabled={isBusy}>
-                    {t('walkIns.confirm')}
-                  </Button>
-                </form>
-
-                <form
-                  className="flex flex-wrap items-end gap-2"
-                  onSubmit={(event) => {
-                    const profileId = field(event, 'profileId');
-                    if (profileId !== '') void run(walkIn.id, () => onMerge(walkIn.id, profileId));
-                  }}
-                >
-                  <label className="flex min-w-64 flex-col gap-1.5 text-sm font-medium">
-                    <span>{t('walkIns.mergeLabel')}</span>
-                    <select
-                      name="profileId"
-                      required
-                      defaultValue=""
-                      className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                    >
-                      <option value="" disabled>
-                        {t('walkIns.mergePlaceholder')}
-                      </option>
-                      {mergeCandidates(walkIn, players).map((player) => (
-                        <option key={player.profileId} value={player.profileId}>
-                          {player.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <Button type="submit" variant="outline" disabled={isBusy}>
-                    {t('walkIns.merge')}
-                  </Button>
-                </form>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={isBusy}
-                    onClick={() => {
-                      if (window.confirm(t('walkIns.discardConfirm'))) {
-                        void run(walkIn.id, () => onDiscard(walkIn.id));
-                      }
+                  <form
+                    className="flex flex-wrap items-end gap-2"
+                    onSubmit={(event) => {
+                      const email = field(event, 'email');
+                      if (email !== '') void run(walkIn.id, () => onConfirm(walkIn.id, email));
                     }}
                   >
-                    {t('walkIns.discard')}
-                  </Button>
-                  {outcome?.id === walkIn.id ? (
-                    <p aria-live="polite" className="text-start text-sm text-destructive">
-                      {t(outcome.messageKey)}
-                    </p>
-                  ) : null}
-                </div>
-              </li>
+                    <label className="flex min-w-64 flex-col gap-1.5 text-sm font-medium">
+                      <span>{t('walkIns.emailLabel')}</span>
+                      <input
+                        name="email"
+                        type="email"
+                        required
+                        autoComplete="off"
+                        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                      />
+                    </label>
+                    <Button type="submit" disabled={isBusy}>
+                      {t('walkIns.confirm')}
+                    </Button>
+                  </form>
+
+                  <form
+                    className="flex flex-wrap items-end gap-2"
+                    onSubmit={(event) => {
+                      const profileId = field(event, 'profileId');
+                      if (profileId !== '')
+                        void run(walkIn.id, () => onMerge(walkIn.id, profileId));
+                    }}
+                  >
+                    <label className="flex min-w-64 flex-col gap-1.5 text-sm font-medium">
+                      <span>{t('walkIns.mergeLabel')}</span>
+                      <select
+                        name="profileId"
+                        required
+                        defaultValue=""
+                        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                      >
+                        <option value="" disabled>
+                          {t('walkIns.mergePlaceholder')}
+                        </option>
+                        {mergeCandidates(walkIn, players).map((player) => (
+                          <option key={player.profileId} value={player.profileId}>
+                            {player.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Button type="submit" variant="outline" disabled={isBusy}>
+                      {t('walkIns.merge')}
+                    </Button>
+                  </form>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={isBusy}
+                      onClick={() => {
+                        if (window.confirm(t('walkIns.discardConfirm'))) {
+                          void run(walkIn.id, () => onDiscard(walkIn.id));
+                        }
+                      }}
+                    >
+                      {t('walkIns.discard')}
+                    </Button>
+                    {outcome?.id === walkIn.id ? (
+                      <p aria-live="polite" className="text-start text-sm text-destructive">
+                        {t(outcome.messageKey)}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              </Card>
             );
           })}
         </ul>

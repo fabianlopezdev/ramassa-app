@@ -15,6 +15,7 @@
  */
 
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -77,169 +78,100 @@ export function TestPlayerScenarioPanel({
   }
 
   return (
-    <section
-      aria-labelledby="test-scenario-title"
-      className="flex flex-col gap-5 rounded-xl border bg-card p-5"
-      data-testid="test-player-scenario"
-    >
-      <div className="flex flex-col gap-1">
-        <h2 id="test-scenario-title" className="text-start text-lg font-semibold">
-          {t('testScenarioTitle')}
-        </h2>
-        <p className="text-start text-sm text-muted-foreground">{t('testScenarioIntro')}</p>
-      </div>
+    <Card asChild className="flex flex-col gap-5">
+      <section
+        aria-labelledby="test-scenario-title"
 
-      {scenario.termsDraft || scenario.authorizationDraft ? (
-        <div
-          className="flex flex-col gap-1 rounded-lg border border-dashed p-3"
-          data-testid="test-scenario-draft-note"
-          role="note"
-        >
-          <p className="text-start text-sm font-medium">{t('settings:draftSeenByTestPlayers')}</p>
-          {scenario.termsDraft ? (
-            <p
-              className="text-start text-sm text-muted-foreground"
-              data-testid="test-scenario-draft-terms"
-            >
-              {t('testScenarioDraftTerms')}
-            </p>
-          ) : null}
-          {scenario.authorizationDraft ? (
-            <p
-              className="text-start text-sm text-muted-foreground"
-              data-testid="test-scenario-draft-authorization"
-            >
-              {t('testScenarioDraftAuthorization')}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <ScenarioRow
-        testId="test-scenario-terms"
-        title={t('testScenarioTermsTitle')}
-        state={scenario.termsAccepted ? t('testScenarioTermsAccepted') : t('testScenarioTermsNot')}
-        action={
-          scenario.termsAccepted
-            ? t('testScenarioTermsUnsetAction')
-            : t('testScenarioTermsSetAction')
-        }
-        disabled={working}
-        onPress={() =>
-          // The database accepts the current app terms version (RAPP-613).
-          void apply({ kind: 'terms', accepted: !scenario.termsAccepted })
-        }
-      />
-      <ScenarioRow
-        testId="test-scenario-season"
-        title={
-          scenario.currentSeason === null
-            ? t('testScenarioNoSeason')
-            : t('testScenarioSeasonTitle', { season: scenario.currentSeason })
-        }
-        state={
-          scenario.signedThisSeason ? t('testScenarioSeasonSigned') : t('testScenarioSeasonNot')
-        }
-        action={
-          scenario.signedThisSeason
-            ? t('testScenarioSeasonUnsetAction')
-            : t('testScenarioSeasonSetAction')
-        }
-        disabled={working || scenario.currentSeason === null}
-        onPress={() => void apply({ kind: 'season_signature', signed: !scenario.signedThisSeason })}
-      />
-      <ScenarioRow
-        testId="test-scenario-returning"
-        title={t('testScenarioReturningTitle')}
-        state={scenario.returning ? t('testScenarioReturning') : t('testScenarioNew')}
-        action={
-          scenario.returning
-            ? t('testScenarioReturningUnsetAction')
-            : t('testScenarioReturningSetAction')
-        }
-        disabled={working || scenario.currentSeason === null}
-        onPress={() => void apply({ kind: 'returning', returning: !scenario.returning })}
-      />
-
-      <div className="flex flex-col gap-3 border-t pt-4">
+        data-testid="test-player-scenario"
+      >
         <div className="flex flex-col gap-1">
-          <h3 className="text-start text-base font-semibold">{t('testScenarioAnswersTitle')}</h3>
-          <p className="text-start text-sm text-muted-foreground">
-            {t('testScenarioAnswersIntro')}
-          </p>
+          <CardTitle asChild>
+            <h2 id="test-scenario-title">{t('testScenarioTitle')}</h2>
+          </CardTitle>
+          <p className="text-start text-sm text-muted-foreground">{t('testScenarioIntro')}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={working}
-            onClick={() => void apply({ kind: 'answers', fill: FILL_ALL_QUESTIONS, language })}
-          >
-            {t('testScenarioFillAll')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={working}
-            // Her app language has no wizard screen: it is never cleared (RAPP-618).
-            onClick={() => void apply({ kind: 'answers', clear: WIZARD_QUESTIONS })}
-          >
-            {t('testScenarioClearAll')}
-          </Button>
-        </div>
-        <ul className="flex flex-col divide-y">
-          {WIZARD_QUESTIONS.map((question) => {
-            const isAnswered = scenario.answered.has(question);
-            return (
-              <li
-                key={question}
-                className="flex flex-wrap items-center justify-between gap-2 py-2"
-                data-testid={`test-scenario-answer-${question}`}
-                data-answered={isAnswered ? 'true' : 'false'}
-              >
-                <span className="text-start text-sm">
-                  {t(INTAKE_QUESTION_LABEL_KEYS[question] ?? question)}
-                  {' · '}
-                  <span className="text-muted-foreground">
-                    {isAnswered ? t('questionStatesAnswered') : t('questionStatesUnanswered')}
-                  </span>
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={working}
-                  aria-label={
-                    isAnswered
-                      ? t('testScenarioClearOne', {
-                          question: t(INTAKE_QUESTION_LABEL_KEYS[question] ?? question),
-                        })
-                      : t('testScenarioFillOne', {
-                          question: t(INTAKE_QUESTION_LABEL_KEYS[question] ?? question),
-                        })
-                  }
-                  onClick={() =>
-                    void apply(
-                      isAnswered
-                        ? { kind: 'answers', clear: [question] }
-                        : { kind: 'answers', fill: [question], language },
-                    )
-                  }
-                >
-                  {isAnswered ? t('testScenarioClear') : t('testScenarioFill')}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
 
-      {customQuestions.length === 0 || owner === undefined ? null : (
-        <div className="flex flex-col gap-3 border-t pt-4" data-testid="test-scenario-custom">
+        {scenario.termsDraft || scenario.authorizationDraft ? (
+          <div
+            className="flex flex-col gap-1 rounded-lg border border-dashed p-3"
+            data-testid="test-scenario-draft-note"
+            role="note"
+          >
+            <p className="text-start text-sm font-medium">{t('settings:draftSeenByTestPlayers')}</p>
+            {scenario.termsDraft ? (
+              <p
+                className="text-start text-sm text-muted-foreground"
+                data-testid="test-scenario-draft-terms"
+              >
+                {t('testScenarioDraftTerms')}
+              </p>
+            ) : null}
+            {scenario.authorizationDraft ? (
+              <p
+                className="text-start text-sm text-muted-foreground"
+                data-testid="test-scenario-draft-authorization"
+              >
+                {t('testScenarioDraftAuthorization')}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        <ScenarioRow
+          testId="test-scenario-terms"
+          title={t('testScenarioTermsTitle')}
+          state={
+            scenario.termsAccepted ? t('testScenarioTermsAccepted') : t('testScenarioTermsNot')
+          }
+          action={
+            scenario.termsAccepted
+              ? t('testScenarioTermsUnsetAction')
+              : t('testScenarioTermsSetAction')
+          }
+          disabled={working}
+          onPress={() =>
+            // The database accepts the current app terms version (RAPP-613).
+            void apply({ kind: 'terms', accepted: !scenario.termsAccepted })
+          }
+        />
+        <ScenarioRow
+          testId="test-scenario-season"
+          title={
+            scenario.currentSeason === null
+              ? t('testScenarioNoSeason')
+              : t('testScenarioSeasonTitle', { season: scenario.currentSeason })
+          }
+          state={
+            scenario.signedThisSeason ? t('testScenarioSeasonSigned') : t('testScenarioSeasonNot')
+          }
+          action={
+            scenario.signedThisSeason
+              ? t('testScenarioSeasonUnsetAction')
+              : t('testScenarioSeasonSetAction')
+          }
+          disabled={working || scenario.currentSeason === null}
+          onPress={() =>
+            void apply({ kind: 'season_signature', signed: !scenario.signedThisSeason })
+          }
+        />
+        <ScenarioRow
+          testId="test-scenario-returning"
+          title={t('testScenarioReturningTitle')}
+          state={scenario.returning ? t('testScenarioReturning') : t('testScenarioNew')}
+          action={
+            scenario.returning
+              ? t('testScenarioReturningUnsetAction')
+              : t('testScenarioReturningSetAction')
+          }
+          disabled={working || scenario.currentSeason === null}
+          onPress={() => void apply({ kind: 'returning', returning: !scenario.returning })}
+        />
+
+        <div className="flex flex-col gap-3 border-t pt-4">
           <div className="flex flex-col gap-1">
-            <h3 className="text-start text-base font-semibold">{t('testScenarioCustomTitle')}</h3>
+            <h3 className="text-start text-base font-semibold">{t('testScenarioAnswersTitle')}</h3>
             <p className="text-start text-sm text-muted-foreground">
-              {t('testScenarioCustomIntro')}
+              {t('testScenarioAnswersIntro')}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -247,46 +179,34 @@ export function TestPlayerScenarioPanel({
               type="button"
               variant="outline"
               disabled={working}
-              onClick={() =>
-                void apply({
-                  kind: 'custom_answers',
-                  fill: sampleCustomAnswersFor(customQuestions, language, owner),
-                })
-              }
+              onClick={() => void apply({ kind: 'answers', fill: FILL_ALL_QUESTIONS, language })}
             >
-              {t('testScenarioFillAllCustom')}
+              {t('testScenarioFillAll')}
             </Button>
             <Button
               type="button"
               variant="outline"
               disabled={working}
-              onClick={() =>
-                void apply({
-                  kind: 'custom_answers',
-                  clear: customQuestions.map((question) => question.id),
-                })
-              }
+              // Her app language has no wizard screen: it is never cleared (RAPP-618).
+              onClick={() => void apply({ kind: 'answers', clear: WIZARD_QUESTIONS })}
             >
-              {t('testScenarioClearAllCustom')}
+              {t('testScenarioClearAll')}
             </Button>
           </div>
           <ul className="flex flex-col divide-y">
-            {customQuestions.map((question) => {
-              const isAnswered = scenario.customAnswered.has(question.id);
-              const label = textIn(question.label, 'ca');
+            {WIZARD_QUESTIONS.map((question) => {
+              const isAnswered = scenario.answered.has(question);
               return (
                 <li
-                  key={question.id}
+                  key={question}
                   className="flex flex-wrap items-center justify-between gap-2 py-2"
-                  data-testid={`test-scenario-custom-${question.id}`}
+                  data-testid={`test-scenario-answer-${question}`}
                   data-answered={isAnswered ? 'true' : 'false'}
                 >
                   <span className="text-start text-sm">
-                    {label}
+                    {t(INTAKE_QUESTION_LABEL_KEYS[question] ?? question)}
                     {' · '}
                     <span className="text-muted-foreground">
-                      {t(`settings:questions.types.${question.type}`)}
-                      {' · '}
                       {isAnswered ? t('questionStatesAnswered') : t('questionStatesUnanswered')}
                     </span>
                   </span>
@@ -297,17 +217,18 @@ export function TestPlayerScenarioPanel({
                     disabled={working}
                     aria-label={
                       isAnswered
-                        ? t('testScenarioClearOne', { question: label })
-                        : t('testScenarioFillOne', { question: label })
+                        ? t('testScenarioClearOne', {
+                            question: t(INTAKE_QUESTION_LABEL_KEYS[question] ?? question),
+                          })
+                        : t('testScenarioFillOne', {
+                            question: t(INTAKE_QUESTION_LABEL_KEYS[question] ?? question),
+                          })
                     }
                     onClick={() =>
                       void apply(
                         isAnswered
-                          ? { kind: 'custom_answers', clear: [question.id] }
-                          : {
-                              kind: 'custom_answers',
-                              fill: sampleCustomAnswersFor([question], language, owner),
-                            },
+                          ? { kind: 'answers', clear: [question] }
+                          : { kind: 'answers', fill: [question], language },
                       )
                     }
                   >
@@ -318,26 +239,112 @@ export function TestPlayerScenarioPanel({
             })}
           </ul>
         </div>
-      )}
 
-      <div className="flex flex-col gap-2 border-t pt-4">
-        <p className="text-start text-sm text-muted-foreground">{t('testScenarioResetHint')}</p>
-        <Button
-          type="button"
-          variant="outline"
-          className="w-fit"
-          disabled={working}
-          onClick={() => void apply({ kind: 'reset' })}
-        >
-          {t('testScenarioReset')}
-        </Button>
-      </div>
-      {errorMessage === null ? null : (
-        <p role="alert" className="text-start text-sm text-destructive">
-          {errorMessage}
-        </p>
-      )}
-    </section>
+        {customQuestions.length === 0 || owner === undefined ? null : (
+          <div className="flex flex-col gap-3 border-t pt-4" data-testid="test-scenario-custom">
+            <div className="flex flex-col gap-1">
+              <h3 className="text-start text-base font-semibold">{t('testScenarioCustomTitle')}</h3>
+              <p className="text-start text-sm text-muted-foreground">
+                {t('testScenarioCustomIntro')}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={working}
+                onClick={() =>
+                  void apply({
+                    kind: 'custom_answers',
+                    fill: sampleCustomAnswersFor(customQuestions, language, owner),
+                  })
+                }
+              >
+                {t('testScenarioFillAllCustom')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={working}
+                onClick={() =>
+                  void apply({
+                    kind: 'custom_answers',
+                    clear: customQuestions.map((question) => question.id),
+                  })
+                }
+              >
+                {t('testScenarioClearAllCustom')}
+              </Button>
+            </div>
+            <ul className="flex flex-col divide-y">
+              {customQuestions.map((question) => {
+                const isAnswered = scenario.customAnswered.has(question.id);
+                const label = textIn(question.label, 'ca');
+                return (
+                  <li
+                    key={question.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    data-testid={`test-scenario-custom-${question.id}`}
+                    data-answered={isAnswered ? 'true' : 'false'}
+                  >
+                    <span className="text-start text-sm">
+                      {label}
+                      {' · '}
+                      <span className="text-muted-foreground">
+                        {t(`settings:questions.types.${question.type}`)}
+                        {' · '}
+                        {isAnswered ? t('questionStatesAnswered') : t('questionStatesUnanswered')}
+                      </span>
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={working}
+                      aria-label={
+                        isAnswered
+                          ? t('testScenarioClearOne', { question: label })
+                          : t('testScenarioFillOne', { question: label })
+                      }
+                      onClick={() =>
+                        void apply(
+                          isAnswered
+                            ? { kind: 'custom_answers', clear: [question.id] }
+                            : {
+                                kind: 'custom_answers',
+                                fill: sampleCustomAnswersFor([question], language, owner),
+                              },
+                        )
+                      }
+                    >
+                      {isAnswered ? t('testScenarioClear') : t('testScenarioFill')}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2 border-t pt-4">
+          <p className="text-start text-sm text-muted-foreground">{t('testScenarioResetHint')}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-fit"
+            disabled={working}
+            onClick={() => void apply({ kind: 'reset' })}
+          >
+            {t('testScenarioReset')}
+          </Button>
+        </div>
+        {errorMessage === null ? null : (
+          <p role="alert" className="text-start text-sm text-destructive">
+            {errorMessage}
+          </p>
+        )}
+      </section>
+    </Card>
   );
 }
 

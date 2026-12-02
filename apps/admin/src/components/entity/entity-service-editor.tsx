@@ -3,6 +3,7 @@ import {
   type ServiceFormValues,
 } from '@/components/content/service-submission-fields';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { safeAsync } from '@/lib/observability';
@@ -237,52 +238,56 @@ export function EntityServiceEditor({
             </div>
           }
         >
-          <section className="grid gap-4 rounded-lg border p-4">
+          <Card asChild className="grid gap-4">
+            <section>
+              <label className="grid gap-2">
+                <span className="text-sm font-medium">{t('entity-services:fieldTitle')}</span>
+                <Input
+                  required
+                  maxLength={200}
+                  value={title}
+                  data-testid="entity-service-title"
+                  onChange={(event) => setTitle(event.target.value)}
+                />
+              </label>
+              <label className="grid gap-2">
+                <span className="text-sm font-medium">{t('entity-services:fieldDescription')}</span>
+                <Textarea
+                  required
+                  maxLength={10_000}
+                  value={description}
+                  data-testid="entity-service-description"
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </label>
+            </section>
+          </Card>
+        </ServiceSubmissionFields>
+        <Card asChild className="grid gap-4 md:grid-cols-2">
+          <section>
             <label className="grid gap-2">
-              <span className="text-sm font-medium">{t('entity-services:fieldTitle')}</span>
+              <span className="text-sm font-medium">{t('entity-services:requestedPublishAt')}</span>
               <Input
-                required
-                maxLength={200}
-                value={title}
-                data-testid="entity-service-title"
-                onChange={(event) => setTitle(event.target.value)}
+                type="datetime-local"
+                value={publishedAt}
+                data-testid="entity-service-published-at"
+                onChange={(event) => setPublishedAt(event.target.value)}
               />
+              <span className="text-xs text-muted-foreground">
+                {t('entity-services:requestedPublishHelp')}
+              </span>
             </label>
             <label className="grid gap-2">
-              <span className="text-sm font-medium">{t('entity-services:fieldDescription')}</span>
-              <Textarea
-                required
-                maxLength={10_000}
-                value={description}
-                data-testid="entity-service-description"
-                onChange={(event) => setDescription(event.target.value)}
+              <span className="text-sm font-medium">{t('entity-services:expiresAt')}</span>
+              <Input
+                type="datetime-local"
+                value={expiresAt}
+                data-testid="entity-service-expires-at"
+                onChange={(event) => setExpiresAt(event.target.value)}
               />
             </label>
           </section>
-        </ServiceSubmissionFields>
-        <section className="grid gap-4 rounded-lg border p-4 md:grid-cols-2">
-          <label className="grid gap-2">
-            <span className="text-sm font-medium">{t('entity-services:requestedPublishAt')}</span>
-            <Input
-              type="datetime-local"
-              value={publishedAt}
-              data-testid="entity-service-published-at"
-              onChange={(event) => setPublishedAt(event.target.value)}
-            />
-            <span className="text-xs text-muted-foreground">
-              {t('entity-services:requestedPublishHelp')}
-            </span>
-          </label>
-          <label className="grid gap-2">
-            <span className="text-sm font-medium">{t('entity-services:expiresAt')}</span>
-            <Input
-              type="datetime-local"
-              value={expiresAt}
-              data-testid="entity-service-expires-at"
-              onChange={(event) => setExpiresAt(event.target.value)}
-            />
-          </label>
-        </section>
+        </Card>
         {formInvalid ? (
           <p role="alert" className="text-sm text-destructive" data-testid="service-form-error">
             {t('entity-services:formInvalid')}

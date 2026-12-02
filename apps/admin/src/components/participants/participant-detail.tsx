@@ -29,6 +29,7 @@ import { ParticipantSignatures } from '@/components/participants/participant-sig
 import { TestPlayerDelete } from '@/components/participants/test-player-delete';
 import { TestPlayerScenarioPanel } from '@/components/participants/test-player-scenario';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -344,7 +345,7 @@ export function ParticipantDetail({
       </Link>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-6" dir={i18n.dir()}>
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <Card padding="none" className="overflow-hidden">
           <ParticipantProfileHeader
             participant={participant}
             onEdit={canReadRegistration ? editProfile : undefined}
@@ -387,7 +388,7 @@ export function ParticipantDetail({
               ) : undefined
             }
           />
-        </div>
+        </Card>
         {showRegistrationTab || teamTools ? (
           <div className="overflow-x-auto border-b">
             <TabsList

@@ -1,5 +1,6 @@
 import { pageClassName } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -495,9 +496,10 @@ function ServiceEditorForm({
         </ServiceSubmissionFields>
         <section className="flex flex-col gap-4" data-testid="service-images">
           {images.map((image, index) => (
-            <div
+            <Card
+              className="flex flex-col gap-3"
               key={image.key}
-              className="flex flex-col gap-3 rounded-lg border p-4"
+
               data-testid={`service-image-${index}`}
             >
               <ImageUploadField
@@ -596,7 +598,7 @@ function ServiceEditorForm({
                   {t('services:imageMoveDown')}
                 </Button>
               </div>
-            </div>
+            </Card>
           ))}
           <Button
             type="button"

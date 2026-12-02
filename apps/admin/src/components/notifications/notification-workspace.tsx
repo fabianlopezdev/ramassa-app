@@ -2,6 +2,7 @@ import { MultilingualEditor } from '@/components/content/multilingual-editor';
 import { TranslationReviewPanel } from '@/components/content/translation-review-panel';
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
 import { requestCatalanTranslation } from '@/lib/translation-worker';
@@ -271,135 +272,140 @@ export function NotificationWorkspace({
         <p className="text-neutral-600">{t('intro')}</p>
       </header>
 
-      <form
-        onSubmit={send}
-        className="space-y-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
-      >
-        <h2 className="text-xl font-semibold">{t('composeTitle')}</h2>
-        <label className="grid gap-2 text-sm font-medium">
-          {t('templateLabel')}
-          <select
-            id="notification-template-picker"
-            name="notification-template"
-            data-testid="notification-template-picker"
-            value={templateId}
-            onChange={(event) => applyTemplate(event.target.value)}
-            className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
-          >
-            <option value="">{t('customMessage')}</option>
-            {templates.map((template) => (
-              <option key={template.id} value={template.id}>
-                {template.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      <Card asChild className="space-y-6">
+        <form onSubmit={send}>
+          <CardTitle asChild>
+            <h2>{t('composeTitle')}</h2>
+          </CardTitle>
+          <label className="grid gap-2 text-sm font-medium">
+            {t('templateLabel')}
+            <select
+              id="notification-template-picker"
+              name="notification-template"
+              data-testid="notification-template-picker"
+              value={templateId}
+              onChange={(event) => applyTemplate(event.target.value)}
+              className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
+            >
+              <option value="">{t('customMessage')}</option>
+              {templates.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.name}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <MultilingualEditor
-          fieldId="notification-title"
-          sourceLabel={t('fieldTitle')}
-          sourceValue={title}
-          review={titleReview.review}
-          maxLength={120}
-          onSourceChange={(value) => {
-            setTitle(value);
-            titleReview.reset();
-          }}
-          onTranslationChange={titleReview.edit}
-          translationNamespace="notifications"
-        />
-        <TranslationReviewPanel
-          fieldId="notification-title"
-          review={titleReview.review}
-          onApprove={titleReview.approve}
-          onReject={titleReview.reject}
-          onApproveAll={() => approveAll(titleReview.review, titleReview.approve)}
-          translationNamespace="notifications"
-        />
-        <MultilingualEditor
-          fieldId="notification-body"
-          sourceLabel={t('fieldBody')}
-          sourceValue={body}
-          review={bodyReview.review}
-          maxLength={1000}
-          onSourceChange={(value) => {
-            setBody(value);
-            bodyReview.reset();
-          }}
-          onTranslationChange={bodyReview.edit}
-          translationNamespace="notifications"
-        />
-        <TranslationReviewPanel
-          fieldId="notification-body"
-          review={bodyReview.review}
-          onApprove={bodyReview.approve}
-          onReject={bodyReview.reject}
-          onApproveAll={() => approveAll(bodyReview.review, bodyReview.approve)}
-          translationNamespace="notifications"
-        />
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={title.trim().length === 0 || body.trim().length === 0 || isGenerating}
-          onClick={() => void generateTranslations()}
-          data-testid="notification-generate"
-        >
-          {isGenerating ? t('generatingTranslations') : t('generateTranslations')}
-        </Button>
-
-        <fieldset className="grid gap-4 rounded-xl border border-neutral-200 p-4">
-          <legend className="px-2 font-semibold">{t('audienceTitle')}</legend>
-          <AudiencePicker
-            idPrefix="notification"
-            audience={selectedAudience}
-            groups={groups}
-            options={options}
-            onChange={setSelectedAudience}
+          <MultilingualEditor
+            fieldId="notification-title"
+            sourceLabel={t('fieldTitle')}
+            sourceValue={title}
+            review={titleReview.review}
+            maxLength={120}
+            onSourceChange={(value) => {
+              setTitle(value);
+              titleReview.reset();
+            }}
+            onTranslationChange={titleReview.edit}
+            translationNamespace="notifications"
           />
-          <div
-            data-testid="notification-confirmation"
-            data-recipient-count={audience.length}
-            data-device-count={deviceCount}
-            className="rounded-lg bg-canvas p-4 text-sm text-neutral-800"
-            aria-live="polite"
+          <TranslationReviewPanel
+            fieldId="notification-title"
+            review={titleReview.review}
+            onApprove={titleReview.approve}
+            onReject={titleReview.reject}
+            onApproveAll={() => approveAll(titleReview.review, titleReview.approve)}
+            translationNamespace="notifications"
+          />
+          <MultilingualEditor
+            fieldId="notification-body"
+            sourceLabel={t('fieldBody')}
+            sourceValue={body}
+            review={bodyReview.review}
+            maxLength={1000}
+            onSourceChange={(value) => {
+              setBody(value);
+              bodyReview.reset();
+            }}
+            onTranslationChange={bodyReview.edit}
+            translationNamespace="notifications"
+          />
+          <TranslationReviewPanel
+            fieldId="notification-body"
+            review={bodyReview.review}
+            onApprove={bodyReview.approve}
+            onReject={bodyReview.reject}
+            onApproveAll={() => approveAll(bodyReview.review, bodyReview.approve)}
+            translationNamespace="notifications"
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={title.trim().length === 0 || body.trim().length === 0 || isGenerating}
+            onClick={() => void generateTranslations()}
+            data-testid="notification-generate"
           >
-            {isPreviewing
-              ? t('previewing')
-              : t('confirmation', { count: audience.length, devices: deviceCount })}
-          </div>
-          {selectedAudience !== null && !isPreviewing && audience.length === 0 ? (
-            <p className="text-sm text-amber-700">{t('emptyAudience')}</p>
-          ) : null}
-        </fieldset>
+            {isGenerating ? t('generatingTranslations') : t('generateTranslations')}
+          </Button>
 
-        {notice === 'error' ? (
-          <p role="alert" className="text-sm text-red-700">
-            {titleReview.isPublishable && bodyReview.isPublishable
-              ? t('error')
-              : t('translationRequired')}
-          </p>
-        ) : null}
-        {notice === 'sent' ? (
-          <p role="status" className="text-sm text-green-700">
-            {t('sendSuccess')}
-          </p>
-        ) : null}
-        <Button
-          type="submit"
-          disabled={
-            isSending ||
-            audience.length === 0 ||
-            !titleReview.isPublishable ||
-            !bodyReview.isPublishable
-          }
-        >
-          {isSending ? t('sending') : t('sendAction')}
-        </Button>
-      </form>
+          <Card asChild className="grid gap-4">
+            <fieldset>
+              <legend className="px-2 font-semibold">{t('audienceTitle')}</legend>
+              <AudiencePicker
+                idPrefix="notification"
+                audience={selectedAudience}
+                groups={groups}
+                options={options}
+                onChange={setSelectedAudience}
+              />
+              <div
+                data-testid="notification-confirmation"
+                data-recipient-count={audience.length}
+                data-device-count={deviceCount}
+                className="rounded-lg bg-canvas p-4 text-sm text-neutral-800"
+                aria-live="polite"
+              >
+                {isPreviewing
+                  ? t('previewing')
+                  : t('confirmation', { count: audience.length, devices: deviceCount })}
+              </div>
+              {selectedAudience !== null && !isPreviewing && audience.length === 0 ? (
+                <p className="text-sm text-amber-700">{t('emptyAudience')}</p>
+              ) : null}
+            </fieldset>
+          </Card>
+
+          {notice === 'error' ? (
+            <p role="alert" className="text-sm text-red-700">
+              {titleReview.isPublishable && bodyReview.isPublishable
+                ? t('error')
+                : t('translationRequired')}
+            </p>
+          ) : null}
+          {notice === 'sent' ? (
+            <p role="status" className="text-sm text-green-700">
+              {t('sendSuccess')}
+            </p>
+          ) : null}
+          <Button
+            type="submit"
+            disabled={
+              isSending ||
+              audience.length === 0 ||
+              !titleReview.isPublishable ||
+              !bodyReview.isPublishable
+            }
+          >
+            {isSending ? t('sending') : t('sendAction')}
+          </Button>
+        </form>
+      </Card>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5">
-          <h2 className="text-xl font-semibold">{t('templatesTitle')}</h2>
+        <Card className="space-y-4">
+          <CardTitle asChild>
+            <h2>{t('templatesTitle')}</h2>
+          </CardTitle>
           <Input
             id="notification-template-name"
             name="notification-template-name"
@@ -440,63 +446,64 @@ export function NotificationWorkspace({
               {t('templateSaved')}
             </p>
           ) : null}
-        </div>
+        </Card>
 
-        <form
-          onSubmit={saveGroup}
-          className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5"
-        >
-          <h2 className="text-xl font-semibold">{t('groupsTitle')}</h2>
-          <Input
-            id="notification-group-name"
-            name="notification-group-name"
-            value={groupName}
-            onChange={(event) => setGroupName(event.target.value)}
-            placeholder={t('groupName')}
-            aria-label={t('groupName')}
-          />
-          <ParticipantChecklist
-            participants={options.participants}
-            chosen={groupParticipantIds}
-            onChange={setGroupParticipantIds}
-            idPrefix="notification-group"
-            withLanguage
-          />
-          <Button type="submit" disabled={groupName.trim().length === 0}>
-            {t('saveGroup')}
-          </Button>
-          {notice === 'group' ? (
-            <p role="status" className="text-sm text-green-700">
-              {t('groupSaved')}
-            </p>
-          ) : null}
-          <ul className="space-y-2">
-            {groups.map((group) => (
-              <li
-                key={group.id}
-                data-testid={`notification-group-${group.id}`}
-                className="flex items-center justify-between gap-3 rounded-lg bg-canvas p-3"
-              >
-                <span>
-                  <strong>{group.name}</strong>
-                  <br />
-                  <small>{t('membersCount', { count: group.participantIds.length })}</small>
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setGroupId(group.id);
-                    setGroupName(group.name);
-                    setGroupParticipantIds(group.participantIds);
-                  }}
+        <Card asChild className="space-y-4">
+          <form onSubmit={saveGroup}>
+            <CardTitle asChild>
+              <h2>{t('groupsTitle')}</h2>
+            </CardTitle>
+            <Input
+              id="notification-group-name"
+              name="notification-group-name"
+              value={groupName}
+              onChange={(event) => setGroupName(event.target.value)}
+              placeholder={t('groupName')}
+              aria-label={t('groupName')}
+            />
+            <ParticipantChecklist
+              participants={options.participants}
+              chosen={groupParticipantIds}
+              onChange={setGroupParticipantIds}
+              idPrefix="notification-group"
+              withLanguage
+            />
+            <Button type="submit" disabled={groupName.trim().length === 0}>
+              {t('saveGroup')}
+            </Button>
+            {notice === 'group' ? (
+              <p role="status" className="text-sm text-green-700">
+                {t('groupSaved')}
+              </p>
+            ) : null}
+            <ul className="space-y-2">
+              {groups.map((group) => (
+                <li
+                  key={group.id}
+                  data-testid={`notification-group-${group.id}`}
+                  className="flex items-center justify-between gap-3 rounded-lg bg-canvas p-3"
                 >
-                  {t('editGroup')}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </form>
+                  <span>
+                    <strong>{group.name}</strong>
+                    <br />
+                    <small>{t('membersCount', { count: group.participantIds.length })}</small>
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setGroupId(group.id);
+                      setGroupName(group.name);
+                      setGroupParticipantIds(group.participantIds);
+                    }}
+                  >
+                    {t('editGroup')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </form>
+        </Card>
       </section>
 
       <section className="space-y-4" aria-labelledby="notification-history-title">
@@ -506,34 +513,34 @@ export function NotificationWorkspace({
         {history.length === 0 ? <p>{t('historyEmpty')}</p> : null}
         <ol data-testid="notification-history" className="grid gap-4 md:grid-cols-2">
           {history.map((item) => (
-            <li
-              key={item.id}
-              data-testid={`notification-history-${item.id}`}
-              data-recipient-count={item.recipientCount}
-              data-device-count={item.deviceCount}
-              className="rounded-xl border border-neutral-200 bg-white p-4"
-            >
-              <div className="flex justify-between gap-3">
-                <strong>{t(stateKey(item.state))}</strong>
-                <time>{dateFormatter.format(new Date(item.createdAt))}</time>
-              </div>
-              <p>
-                {t('historyAudience', {
-                  audience: t(
-                    `audience${item.audienceKind === 'custom_group' ? 'CustomGroup' : item.audienceKind.slice(0, 1).toUpperCase() + item.audienceKind.slice(1)}`,
-                  ),
-                })}
-              </p>
-              <p>
-                {t('historyRecipients', { count: item.recipientCount })} ·{' '}
-                {t('historyDevices', { count: item.deviceCount })}
-              </p>
-              <p>
-                {t('historySent', { count: item.sentCount })} ·{' '}
-                {t('historyDelivered', { count: item.deliveredCount })} ·{' '}
-                {t('historyFailed', { count: item.failedCount })}
-              </p>
-            </li>
+            <Card asChild key={item.id}>
+              <li
+                data-testid={`notification-history-${item.id}`}
+                data-recipient-count={item.recipientCount}
+                data-device-count={item.deviceCount}
+              >
+                <div className="flex justify-between gap-3">
+                  <strong>{t(stateKey(item.state))}</strong>
+                  <time>{dateFormatter.format(new Date(item.createdAt))}</time>
+                </div>
+                <p>
+                  {t('historyAudience', {
+                    audience: t(
+                      `audience${item.audienceKind === 'custom_group' ? 'CustomGroup' : item.audienceKind.slice(0, 1).toUpperCase() + item.audienceKind.slice(1)}`,
+                    ),
+                  })}
+                </p>
+                <p>
+                  {t('historyRecipients', { count: item.recipientCount })} ·{' '}
+                  {t('historyDevices', { count: item.deviceCount })}
+                </p>
+                <p>
+                  {t('historySent', { count: item.sentCount })} ·{' '}
+                  {t('historyDelivered', { count: item.deliveredCount })} ·{' '}
+                  {t('historyFailed', { count: item.failedCount })}
+                </p>
+              </li>
+            </Card>
           ))}
         </ol>
       </section>

@@ -1,3 +1,4 @@
+import { Card, CardTitle } from '@/components/ui/card';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppError } from '@ramassa/shared/errors';
@@ -54,19 +55,23 @@ function Step({
 }) {
   const { mediaWorkerUrl, accessToken } = useAdminStructuredContentContext();
   return (
-    <section className="flex flex-col gap-2 rounded-lg border p-4">
-      <h3 className="font-semibold">{`${number}. ${title}`}</h3>
-      <p className="whitespace-pre-wrap text-sm leading-6">{text}</p>
-      {imageUrl === null ? null : (
-        <AuthenticatedMediaImage
-          objectKeyOrUrl={imageUrl}
-          alt={imageAlt ?? ''}
-          mediaWorkerUrl={mediaWorkerUrl}
-          accessToken={accessToken}
-          className="max-h-80 rounded-md object-contain"
-        />
-      )}
-    </section>
+    <Card asChild className="flex flex-col gap-2">
+      <section>
+        <CardTitle asChild>
+          <h3>{`${number}. ${title}`}</h3>
+        </CardTitle>
+        <p className="whitespace-pre-wrap text-sm leading-6">{text}</p>
+        {imageUrl === null ? null : (
+          <AuthenticatedMediaImage
+            objectKeyOrUrl={imageUrl}
+            alt={imageAlt ?? ''}
+            mediaWorkerUrl={mediaWorkerUrl}
+            accessToken={accessToken}
+            className="max-h-80 rounded-md object-contain"
+          />
+        )}
+      </section>
+    </Card>
   );
 }
 

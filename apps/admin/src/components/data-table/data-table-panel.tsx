@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ReactNode } from 'react';
 
@@ -12,11 +13,13 @@ export function DataTablePanel({
   readonly footer?: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-xl border bg-card" data-slot="data-table-panel">
-      <div className="border-b p-5">{toolbar}</div>
-      <div className="min-w-0">{children}</div>
-      {footer === undefined ? null : <div className="border-t px-5 py-3">{footer}</div>}
-    </section>
+    <Card asChild padding="none" className="min-w-0">
+      <section data-slot="data-table-panel">
+        <div className="border-b p-5">{toolbar}</div>
+        <div className="min-w-0">{children}</div>
+        {footer === undefined ? null : <div className="border-t px-5 py-3">{footer}</div>}
+      </section>
+    </Card>
   );
 }
 

@@ -2,6 +2,7 @@ import { DetailSection } from '@/components/detail/detail-section';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle, TableCard } from '@/components/ui/card';
 import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -50,12 +51,12 @@ function StatCard({
   readonly testId?: string;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <Card>
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-2xl font-semibold tabular-nums" data-testid={testId}>
         {value}
       </dd>
-    </div>
+    </Card>
   );
 }
 
@@ -99,37 +100,41 @@ export function AttendanceOccurrenceReport({
         )}
       </header>
       {rows.length === 0 ? (
-        <div className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border p-6 text-center">
-          <h2 className="text-lg font-semibold">{t('reportEmptyTitle')}</h2>
+        <Card className="flex min-h-48 flex-col items-center justify-center gap-2 text-center">
+          <CardTitle asChild>
+            <h2>{t('reportEmptyTitle')}</h2>
+          </CardTitle>
           <p className="text-sm text-muted-foreground">{t('reportEmptyBody')}</p>
-        </div>
+        </Card>
       ) : (
         <>
           <AttendanceTotalsCards {...counts} />
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <thead className="border-b bg-muted/40 text-start">
-                <tr>
-                  <th scope="col" className="px-4 py-3 text-start font-medium">
-                    {t('reportParticipant')}
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-start font-medium">
-                    {t('columnStatus')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.attendance_id} className="border-b last:border-0">
-                    <td className="px-4 py-3">{`${row.first_name} ${row.last_name}`}</td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={row.status} />
-                    </td>
+          <TableCard>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b bg-muted/40 text-start">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 text-start font-medium">
+                      {t('reportParticipant')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-start font-medium">
+                      {t('columnStatus')}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.attendance_id} className="border-b last:border-0">
+                      <td className="px-4 py-3">{`${row.first_name} ${row.last_name}`}</td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={row.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </TableCard>
         </>
       )}
     </Page>

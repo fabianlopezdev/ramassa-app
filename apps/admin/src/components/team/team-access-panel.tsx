@@ -8,10 +8,12 @@
  * rules before the database has to refuse: a toggle the reader does not hold is
  * visible but locked, with the reason next to it.
  */
+import { MessageToast, type ToastMessage } from '@/components/layout/message-toast';
 import { PageHeader } from '@/components/layout/page';
 import { TeamTestAccountToggle } from '@/components/team/team-test-account-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, TableCard } from '@/components/ui/card';
 import {
   Dialog,
   DialogClose,
@@ -28,7 +30,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { CircleAlert, CircleCheck, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StaffMember } from '@ramassa/shared/organization-settings';
@@ -80,7 +81,7 @@ export interface TeamAccessPanelProps {
   readonly onSetTestAccount?: (profileId: string, isTestAccount: boolean) => Promise<void>;
 }
 
-type Message = { readonly kind: 'success' | 'error'; readonly text: string };
+type Message = ToastMessage;
 
 /** i18next reads `.` as nesting, so a permission code is keyed with `_`. */
 const permissionKey = (code: PermissionCode) => code.replace('.', '_');
@@ -166,39 +167,37 @@ export function TeamAccessPanel({
       <section className="space-y-4">
         {/* Its own page in the menu since RAPP-654, so the page title. */}
         <PageHeader title={t('team.title')} description={t('team.intro')} />
-        <form
-          className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5"
-          onSubmit={submitInvite}
-          data-testid="staff-invite-form"
-        >
-          <Field label={t('firstName')}>
-            <Input name="first-name" required />
-          </Field>
-          <Field label={t('lastName')}>
-            <Input name="last-name" required />
-          </Field>
-          <Field label={t('email')}>
-            <Input name="email" type="email" required />
-          </Field>
-          <Field label={t('team.presetLabel')}>
-            <select
-              name="preset"
-              defaultValue={defaultInvitePreset?.id}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            >
-              {presets.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {presetName(preset)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Button type="submit" className="self-end" disabled={pending}>
-            {pending ? t('working') : t('invite')}
-          </Button>
-        </form>
+        <Card asChild className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <form onSubmit={submitInvite} data-testid="staff-invite-form">
+            <Field label={t('firstName')}>
+              <Input name="first-name" required />
+            </Field>
+            <Field label={t('lastName')}>
+              <Input name="last-name" required />
+            </Field>
+            <Field label={t('email')}>
+              <Input name="email" type="email" required />
+            </Field>
+            <Field label={t('team.presetLabel')}>
+              <select
+                name="preset"
+                defaultValue={defaultInvitePreset?.id}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                {presets.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {presetName(preset)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Button type="submit" className="self-end" disabled={pending}>
+              {pending ? t('working') : t('invite')}
+            </Button>
+          </form>
+        </Card>
 
-        <div className="overflow-x-auto rounded-xl border">
+        <TableCard>
           <Table>
             <TableHeader>
               <TableRow>
@@ -304,7 +303,7 @@ export function TeamAccessPanel({
               })}
             </TableBody>
           </Table>
-        </div>
+        </TableCard>
       </section>
 
       <section className="space-y-4">
@@ -321,60 +320,62 @@ export function TeamAccessPanel({
           {presets.map((preset) => {
             const users = membersUsingPreset(preset.id, access).length;
             return (
-              <li
+              <Card
+                asChild
+                className="flex flex-wrap items-center justify-between gap-3"
                 key={preset.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"
-                data-testid={`team-preset-${preset.id}`}
               >
-                <div className="space-y-1">
-                  <p className="font-medium">
-                    {presetName(preset)}{' '}
+                <li data-testid={`team-preset-${preset.id}`}>
+                  <div className="space-y-1">
+                    <p className="font-medium">
+                      {presetName(preset)}{' '}
+                      {preset.builtinKey !== null ? (
+                        <Badge variant="secondary">{t('team.builtIn')}</Badge>
+                      ) : null}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {t('team.presetSummary', { count: preset.permissions.size, people: users })}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setEditingPresetId(preset.id)}
+                      aria-label={t('team.editPresetFor', { name: presetName(preset) })}
+                    >
+                      {t('team.editPreset')}
+                    </Button>
                     {preset.builtinKey !== null ? (
-                      <Badge variant="secondary">{t('team.builtIn')}</Badge>
-                    ) : null}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {t('team.presetSummary', { count: preset.permissions.size, people: users })}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditingPresetId(preset.id)}
-                    aria-label={t('team.editPresetFor', { name: presetName(preset) })}
-                  >
-                    {t('team.editPreset')}
-                  </Button>
-                  {preset.builtinKey !== null ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={pending}
-                      onClick={() =>
-                        void run(() => onRestorePreset(preset.id), t('team.presetRestored'))
-                      }
-                    >
-                      {t('team.restoreDefault')}
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={pending}
-                      onClick={() =>
-                        void run(() => onDeletePreset(preset.id), t('team.presetDeleted'))
-                      }
-                      aria-label={t('team.deletePresetFor', { name: presetName(preset) })}
-                    >
-                      {t('team.deletePreset')}
-                    </Button>
-                  )}
-                </div>
-              </li>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={pending}
+                        onClick={() =>
+                          void run(() => onRestorePreset(preset.id), t('team.presetRestored'))
+                        }
+                      >
+                        {t('team.restoreDefault')}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={pending}
+                        onClick={() =>
+                          void run(() => onDeletePreset(preset.id), t('team.presetDeleted'))
+                        }
+                        aria-label={t('team.deletePresetFor', { name: presetName(preset) })}
+                      >
+                        {t('team.deletePreset')}
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              </Card>
             );
           })}
         </ul>
@@ -924,46 +925,5 @@ function Field({ label, children }: { readonly label: string; readonly children:
       <span>{label}</span>
       {children}
     </label>
-  );
-}
-
-function MessageToast({
-  message,
-  onClose,
-}: {
-  readonly message: Message | null;
-  readonly onClose: () => void;
-}) {
-  const { t } = useTranslation('common');
-  return (
-    <div className="pointer-events-none fixed inset-x-4 top-4 z-50 sm:start-auto sm:end-6 sm:w-96">
-      {(['success', 'error'] as const).map((kind) => (
-        <div key={kind} role={kind === 'success' ? 'status' : 'alert'} aria-atomic="true">
-          {message?.kind === kind ? (
-            <div className="pointer-events-auto flex items-start gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-lg">
-              {kind === 'success' ? (
-                <CircleCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-              ) : (
-                <CircleAlert
-                  className="mt-0.5 size-5 shrink-0 text-destructive"
-                  aria-hidden="true"
-                />
-              )}
-              <p className="min-w-0 flex-1 break-words text-sm font-medium">{message.text}</p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="-my-1 shrink-0"
-                aria-label={t('close')}
-                onClick={onClose}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      ))}
-    </div>
   );
 }

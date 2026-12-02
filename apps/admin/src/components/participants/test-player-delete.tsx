@@ -9,6 +9,7 @@
  */
 
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -40,55 +41,57 @@ export function TestPlayerDelete({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border p-4" data-testid="test-player-delete">
-      <p className="text-start text-sm text-muted-foreground">{t('testPlayerDeleteHint')}</p>
-      <Button
-        type="button"
-        size="lg"
-        variant="destructive"
-        className="w-fit"
-        onClick={() => {
-          setFailed(false);
-          setOpen(true);
-        }}
-      >
-        {t('testPlayerDeleteAction')}
-      </Button>
-      <Dialog open={open} onOpenChange={(next) => (working ? undefined : setOpen(next))}>
-        <DialogContent>
-          <DialogTitle className="text-start text-lg font-semibold">
-            {t('testPlayerDeleteTitle', { name })}
-          </DialogTitle>
-          <DialogDescription className="text-start text-sm text-muted-foreground">
-            {t('testPlayerDeleteBody')}
-          </DialogDescription>
-          {failed ? (
-            <p role="alert" className="text-start text-sm text-destructive">
-              {t('testPlayerDeleteFailed')}
-            </p>
-          ) : null}
-          <div className="flex flex-wrap justify-end gap-3">
-            <Button
-              type="button"
-              size="lg"
-              variant="outline"
-              disabled={working}
-              onClick={() => setOpen(false)}
-            >
-              {t('testPlayerDeleteCancel')}
-            </Button>
-            <Button
-              type="button"
-              size="lg"
-              variant="destructive"
-              disabled={working}
-              onClick={() => void confirm()}
-            >
-              {t('testPlayerDeleteConfirm')}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </section>
+    <Card asChild className="flex flex-col gap-3">
+      <section data-testid="test-player-delete">
+        <p className="text-start text-sm text-muted-foreground">{t('testPlayerDeleteHint')}</p>
+        <Button
+          type="button"
+          size="lg"
+          variant="destructive"
+          className="w-fit"
+          onClick={() => {
+            setFailed(false);
+            setOpen(true);
+          }}
+        >
+          {t('testPlayerDeleteAction')}
+        </Button>
+        <Dialog open={open} onOpenChange={(next) => (working ? undefined : setOpen(next))}>
+          <DialogContent>
+            <DialogTitle className="text-start text-lg font-semibold">
+              {t('testPlayerDeleteTitle', { name })}
+            </DialogTitle>
+            <DialogDescription className="text-start text-sm text-muted-foreground">
+              {t('testPlayerDeleteBody')}
+            </DialogDescription>
+            {failed ? (
+              <p role="alert" className="text-start text-sm text-destructive">
+                {t('testPlayerDeleteFailed')}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-3">
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                disabled={working}
+                onClick={() => setOpen(false)}
+              >
+                {t('testPlayerDeleteCancel')}
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                variant="destructive"
+                disabled={working}
+                onClick={() => void confirm()}
+              >
+                {t('testPlayerDeleteConfirm')}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </section>
+    </Card>
   );
 }

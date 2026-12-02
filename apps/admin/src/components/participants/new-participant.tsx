@@ -23,6 +23,7 @@ import { InviteQuestionsReview } from '@/components/participants/invite-question
 import { TestPlayerOption } from '@/components/participants/test-player-option';
 import { ReferralAnswers } from '@/components/referrals/referral-answers';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -405,33 +406,42 @@ function InvitedPanel({
   const locale = i18n.resolvedLanguage ?? 'ca';
   const { permissions } = useAuth();
   return (
-    <section aria-live="polite" className="flex flex-col gap-4 rounded-md border p-4 sm:p-6">
-      <h2 className="text-start text-xl font-semibold">{t('invitedTitle')}</h2>
-      <p className="text-start text-sm">{t('invitedBody', { email: invite.email })}</p>
-      {carriesReferral ? <p className="text-start text-sm">{t('invitedReferralNote')}</p> : null}
-      <p className="text-start text-sm text-muted-foreground">
-        {t('invitedExpires', { date: new Date(invite.expires_at).toLocaleDateString(locale) })}
-      </p>
-      {invite.profile_id === null ? null : (
-        <p className="text-start text-sm">{t('invitedCompleteHint')}</p>
-      )}
-      <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+    <Card asChild className="flex flex-col gap-4">
+      <section aria-live="polite">
+        <CardTitle asChild>
+          <h2>{t('invitedTitle')}</h2>
+        </CardTitle>
+        <p className="text-start text-sm">{t('invitedBody', { email: invite.email })}</p>
+        {carriesReferral ? <p className="text-start text-sm">{t('invitedReferralNote')}</p> : null}
+        <p className="text-start text-sm text-muted-foreground">
+          {t('invitedExpires', { date: new Date(invite.expires_at).toLocaleDateString(locale) })}
+        </p>
         {invite.profile_id === null ? null : (
-          <Button asChild size="lg" className="h-12 w-full sm:w-auto">
-            <Link to="/participants/$participantId" params={{ participantId: invite.profile_id }}>
-              {t('invitedCompleteAction')}
-            </Link>
-          </Button>
+          <p className="text-start text-sm">{t('invitedCompleteHint')}</p>
         )}
-        {isLimitedToTestPlayers(permissions) ? null : (
-          <Button asChild size="lg" variant="outline" className="h-12 w-full sm:w-auto">
-            <Link to="/participants/invites">{t('invitesAction')}</Link>
+        <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+          {invite.profile_id === null ? null : (
+            <Button asChild size="lg" className="h-12 w-full sm:w-auto">
+              <Link to="/participants/$participantId" params={{ participantId: invite.profile_id }}>
+                {t('invitedCompleteAction')}
+              </Link>
+            </Button>
+          )}
+          {isLimitedToTestPlayers(permissions) ? null : (
+            <Button asChild size="lg" variant="outline" className="h-12 w-full sm:w-auto">
+              <Link to="/participants/invites">{t('invitesAction')}</Link>
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="lg"
+            className="h-12 w-full sm:w-auto"
+            onClick={onInviteAnother}
+          >
+            {t('inviteAnotherAction')}
           </Button>
-        )}
-        <Button type="button" size="lg" className="h-12 w-full sm:w-auto" onClick={onInviteAnother}>
-          {t('inviteAnotherAction')}
-        </Button>
-      </div>
-    </section>
+        </div>
+      </section>
+    </Card>
   );
 }

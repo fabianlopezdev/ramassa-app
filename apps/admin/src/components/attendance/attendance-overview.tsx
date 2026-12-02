@@ -1,6 +1,7 @@
 import { DataTable } from '@/components/data-table/data-table';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
+import { TableCard } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
@@ -154,7 +155,7 @@ export function AttendanceOverview({
         </label>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <TableCard>
         <DataTable
           columns={columns}
           rows={rows}
@@ -167,7 +168,7 @@ export function AttendanceOverview({
             </div>
           }
         />
-      </div>
+      </TableCard>
     </Page>
   );
 }

@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { ChangeEvent } from 'react';
@@ -28,50 +29,54 @@ export function KnowledgeBodyEditor(props: KnowledgeBodyEditorProps) {
   const sourceLanguage = props.sourceLanguage ?? 'ca';
   const translatedLanguages = SUPPORTED_LANGUAGES.filter((language) => language !== sourceLanguage);
   return (
-    <section className="flex flex-col gap-4 rounded-lg border p-4">
-      <h2 className="text-base font-semibold">{t('fieldBody')}</h2>
-      <KnowledgeLanguageBlocks
-        language={sourceLanguage}
-        blocks={props.body[sourceLanguage] ?? []}
-        canChangeStructure
-        stepImageNames={props.stepImageNames}
-        onChange={props.onSourceChange}
-        onStepImageSelect={props.onStepImageSelect}
-      />
-      {translatedLanguages.flatMap((language) => {
-        const blocks = props.body[language];
-        if (blocks === undefined) return [];
-        return [
-          <section key={language} className="flex flex-col gap-3 rounded-lg bg-muted/20 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-medium">
-                {t('translationBody', { language: LANGUAGE_NATIVE_NAMES[language] })}
-              </h3>
-              {props.approvedLanguages.has(language) ? (
-                <Badge>{t('bodyApproved')}</Badge>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  data-testid={`knowledge-body-approve-${language}`}
-                  onClick={() => props.onApprove(language)}
-                >
-                  {t('approveBody', { language: LANGUAGE_NATIVE_NAMES[language] })}
-                </Button>
-              )}
-            </div>
-            <KnowledgeLanguageBlocks
-              language={language}
-              blocks={blocks}
-              canChangeStructure={false}
-              stepImageNames={{}}
-              onChange={(next) => props.onTranslationChange(language, next)}
-              onStepImageSelect={() => undefined}
-            />
-          </section>,
-        ];
-      })}
-    </section>
+    <Card asChild className="flex flex-col gap-4">
+      <section>
+        <CardTitle asChild>
+          <h2>{t('fieldBody')}</h2>
+        </CardTitle>
+        <KnowledgeLanguageBlocks
+          language={sourceLanguage}
+          blocks={props.body[sourceLanguage] ?? []}
+          canChangeStructure
+          stepImageNames={props.stepImageNames}
+          onChange={props.onSourceChange}
+          onStepImageSelect={props.onStepImageSelect}
+        />
+        {translatedLanguages.flatMap((language) => {
+          const blocks = props.body[language];
+          if (blocks === undefined) return [];
+          return [
+            <section key={language} className="flex flex-col gap-3 rounded-lg bg-muted/20 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-medium">
+                  {t('translationBody', { language: LANGUAGE_NATIVE_NAMES[language] })}
+                </h3>
+                {props.approvedLanguages.has(language) ? (
+                  <Badge>{t('bodyApproved')}</Badge>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    data-testid={`knowledge-body-approve-${language}`}
+                    onClick={() => props.onApprove(language)}
+                  >
+                    {t('approveBody', { language: LANGUAGE_NATIVE_NAMES[language] })}
+                  </Button>
+                )}
+              </div>
+              <KnowledgeLanguageBlocks
+                language={language}
+                blocks={blocks}
+                canChangeStructure={false}
+                stepImageNames={{}}
+                onChange={(next) => props.onTranslationChange(language, next)}
+                onStepImageSelect={() => undefined}
+              />
+            </section>,
+          ];
+        })}
+      </section>
+    </Card>
   );
 }
 

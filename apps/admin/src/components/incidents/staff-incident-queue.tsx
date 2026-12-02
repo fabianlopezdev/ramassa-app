@@ -8,8 +8,10 @@
  */
 
 import { FormAnswerList } from '@/components/custom-forms/form-answer-list';
+import { ErrorNotice } from '@/components/layout/error-notice';
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
@@ -63,18 +65,15 @@ export function StaffIncidentQueue({
       </header>
 
       {errorCode === null ? null : (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-        >
+        <ErrorNotice>
           {t('adminSaveFailed')} ({errorCode})
-        </p>
+        </ErrorNotice>
       )}
 
       {reports.length === 0 ? (
-        <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">
-          {t('adminEmpty')}
-        </p>
+        <Card asChild className="text-center text-muted-foreground">
+          <p>{t('adminEmpty')}</p>
+        </Card>
       ) : (
         <ol data-testid="incident-queue" className="grid gap-4 lg:grid-cols-2">
           {reports.map((report) => {
@@ -86,55 +85,50 @@ export function StaffIncidentQueue({
                     name: `${report.sender.firstName} ${report.sender.lastName}`.trim(),
                   });
             return (
-              <li
-                key={report.id}
-                data-testid={`incident-row-${report.id}`}
-                className="space-y-5 rounded-xl border bg-card p-5 text-card-foreground shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <h2
-                      data-testid={`incident-sender-${report.id}`}
-                      className="text-lg font-semibold"
-                    >
-                      {sender}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      {t('sentOn', { date: sentFormatter.format(new Date(report.createdAt)) })}
-                    </p>
+              <Card asChild className="space-y-5" key={report.id}>
+                <li data-testid={`incident-row-${report.id}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <CardTitle asChild>
+                        <h2 data-testid={`incident-sender-${report.id}`}>{sender}</h2>
+                      </CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        {t('sentOn', { date: sentFormatter.format(new Date(report.createdAt)) })}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
+                      {t(report.status === 'open' ? 'statusOpen' : 'statusClosed')}
+                    </span>
                   </div>
-                  <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
-                    {t(report.status === 'open' ? 'statusOpen' : 'statusClosed')}
-                  </span>
-                </div>
 
-                <div className="space-y-2 rounded-lg bg-muted/50 p-4">
-                  {/* What, when and where, then her answers to the questions staff added. */}
-                  <FormAnswerList
-                    testId={`incident-answers-${report.id}`}
-                    answers={report.answers}
-                    leading={[
-                      { label: t('whatLabel'), value: report.what },
-                      {
-                        label: t('whenLabel'),
-                        value: dayFormatter.format(new Date(`${report.happenedOn}T12:00:00Z`)),
-                      },
-                      { label: t('whereLabel'), value: report.where },
-                    ]}
-                  />
-                </div>
+                  <div className="space-y-2 rounded-lg bg-muted/50 p-4">
+                    {/* What, when and where, then her answers to the questions staff added. */}
+                    <FormAnswerList
+                      testId={`incident-answers-${report.id}`}
+                      answers={report.answers}
+                      leading={[
+                        { label: t('whatLabel'), value: report.what },
+                        {
+                          label: t('whenLabel'),
+                          value: dayFormatter.format(new Date(`${report.happenedOn}T12:00:00Z`)),
+                        },
+                        { label: t('whereLabel'), value: report.where },
+                      ]}
+                    />
+                  </div>
 
-                <Button
-                  data-testid={`incident-${report.status === 'open' ? 'close' : 'reopen'}-${report.id}`}
-                  variant="outline"
-                  disabled={isSaving}
-                  onClick={() =>
-                    void setStatus(report, report.status === 'open' ? 'closed' : 'open')
-                  }
-                >
-                  {t(report.status === 'open' ? 'adminClose' : 'adminReopen')}
-                </Button>
-              </li>
+                  <Button
+                    data-testid={`incident-${report.status === 'open' ? 'close' : 'reopen'}-${report.id}`}
+                    variant="outline"
+                    disabled={isSaving}
+                    onClick={() =>
+                      void setStatus(report, report.status === 'open' ? 'closed' : 'open')
+                    }
+                  >
+                    {t(report.status === 'open' ? 'adminClose' : 'adminReopen')}
+                  </Button>
+                </li>
+              </Card>
             );
           })}
         </ol>

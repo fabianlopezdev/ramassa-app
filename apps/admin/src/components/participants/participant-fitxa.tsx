@@ -18,6 +18,7 @@ import { ParticipantCustomForms } from '@/components/participants/participant-cu
 import { PlayerChoicesBar } from '@/components/participants/player-choices-bar';
 import { ProfileAnswerRow } from '@/components/participants/profile-answer-row';
 import { ProfileSection, type FitxaContext } from '@/components/participants/profile-section';
+import { Card } from '@/components/ui/card';
 import { answersByField, fitxaSections, planQuestionsByField } from '@/lib/participant-fitxa';
 import { cn } from '@/lib/utils';
 import { ClipboardList, Settings } from 'lucide-react';
@@ -276,23 +277,25 @@ export function ParticipantFitxa({
               </div>
             </EditorSection>
 
-            <details className="group rounded-xl border bg-card">
-              <summary className="cursor-pointer px-5 py-4 text-start text-sm font-medium focus-visible:outline-ring">
-                {t('participants:profileDesign.presets')}
-              </summary>
-              <div className="border-t p-3 [&>section]:border-0 [&>section]:shadow-none">
-                <PlayerChoicesBar
-                  plan={plan}
-                  catalog={catalog}
-                  choices={choices}
-                  isBusy={isChoiceBusy}
-                  errorMessage={choicesError}
-                  onChange={(next) => void saveChoices(next)}
-                  onSavePreset={onSavePreset}
-                  onDeletePreset={onDeletePreset}
-                />
-              </div>
-            </details>
+            <Card asChild padding="none" className="group">
+              <details>
+                <summary className="cursor-pointer px-5 py-4 text-start text-sm font-medium focus-visible:outline-ring">
+                  {t('participants:profileDesign.presets')}
+                </summary>
+                <div className="border-t p-3 [&>section]:border-0 [&>section]:shadow-none">
+                  <PlayerChoicesBar
+                    plan={plan}
+                    catalog={catalog}
+                    choices={choices}
+                    isBusy={isChoiceBusy}
+                    errorMessage={choicesError}
+                    onChange={(next) => void saveChoices(next)}
+                    onSavePreset={onSavePreset}
+                    onDeletePreset={onDeletePreset}
+                  />
+                </div>
+              </details>
+            </Card>
             {choicesError === undefined ? null : (
               <p role="alert" className="text-sm text-destructive">
                 {choicesError}

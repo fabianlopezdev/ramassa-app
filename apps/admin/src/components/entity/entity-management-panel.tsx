@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { Card, TableCard } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -108,19 +109,17 @@ export function EntityManagementPanel({
         </p>
       ) : null}
 
-      <form
-        className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_auto]"
-        data-testid="entity-create-form"
-        onSubmit={submitEntity}
-      >
-        <label className="space-y-1 text-sm font-medium">
-          <span>{t('entityName')}</span>
-          <Input name="entity-name" maxLength={200} required />
-        </label>
-        <Button className="self-end" disabled={pending === 'create'} type="submit">
-          {pending === 'create' ? t('working') : t('addEntity')}
-        </Button>
-      </form>
+      <Card asChild className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <form data-testid="entity-create-form" onSubmit={submitEntity}>
+          <label className="space-y-1 text-sm font-medium">
+            <span>{t('entityName')}</span>
+            <Input name="entity-name" maxLength={200} required />
+          </label>
+          <Button className="self-end" disabled={pending === 'create'} type="submit">
+            {pending === 'create' ? t('working') : t('addEntity')}
+          </Button>
+        </form>
+      </Card>
 
       <section className="space-y-4" aria-labelledby="entity-selection-heading">
         <h2 id="entity-selection-heading" className="text-lg font-semibold text-foreground">
@@ -147,24 +146,24 @@ export function EntityManagementPanel({
         {selectedEntity ? (
           <div className="space-y-6">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border p-4">
+              <Card>
                 <p className="text-sm text-muted-foreground">{t('collaborators')}</p>
                 <p className="text-2xl font-semibold tabular-nums">
                   {selectedEntity.activeCollaboratorCount}
                 </p>
-              </div>
-              <div className="rounded-xl border p-4" data-testid="managed-entity-referrals">
+              </Card>
+              <Card data-testid="managed-entity-referrals">
                 <p className="text-sm text-muted-foreground">{t('referrals')}</p>
                 <p className="text-2xl font-semibold tabular-nums">
                   {selectedEntity.referralCount}
                 </p>
-              </div>
-              <div className="rounded-xl border p-4">
+              </Card>
+              <Card>
                 <p className="text-sm text-muted-foreground">{t('pendingInvitations')}</p>
                 <p className="text-2xl font-semibold tabular-nums">
                   {selectedEntity.pendingInvitationCount}
                 </p>
-              </div>
+              </Card>
             </div>
 
             {confirmation?.kind === 'entity' && confirmation.entityId === selectedEntity.id ? (
@@ -225,178 +224,178 @@ export function EntityManagementPanel({
               {collaborators.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t('noCollaborators')}</p>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('firstName')}</TableHead>
-                      <TableHead>{t('email')}</TableHead>
-                      <TableHead>{t('statusHeading')}</TableHead>
-                      <TableHead>
-                        <span className="sr-only">{t('removeAccess')}</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {collaborators.map((collaborator) => (
-                      <TableRow key={collaborator.profileId}>
-                        <TableCell className="font-medium">
-                          {collaborator.firstName} {collaborator.lastName}
-                        </TableCell>
-                        <TableCell>{collaborator.email}</TableCell>
-                        <TableCell>
-                          {collaborator.isActive ? t('status.active') : t('status.inactive')}
-                        </TableCell>
-                        <TableCell className="text-end">
-                          {confirmation?.kind === 'collaborator' &&
-                          confirmation.profileId === collaborator.profileId ? (
-                            <div
-                              className="ms-auto max-w-sm space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-start"
-                              role="group"
-                              aria-label={t('confirmRemoveAccess')}
-                            >
-                              <p className="text-sm leading-5 text-foreground">
-                                {t('confirmCollaboratorRemoval')}
-                              </p>
-                              <div className="flex flex-wrap gap-2">
+                <TableCard>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{t('firstName')}</TableHead>
+                        <TableHead>{t('email')}</TableHead>
+                        <TableHead>{t('statusHeading')}</TableHead>
+                        <TableHead>
+                          <span className="sr-only">{t('removeAccess')}</span>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {collaborators.map((collaborator) => (
+                        <TableRow key={collaborator.profileId}>
+                          <TableCell className="font-medium">
+                            {collaborator.firstName} {collaborator.lastName}
+                          </TableCell>
+                          <TableCell>{collaborator.email}</TableCell>
+                          <TableCell>
+                            {collaborator.isActive ? t('status.active') : t('status.inactive')}
+                          </TableCell>
+                          <TableCell className="text-end">
+                            {confirmation?.kind === 'collaborator' &&
+                            confirmation.profileId === collaborator.profileId ? (
+                              <div
+                                className="ms-auto max-w-sm space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-start"
+                                role="group"
+                                aria-label={t('confirmRemoveAccess')}
+                              >
+                                <p className="text-sm leading-5 text-foreground">
+                                  {t('confirmCollaboratorRemoval')}
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={pending === 'collaborator'}
+                                    onClick={() => {
+                                      setConfirmation(null);
+                                      void run(
+                                        'collaborator',
+                                        onSetCollaboratorActive(collaborator.profileId, false),
+                                        t('collaboratorAccessRemoved'),
+                                      );
+                                    }}
+                                    type="button"
+                                  >
+                                    {t('confirmRemoveAccess')}
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setConfirmation(null)}
+                                    type="button"
+                                  >
+                                    {t('cancel')}
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : confirmation?.kind === 'second-factor' &&
+                              confirmation.profileId === collaborator.profileId &&
+                              onResetCollaboratorSecondFactor !== undefined ? (
+                              <div
+                                className="ms-auto max-w-sm space-y-2 rounded-lg border p-3 text-start"
+                                role="group"
+                                aria-label={t('auth:secondFactorResetAction')}
+                              >
+                                <p className="text-sm leading-5 text-foreground">
+                                  {t('auth:secondFactorResetConfirm')}
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                  <Button
+                                    size="sm"
+                                    disabled={pending === 'second-factor'}
+                                    onClick={() => {
+                                      setConfirmation(null);
+                                      void run(
+                                        'second-factor',
+                                        onResetCollaboratorSecondFactor(collaborator.profileId),
+                                        t('auth:secondFactorResetDone'),
+                                      );
+                                    }}
+                                    type="button"
+                                  >
+                                    {t('auth:secondFactorResetAction')}
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setConfirmation(null)}
+                                    type="button"
+                                  >
+                                    {t('cancel')}
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap justify-end gap-2">
+                                {collaborator.isActive &&
+                                onResetCollaboratorSecondFactor !== undefined ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() =>
+                                      setConfirmation({
+                                        kind: 'second-factor',
+                                        profileId: collaborator.profileId,
+                                      })
+                                    }
+                                    type="button"
+                                  >
+                                    {t('auth:secondFactorResetAction')}
+                                  </Button>
+                                ) : null}
                                 <Button
-                                  variant="destructive"
+                                  variant="outline"
                                   size="sm"
                                   disabled={pending === 'collaborator'}
                                   onClick={() => {
-                                    setConfirmation(null);
+                                    if (collaborator.isActive) {
+                                      setConfirmation({
+                                        kind: 'collaborator',
+                                        profileId: collaborator.profileId,
+                                      });
+                                      return;
+                                    }
                                     void run(
                                       'collaborator',
-                                      onSetCollaboratorActive(collaborator.profileId, false),
-                                      t('collaboratorAccessRemoved'),
+                                      onSetCollaboratorActive(collaborator.profileId, true),
+                                      t('collaboratorAccessRestored'),
                                     );
                                   }}
                                   type="button"
                                 >
-                                  {t('confirmRemoveAccess')}
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => setConfirmation(null)}
-                                  type="button"
-                                >
-                                  {t('cancel')}
+                                  {collaborator.isActive ? t('removeAccess') : t('restoreAccess')}
                                 </Button>
                               </div>
-                            </div>
-                          ) : confirmation?.kind === 'second-factor' &&
-                            confirmation.profileId === collaborator.profileId &&
-                            onResetCollaboratorSecondFactor !== undefined ? (
-                            <div
-                              className="ms-auto max-w-sm space-y-2 rounded-lg border p-3 text-start"
-                              role="group"
-                              aria-label={t('auth:secondFactorResetAction')}
-                            >
-                              <p className="text-sm leading-5 text-foreground">
-                                {t('auth:secondFactorResetConfirm')}
-                              </p>
-                              <div className="flex flex-wrap gap-2">
-                                <Button
-                                  size="sm"
-                                  disabled={pending === 'second-factor'}
-                                  onClick={() => {
-                                    setConfirmation(null);
-                                    void run(
-                                      'second-factor',
-                                      onResetCollaboratorSecondFactor(collaborator.profileId),
-                                      t('auth:secondFactorResetDone'),
-                                    );
-                                  }}
-                                  type="button"
-                                >
-                                  {t('auth:secondFactorResetAction')}
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => setConfirmation(null)}
-                                  type="button"
-                                >
-                                  {t('cancel')}
-                                </Button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="flex flex-wrap justify-end gap-2">
-                              {collaborator.isActive &&
-                              onResetCollaboratorSecondFactor !== undefined ? (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() =>
-                                    setConfirmation({
-                                      kind: 'second-factor',
-                                      profileId: collaborator.profileId,
-                                    })
-                                  }
-                                  type="button"
-                                >
-                                  {t('auth:secondFactorResetAction')}
-                                </Button>
-                              ) : null}
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={pending === 'collaborator'}
-                                onClick={() => {
-                                  if (collaborator.isActive) {
-                                    setConfirmation({
-                                      kind: 'collaborator',
-                                      profileId: collaborator.profileId,
-                                    });
-                                    return;
-                                  }
-                                  void run(
-                                    'collaborator',
-                                    onSetCollaboratorActive(collaborator.profileId, true),
-                                    t('collaboratorAccessRestored'),
-                                  );
-                                }}
-                                type="button"
-                              >
-                                {collaborator.isActive ? t('removeAccess') : t('restoreAccess')}
-                              </Button>
-                            </div>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableCard>
               )}
             </section>
 
-            <form
-              className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2"
-              data-testid="entity-invite-form"
-              onSubmit={submitInvitation}
-            >
-              <h3 className="font-semibold text-foreground sm:col-span-2">{t('inviteTitle')}</h3>
-              <label className="space-y-1 text-sm font-medium sm:col-span-2">
-                <span>{t('firstName')}</span>
-                <Input name="first-name" required />
-              </label>
-              <label className="space-y-1 text-sm font-medium">
-                <span>{t('lastName')}</span>
-                <Input name="last-name" required />
-              </label>
-              <label className="space-y-1 text-sm font-medium">
-                <span>{t('email')}</span>
-                <Input name="email" type="email" required />
-              </label>
-              <Button
-                className="sm:col-span-2 sm:justify-self-start"
-                disabled={pending === 'invite'}
-                type="submit"
-              >
-                {pending === 'invite' ? t('working') : t('sendInvite')}
-              </Button>
-            </form>
+            <Card asChild className="grid gap-3 sm:grid-cols-2">
+              <form data-testid="entity-invite-form" onSubmit={submitInvitation}>
+                <h3 className="font-semibold text-foreground sm:col-span-2">{t('inviteTitle')}</h3>
+                <label className="space-y-1 text-sm font-medium sm:col-span-2">
+                  <span>{t('firstName')}</span>
+                  <Input name="first-name" required />
+                </label>
+                <label className="space-y-1 text-sm font-medium">
+                  <span>{t('lastName')}</span>
+                  <Input name="last-name" required />
+                </label>
+                <label className="space-y-1 text-sm font-medium">
+                  <span>{t('email')}</span>
+                  <Input name="email" type="email" required />
+                </label>
+                <Button
+                  className="sm:col-span-2 sm:justify-self-start"
+                  disabled={pending === 'invite'}
+                  type="submit"
+                >
+                  {pending === 'invite' ? t('working') : t('sendInvite')}
+                </Button>
+              </form>
+            </Card>
           </div>
         ) : null}
       </section>

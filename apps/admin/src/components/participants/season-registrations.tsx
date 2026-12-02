@@ -9,6 +9,7 @@
 
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -112,7 +113,7 @@ export function SeasonRegistrations({
       </label>
 
       {canRemind && pending.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
+        <Card className="flex flex-wrap items-center gap-3">
           <p className="text-start text-sm">{t('reminderIntro')}</p>
           <Button
             type="button"
@@ -138,42 +139,44 @@ export function SeasonRegistrations({
                   : t('reminderFailed')}
             </p>
           )}
-        </div>
+        </Card>
       ) : null}
 
-      <ul
-        className="flex flex-col divide-y rounded-xl border"
-        data-testid="season-registration-list"
-      >
-        {shown.map((row) => (
-          <li key={row.profileId} className="flex flex-wrap items-center justify-between gap-2 p-3">
-            <Link
-              to="/participants/$participantId"
-              params={{ participantId: row.profileId }}
-              className="text-start text-sm font-medium underline-offset-2 hover:underline"
+      <Card asChild padding="none" className="flex flex-col divide-y">
+        <ul data-testid="season-registration-list">
+          {shown.map((row) => (
+            <li
+              key={row.profileId}
+              className="flex flex-wrap items-center justify-between gap-2 p-3"
             >
-              {row.name}
-            </Link>
-            <span
-              className={
-                row.registered
-                  ? 'rounded bg-muted px-2 py-0.5 text-xs'
-                  : 'rounded border border-destructive/40 px-2 py-0.5 text-xs text-destructive'
-              }
-            >
-              {row.registered
-                ? t('seasonRegistered', {
-                    method: t(`authorizationMethod.${row.method ?? 'app'}`),
-                    date:
-                      row.signedAt === null
-                        ? ''
-                        : new Date(row.signedAt).toLocaleDateString(i18n.resolvedLanguage),
-                  })
-                : t('seasonPending')}
-            </span>
-          </li>
-        ))}
-      </ul>
+              <Link
+                to="/participants/$participantId"
+                params={{ participantId: row.profileId }}
+                className="text-start text-sm font-medium underline-offset-2 hover:underline"
+              >
+                {row.name}
+              </Link>
+              <span
+                className={
+                  row.registered
+                    ? 'rounded bg-muted px-2 py-0.5 text-xs'
+                    : 'rounded border border-destructive/40 px-2 py-0.5 text-xs text-destructive'
+                }
+              >
+                {row.registered
+                  ? t('seasonRegistered', {
+                      method: t(`authorizationMethod.${row.method ?? 'app'}`),
+                      date:
+                        row.signedAt === null
+                          ? ''
+                          : new Date(row.signedAt).toLocaleDateString(i18n.resolvedLanguage),
+                    })
+                  : t('seasonPending')}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </Page>
   );
 }

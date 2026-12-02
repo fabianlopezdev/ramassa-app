@@ -10,6 +10,7 @@
  * no per-language styling.
  */
 
+import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import type { ReactNode } from 'react';
 
 export interface DetailSectionProps {
@@ -23,17 +24,23 @@ export interface DetailSectionProps {
 
 export function DetailSection({ title, description, action, children }: DetailSectionProps) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-border p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-start text-lg font-semibold">{title}</h2>
-          {description === undefined ? null : (
-            <p className="text-start text-sm text-muted-foreground">{description}</p>
-          )}
-        </div>
-        {action}
-      </header>
-      {children}
-    </section>
+    <Card asChild className="flex flex-col gap-4">
+      <section>
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <CardTitle asChild>
+              <h2>{title}</h2>
+            </CardTitle>
+            {description === undefined ? null : (
+              <CardDescription asChild>
+                <p>{description}</p>
+              </CardDescription>
+            )}
+          </div>
+          {action}
+        </header>
+        {children}
+      </section>
+    </Card>
   );
 }

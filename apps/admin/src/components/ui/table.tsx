@@ -39,11 +39,13 @@ function useOverflowsX<T extends HTMLElement>() {
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
   const { ref, overflows } = useOverflowsX<HTMLDivElement>();
+  // The focus ring is inset so a TableCard, which clips to its corners, still
+  // shows it (RAPP-984).
   return (
     <div
       ref={ref}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="relative w-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
       tabIndex={overflows ? 0 : undefined}
     >
       <table

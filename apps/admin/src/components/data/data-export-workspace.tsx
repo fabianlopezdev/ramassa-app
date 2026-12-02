@@ -1,6 +1,7 @@
 import { useStepUp } from '@/components/auth/step-up';
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle, TableCard } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -68,22 +69,26 @@ function DefaultExportControls({
     ...(endDate === '' ? {} : { endDate }),
   };
   return (
-    <section className="space-y-3 rounded-md border p-4">
-      <h2 className="text-lg font-semibold">{t('exportDefaultTitle')}</h2>
-      <p className="text-sm text-muted-foreground">{t('exportDefaultDescription')}</p>
-      <div className="flex flex-wrap gap-3">
-        <ExportButton
-          label={t('exportCsv')}
-          disabled={busy}
-          onClick={() => onExport({ ...base, format: 'csv', confirmed: false })}
-        />
-        <ExportButton
-          label={t('exportXlsx')}
-          disabled={busy}
-          onClick={() => onExport({ ...base, format: 'xlsx', confirmed: false })}
-        />
-      </div>
-    </section>
+    <Card asChild className="space-y-3">
+      <section>
+        <CardTitle asChild>
+          <h2>{t('exportDefaultTitle')}</h2>
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">{t('exportDefaultDescription')}</p>
+        <div className="flex flex-wrap gap-3">
+          <ExportButton
+            label={t('exportCsv')}
+            disabled={busy}
+            onClick={() => onExport({ ...base, format: 'csv', confirmed: false })}
+          />
+          <ExportButton
+            label={t('exportXlsx')}
+            disabled={busy}
+            onClick={() => onExport({ ...base, format: 'xlsx', confirmed: false })}
+          />
+        </div>
+      </section>
+    </Card>
   );
 }
 
@@ -113,39 +118,43 @@ function FullExportControls({
     ...(endDate === '' ? {} : { endDate }),
   };
   return (
-    <section className="space-y-3 rounded-md border border-destructive/40 p-4">
-      <h2 className="text-lg font-semibold">{t('exportFullTitle')}</h2>
-      <p className="text-sm text-muted-foreground">{t('exportFullDescription')}</p>
-      <label className="grid gap-2 text-sm font-medium">
-        {t('exportReason')}
-        <Textarea
-          value={reason}
-          maxLength={500}
-          onChange={(event) => setReason(event.target.value)}
-        />
-      </label>
-      <label className="flex min-h-12 items-center gap-3 text-sm">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          className="size-5"
-          onChange={(event) => setConfirmed(event.target.checked)}
-        />
-        {t('exportFullConfirm')}
-      </label>
-      <div className="flex flex-wrap gap-3">
-        <ExportButton
-          label={t('exportFullCsv')}
-          disabled={disabled}
-          onClick={() => onExport({ ...base, format: 'csv' })}
-        />
-        <ExportButton
-          label={t('exportFullXlsx')}
-          disabled={disabled}
-          onClick={() => onExport({ ...base, format: 'xlsx' })}
-        />
-      </div>
-    </section>
+    <Card asChild tone="destructive" className="space-y-3">
+      <section>
+        <CardTitle asChild>
+          <h2>{t('exportFullTitle')}</h2>
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">{t('exportFullDescription')}</p>
+        <label className="grid gap-2 text-sm font-medium">
+          {t('exportReason')}
+          <Textarea
+            value={reason}
+            maxLength={500}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </label>
+        <label className="flex min-h-12 items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            className="size-5"
+            onChange={(event) => setConfirmed(event.target.checked)}
+          />
+          {t('exportFullConfirm')}
+        </label>
+        <div className="flex flex-wrap gap-3">
+          <ExportButton
+            label={t('exportFullCsv')}
+            disabled={disabled}
+            onClick={() => onExport({ ...base, format: 'csv' })}
+          />
+          <ExportButton
+            label={t('exportFullXlsx')}
+            disabled={disabled}
+            onClick={() => onExport({ ...base, format: 'xlsx' })}
+          />
+        </div>
+      </section>
+    </Card>
   );
 }
 
@@ -155,30 +164,32 @@ function AuditTable({ page }: { readonly page: AuditLogPage | null }) {
   if (page.rows.length === 0)
     return <p className="text-sm text-muted-foreground">{t('auditEmpty')}</p>;
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t('auditWhen')}</TableHead>
-          <TableHead>{t('auditActor')}</TableHead>
-          <TableHead>{t('auditAction')}</TableHead>
-          <TableHead>{t('auditTarget')}</TableHead>
-          <TableHead>{t('auditDetails')}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {page.rows.map((row) => (
-          <TableRow key={row.id}>
-            <TableCell>{new Date(row.created_at).toLocaleString()}</TableCell>
-            <TableCell>{row.actor_name}</TableCell>
-            <TableCell>{row.action}</TableCell>
-            <TableCell>{`${row.target_type} ${row.target_id}`}</TableCell>
-            <TableCell className="max-w-96 whitespace-normal break-words">
-              {row.changes === null ? '' : JSON.stringify(row.changes)}
-            </TableCell>
+    <TableCard>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('auditWhen')}</TableHead>
+            <TableHead>{t('auditActor')}</TableHead>
+            <TableHead>{t('auditAction')}</TableHead>
+            <TableHead>{t('auditTarget')}</TableHead>
+            <TableHead>{t('auditDetails')}</TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {page.rows.map((row) => (
+            <TableRow key={row.id}>
+              <TableCell>{new Date(row.created_at).toLocaleString()}</TableCell>
+              <TableCell>{row.actor_name}</TableCell>
+              <TableCell>{row.action}</TableCell>
+              <TableCell>{`${row.target_type} ${row.target_id}`}</TableCell>
+              <TableCell className="max-w-96 whitespace-normal break-words">
+                {row.changes === null ? '' : JSON.stringify(row.changes)}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableCard>
   );
 }
 

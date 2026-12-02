@@ -27,6 +27,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import type { CustomFormData } from '@/lib/custom-forms';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -75,11 +76,13 @@ export function AuthorizationOverview({
         title={form === undefined ? t('authorizationVersionsTitle') : textIn(form.name, language)}
       />
       {current === null ? (
-        <section className="rounded-xl border bg-card p-5" data-testid="authorization-no-current">
-          <p className="text-start text-sm text-muted-foreground">
-            {t('authorizationOverview.noCurrent')}
-          </p>
-        </section>
+        <Card asChild>
+          <section data-testid="authorization-no-current">
+            <p className="text-start text-sm text-muted-foreground">
+              {t('authorizationOverview.noCurrent')}
+            </p>
+          </section>
+        </Card>
       ) : (
         <SeasonCard
           data={data}
@@ -104,38 +107,37 @@ export function AuthorizationOverview({
       ))}
       {data.canDesign ? <PrepareSeason after={newest} formId={formId} /> : null}
       {earlier.length === 0 ? null : (
-        <section
-          className="flex flex-col gap-3 rounded-xl border bg-card p-5"
-          data-testid="authorization-previous"
-        >
-          <h2 className="text-start text-base font-semibold">
-            {t('authorizationOverview.previousTitle')}
-          </h2>
-          <ul className="flex flex-col divide-y">
-            {earlier.flatMap((season) => {
-              const versions = versionsOf(data.authorizationVersions, season.id);
-              return versions.length === 0
-                ? [
-                    <li key={season.id} className="py-2 text-start text-sm">
-                      <span className="font-medium">{season.name}</span>
-                      <span className="ms-2 text-muted-foreground">
-                        {t('authorizationOverview.notPublished')}
-                      </span>
-                    </li>,
-                  ]
-                : versions.map((version) => (
-                    <li
-                      key={version.id}
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-start text-sm"
-                    >
-                      <span className="font-medium">{season.name}</span>
-                      <VersionLine version={version} />
-                      <ViewLink formId={formId} version={version} />
-                    </li>
-                  ));
-            })}
-          </ul>
-        </section>
+        <Card asChild className="flex flex-col gap-3">
+          <section data-testid="authorization-previous">
+            <CardTitle asChild>
+              <h2>{t('authorizationOverview.previousTitle')}</h2>
+            </CardTitle>
+            <ul className="flex flex-col divide-y">
+              {earlier.flatMap((season) => {
+                const versions = versionsOf(data.authorizationVersions, season.id);
+                return versions.length === 0
+                  ? [
+                      <li key={season.id} className="py-2 text-start text-sm">
+                        <span className="font-medium">{season.name}</span>
+                        <span className="ms-2 text-muted-foreground">
+                          {t('authorizationOverview.notPublished')}
+                        </span>
+                      </li>,
+                    ]
+                  : versions.map((version) => (
+                      <li
+                        key={version.id}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-start text-sm"
+                      >
+                        <span className="font-medium">{season.name}</span>
+                        <VersionLine version={version} />
+                        <ViewLink formId={formId} version={version} />
+                      </li>
+                    ));
+              })}
+            </ul>
+          </section>
+        </Card>
       )}
     </Page>
   );
@@ -215,46 +217,50 @@ function SeasonCard({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-5" data-testid={testId}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-start text-base font-semibold">{title}</h2>
-      </div>
-      <p className="text-start text-sm">
-        {live === undefined ? (
-          <span className="text-muted-foreground">{t('authorizationOverview.notPublished')}</span>
-        ) : (
-          <VersionLine version={live} />
-        )}
-      </p>
-      {note === null ? null : <p className="text-start text-sm text-muted-foreground">{note}</p>}
-      <div className="flex flex-wrap gap-2">
-        {live === undefined ? null : <ViewLink formId={formId} version={live} />}
-        {data.canDesign ? (
-          <Button asChild size="sm">
-            <Link
-              to="/forms/custom/$formId"
-              params={{ formId }}
-              search={{ season: season.id }}
-              data-testid={`${testId}-edit`}
+    <Card asChild className="flex flex-col gap-3">
+      <section data-testid={testId}>
+        <div className="flex flex-wrap items-center gap-2">
+          <CardTitle asChild>
+            <h2>{title}</h2>
+          </CardTitle>
+        </div>
+        <p className="text-start text-sm">
+          {live === undefined ? (
+            <span className="text-muted-foreground">{t('authorizationOverview.notPublished')}</span>
+          ) : (
+            <VersionLine version={live} />
+          )}
+        </p>
+        {note === null ? null : <p className="text-start text-sm text-muted-foreground">{note}</p>}
+        <div className="flex flex-wrap gap-2">
+          {live === undefined ? null : <ViewLink formId={formId} version={live} />}
+          {data.canDesign ? (
+            <Button asChild size="sm">
+              <Link
+                to="/forms/custom/$formId"
+                params={{ formId }}
+                search={{ season: season.id }}
+                data-testid={`${testId}-edit`}
+              >
+                {t('authorizationOverview.edit')}
+              </Link>
+            </Button>
+          ) : null}
+          {canMakeCurrent && data.canDesign && live !== undefined ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isBusy}
+              onClick={() => void makeCurrent()}
+              data-testid={`${testId}-make-current`}
             >
-              {t('authorizationOverview.edit')}
-            </Link>
-          </Button>
-        ) : null}
-        {canMakeCurrent && data.canDesign && live !== undefined ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isBusy}
-            onClick={() => void makeCurrent()}
-            data-testid={`${testId}-make-current`}
-          >
-            {t('seasonSetCurrent')}
-          </Button>
-        ) : null}
-      </div>
-    </section>
+              {t('seasonSetCurrent')}
+            </Button>
+          ) : null}
+        </div>
+      </section>
+    </Card>
   );
 }
 

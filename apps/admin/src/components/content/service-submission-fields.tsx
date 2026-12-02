@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { type ReactNode } from 'react';
 import { useFormContext, type UseFormRegisterReturn } from 'react-hook-form';
@@ -66,90 +67,92 @@ export function ServiceSubmissionFields({
         </select>
       </label>
       {children}
-      <section className="grid gap-4 rounded-lg border p-4 md:grid-cols-2">
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldProviderName`)}
-          testId="service-provider"
-          registration={form.register('providerName')}
-        />
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldLocation`)}
-          testId="service-location"
-          registration={form.register('location')}
-        />
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldZone`)}
-          testId="service-zone"
-          registration={form.register('zone')}
-        />
-        <ServiceSelectField
-          label={t(`${labelNamespace}:fieldCostType`)}
-          testId="service-cost-type"
-          registration={form.register('costType')}
-          options={[
-            ['free', t('services:costFree')],
-            ['paid', t('services:costPaid')],
-            ['subsidized', t('services:costSubsidized')],
-            ['varies', t('services:costVaries')],
-          ]}
-        />
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldCostAmount`)}
-          testId="service-cost-amount"
-          type="number"
-          registration={form.register('costAmount')}
-        />
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldCostDetails`)}
-          testId="service-cost-details"
-          registration={form.register('costDetails')}
-        />
-        {contactNameField ?? (
+      <Card asChild className="grid gap-4 md:grid-cols-2">
+        <section>
           <ServiceTextField
-            label={t(`${labelNamespace}:fieldContactName`)}
-            testId="service-contact-name"
-            registration={form.register('contactName')}
+            label={t(`${labelNamespace}:fieldProviderName`)}
+            testId="service-provider"
+            registration={form.register('providerName')}
           />
-        )}
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldContactPhone`)}
-          testId="service-contact-phone"
-          registration={form.register('contactPhone')}
-        />
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldContactEmail`)}
-          testId="service-contact-email"
-          type="email"
-          registration={form.register('contactEmail')}
-        />
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldContactRole`)}
-          testId="service-contact-role"
-          registration={form.register('contactRole')}
-        />
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldSchedule`)}
-          testId="service-schedule"
-          registration={form.register('schedule')}
-        />
-        <ServiceTextField
-          label={t(`${labelNamespace}:fieldExternalUrl`)}
-          testId="service-external-url"
-          type="url"
-          registration={form.register('externalUrl')}
-        />
-        <ServiceSelectField
-          label={t(`${labelNamespace}:fieldAvailability`)}
-          testId="service-availability"
-          registration={form.register('availability')}
-          options={[
-            ['available', t('services:availabilityAvailable')],
-            ['waiting_list', t('services:availabilityWaitingList')],
-            ['by_appointment', t('services:availabilityByAppointment')],
-            ['full', t('services:availabilityFull')],
-          ]}
-        />
-      </section>
+          <ServiceTextField
+            label={t(`${labelNamespace}:fieldLocation`)}
+            testId="service-location"
+            registration={form.register('location')}
+          />
+          <ServiceTextField
+            label={t(`${labelNamespace}:fieldZone`)}
+            testId="service-zone"
+            registration={form.register('zone')}
+          />
+          <ServiceSelectField
+            label={t(`${labelNamespace}:fieldCostType`)}
+            testId="service-cost-type"
+            registration={form.register('costType')}
+            options={[
+              ['free', t('services:costFree')],
+              ['paid', t('services:costPaid')],
+              ['subsidized', t('services:costSubsidized')],
+              ['varies', t('services:costVaries')],
+            ]}
+          />
+          <ServiceTextField
+            label={t(`${labelNamespace}:fieldCostAmount`)}
+            testId="service-cost-amount"
+            type="number"
+            registration={form.register('costAmount')}
+          />
+          <ServiceTextField
+            label={t(`${labelNamespace}:fieldCostDetails`)}
+            testId="service-cost-details"
+            registration={form.register('costDetails')}
+          />
+          {contactNameField ?? (
+            <ServiceTextField
+              label={t(`${labelNamespace}:fieldContactName`)}
+              testId="service-contact-name"
+              registration={form.register('contactName')}
+            />
+          )}
+          <ServiceTextField
+            label={t(`${labelNamespace}:fieldContactPhone`)}
+            testId="service-contact-phone"
+            registration={form.register('contactPhone')}
+          />
+          <ServiceTextField
+            label={t(`${labelNamespace}:fieldContactEmail`)}
+            testId="service-contact-email"
+            type="email"
+            registration={form.register('contactEmail')}
+          />
+          <ServiceTextField
+            label={t(`${labelNamespace}:fieldContactRole`)}
+            testId="service-contact-role"
+            registration={form.register('contactRole')}
+          />
+          <ServiceTextField
+            label={t(`${labelNamespace}:fieldSchedule`)}
+            testId="service-schedule"
+            registration={form.register('schedule')}
+          />
+          <ServiceTextField
+            label={t(`${labelNamespace}:fieldExternalUrl`)}
+            testId="service-external-url"
+            type="url"
+            registration={form.register('externalUrl')}
+          />
+          <ServiceSelectField
+            label={t(`${labelNamespace}:fieldAvailability`)}
+            testId="service-availability"
+            registration={form.register('availability')}
+            options={[
+              ['available', t('services:availabilityAvailable')],
+              ['waiting_list', t('services:availabilityWaitingList')],
+              ['by_appointment', t('services:availabilityByAppointment')],
+              ['full', t('services:availabilityFull')],
+            ]}
+          />
+        </section>
+      </Card>
       <ServiceMetadataFields category={category.definition} language={language} />
     </>
   );

@@ -1,5 +1,7 @@
+import { EmptyState } from '@/components/layout/empty-state';
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
@@ -49,42 +51,41 @@ export function EntityReferralDashboard({
       )}
 
       {referrals.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
+        <EmptyState className="text-center">
           <h2 className="font-medium">{t('emptyTitle')}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{t('emptyBody')}</p>
-        </div>
+        </EmptyState>
       ) : visibleReferrals.length === 0 ? (
-        <p
-          className="rounded-xl border border-dashed p-8 text-start text-muted-foreground"
-          data-testid="referral-search-empty"
-        >
-          {t('searchEmpty')}
-        </p>
+        <EmptyState asChild className="text-start text-muted-foreground">
+          <p data-testid="referral-search-empty">{t('searchEmpty')}</p>
+        </EmptyState>
       ) : (
         <ul className="grid gap-4" data-testid="entity-referral-list">
           {visibleReferrals.map((referral) => (
-            <li
+            <Card
+              asChild
+              className="flex flex-wrap items-center justify-between gap-4"
               key={referral.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5"
-              data-testid={`entity-referral-row-${referral.id}`}
             >
-              <div className="min-w-0">
-                <p className="text-start font-medium">
-                  {referral.referredFirstName} {referral.referredLastName}
-                </p>
-                <p className="mt-1 text-start text-sm text-muted-foreground">
-                  {new Date(referral.createdAt).toLocaleDateString(locale)}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <ReferralStatus status={referral.status} />
-                <Button asChild variant="outline">
-                  <Link to="/portal/referrals/$referralId" params={{ referralId: referral.id }}>
-                    {t('open')}
-                  </Link>
-                </Button>
-              </div>
-            </li>
+              <li data-testid={`entity-referral-row-${referral.id}`}>
+                <div className="min-w-0">
+                  <p className="text-start font-medium">
+                    {referral.referredFirstName} {referral.referredLastName}
+                  </p>
+                  <p className="mt-1 text-start text-sm text-muted-foreground">
+                    {new Date(referral.createdAt).toLocaleDateString(locale)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <ReferralStatus status={referral.status} />
+                  <Button asChild variant="outline">
+                    <Link to="/portal/referrals/$referralId" params={{ referralId: referral.id }}>
+                      {t('open')}
+                    </Link>
+                  </Button>
+                </div>
+              </li>
+            </Card>
           ))}
         </ul>
       )}

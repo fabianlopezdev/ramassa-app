@@ -15,6 +15,7 @@ import { useChangedForm } from '@/components/fields/changed-form';
 import { ErrorLine, useAction } from '@/components/fields/field-form';
 import { LanguageFields } from '@/components/fields/language-fields';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGE_NATIVE_NAMES, SUPPORTED_LANGUAGES } from '@ramassa/shared/i18n/languages';
@@ -96,59 +97,62 @@ export function BuiltinForm({
     if (await action.run(() => onSave(next))) onCancel();
   }
   return (
-    <form
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4"
-      data-testid="builtin-form"
-      ref={changed.formRef}
-      onSubmit={(event) => void submit(event)}
-      onInput={(event) => {
-        changed.track(event.currentTarget);
-        const fields = new FormData(event.currentTarget);
-        onLabelChange?.({
-          label: typedText(fields, 'builtin-label'),
-          help: typedText(fields, 'builtin-help'),
-        });
-      }}
-    >
-      <h3 className="text-start font-semibold">{info.label}</h3>
-      <LanguageFields
-        name="builtin-label"
-        legend={t('questions.label')}
-        value={shownLabel}
-        isCatalanRequired={false}
-      />
-      <LanguageFields
-        name="builtin-help"
-        legend={t('questions.help')}
-        value={shownHelp}
-        isCatalanRequired={false}
-        isLong
-      />
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          name="builtin-hidden"
-          defaultChecked={lock === undefined && (override?.isHidden ?? false)}
-          disabled={lock !== undefined}
-          aria-describedby={lock === undefined ? undefined : 'builtin-hidden-lock'}
+    <Card asChild className="flex flex-col gap-3">
+      <form
+        data-testid="builtin-form"
+        ref={changed.formRef}
+        onSubmit={(event) => void submit(event)}
+        onInput={(event) => {
+          changed.track(event.currentTarget);
+          const fields = new FormData(event.currentTarget);
+          onLabelChange?.({
+            label: typedText(fields, 'builtin-label'),
+            help: typedText(fields, 'builtin-help'),
+          });
+        }}
+      >
+        <CardTitle asChild>
+          <h3>{info.label}</h3>
+        </CardTitle>
+        <LanguageFields
+          name="builtin-label"
+          legend={t('questions.label')}
+          value={shownLabel}
+          isCatalanRequired={false}
         />
-        <span>{t('questions.hideQuestion')}</span>
-      </label>
-      {lock === undefined ? null : (
-        <p id="builtin-hidden-lock" className="text-start text-xs text-muted-foreground">
-          {t(`questions.lock.${lock}`)}
-        </p>
-      )}
-      <ErrorLine message={emptyLabel ?? action.error} />
-      <div className="flex gap-2">
-        <Button type="submit" disabled={action.isBusy || !changed.isChanged}>
-          {t('questions.saveBuiltin')}
-        </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          {t('questions.cancel')}
-        </Button>
-      </div>
-    </form>
+        <LanguageFields
+          name="builtin-help"
+          legend={t('questions.help')}
+          value={shownHelp}
+          isCatalanRequired={false}
+          isLong
+        />
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="builtin-hidden"
+            defaultChecked={lock === undefined && (override?.isHidden ?? false)}
+            disabled={lock !== undefined}
+            aria-describedby={lock === undefined ? undefined : 'builtin-hidden-lock'}
+          />
+          <span>{t('questions.hideQuestion')}</span>
+        </label>
+        {lock === undefined ? null : (
+          <p id="builtin-hidden-lock" className="text-start text-xs text-muted-foreground">
+            {t(`questions.lock.${lock}`)}
+          </p>
+        )}
+        <ErrorLine message={emptyLabel ?? action.error} />
+        <div className="flex gap-2">
+          <Button type="submit" disabled={action.isBusy || !changed.isChanged}>
+            {t('questions.saveBuiltin')}
+          </Button>
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            {t('questions.cancel')}
+          </Button>
+        </div>
+      </form>
+    </Card>
   );
 }
 

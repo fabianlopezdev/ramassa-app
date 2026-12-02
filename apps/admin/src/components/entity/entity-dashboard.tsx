@@ -1,4 +1,5 @@
 import { Page, PageHeader } from '@/components/layout/page';
+import { Card, CardTitle, TableCard } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -20,10 +21,10 @@ interface EntityDashboardProps {
 
 function Metric({ label, value, testId }: { label: string; value: string; testId: string }) {
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm" data-testid={testId}>
+    <Card data-testid={testId}>
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{value}</p>
-    </div>
+    </Card>
   );
 }
 
@@ -122,38 +123,40 @@ export function EntityDashboard({
             {t('trackingTitle')}
           </h2>
           {dashboard.tracking.length === 0 ? (
-            <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-              {t('trackingEmpty')}
-            </p>
+            <Card asChild className="text-sm text-muted-foreground">
+              <p>{t('trackingEmpty')}</p>
+            </Card>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('participants')}</TableHead>
-                  <TableHead>{t('statusHeading')}</TableHead>
-                  <TableHead>{t('present')}</TableHead>
-                  <TableHead>{t('absent')}</TableHead>
-                  <TableHead>{t('excused')}</TableHead>
-                  <TableHead>{t('marked')}</TableHead>
-                  <TableHead>{t('attendanceRate')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {dashboard.tracking.map((participant) => (
-                  <TableRow key={participant.referralId} data-testid="entity-tracking-row">
-                    <TableCell className="font-medium">
-                      {participant.referredFirstName} {participant.referredLastName}
-                    </TableCell>
-                    <TableCell>{t(`status.${participant.status}`)}</TableCell>
-                    <TableCell>{participant.attendancePresentCount}</TableCell>
-                    <TableCell>{participant.attendanceAbsentCount}</TableCell>
-                    <TableCell>{participant.attendanceExcusedCount}</TableCell>
-                    <TableCell>{participant.attendanceMarkedCount}</TableCell>
-                    <TableCell>{participant.attendanceRate}%</TableCell>
+            <TableCard>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('participants')}</TableHead>
+                    <TableHead>{t('statusHeading')}</TableHead>
+                    <TableHead>{t('present')}</TableHead>
+                    <TableHead>{t('absent')}</TableHead>
+                    <TableHead>{t('excused')}</TableHead>
+                    <TableHead>{t('marked')}</TableHead>
+                    <TableHead>{t('attendanceRate')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {dashboard.tracking.map((participant) => (
+                    <TableRow key={participant.referralId} data-testid="entity-tracking-row">
+                      <TableCell className="font-medium">
+                        {participant.referredFirstName} {participant.referredLastName}
+                      </TableCell>
+                      <TableCell>{t(`status.${participant.status}`)}</TableCell>
+                      <TableCell>{participant.attendancePresentCount}</TableCell>
+                      <TableCell>{participant.attendanceAbsentCount}</TableCell>
+                      <TableCell>{participant.attendanceExcusedCount}</TableCell>
+                      <TableCell>{participant.attendanceMarkedCount}</TableCell>
+                      <TableCell>{participant.attendanceRate}%</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableCard>
           )}
         </section>
       ) : null}
@@ -167,33 +170,35 @@ export function EntityDashboard({
             <p className="text-sm text-muted-foreground">{t('eventsIntro')}</p>
           </header>
           {dashboard.upcomingEvents.length === 0 ? (
-            <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-              {t('eventsEmpty')}
-            </p>
+            <Card asChild className="text-sm text-muted-foreground">
+              <p>{t('eventsEmpty')}</p>
+            </Card>
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {dashboard.upcomingEvents.map((event) => {
                 const title = resolveLocalizedText(event.title, language)?.text ?? '';
                 const description = resolveLocalizedText(event.description, language)?.text ?? '';
                 return (
-                  <article
-                    key={event.id}
-                    className="rounded-xl border bg-card p-4 shadow-sm"
-                    data-testid="entity-event-card"
-                  >
-                    <h3 className="font-semibold text-foreground">{title}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {dateFormatter.format(new Date(event.startsAt))} · {event.location}
-                    </p>
-                    {event.isRecurring ? (
-                      <p className="mt-2 text-xs font-medium uppercase tracking-wide text-primary">
-                        {t('recurring')}
+                  <Card asChild key={event.id}>
+                    <article data-testid="entity-event-card">
+                      <CardTitle asChild>
+                        <h3>{title}</h3>
+                      </CardTitle>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {dateFormatter.format(new Date(event.startsAt))} · {event.location}
                       </p>
-                    ) : null}
-                    {description.length > 0 ? (
-                      <p className="mt-3 text-sm leading-6 text-muted-foreground">{description}</p>
-                    ) : null}
-                  </article>
+                      {event.isRecurring ? (
+                        <p className="mt-2 text-xs font-medium uppercase tracking-wide text-primary">
+                          {t('recurring')}
+                        </p>
+                      ) : null}
+                      {description.length > 0 ? (
+                        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                          {description}
+                        </p>
+                      ) : null}
+                    </article>
+                  </Card>
                 );
               })}
             </div>

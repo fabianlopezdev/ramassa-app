@@ -1,3 +1,4 @@
+import { Card, CardTitle } from '@/components/ui/card';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ImpactReport } from '@ramassa/shared/analytics';
@@ -41,107 +42,109 @@ export function ImpactTrendChart({ points }: { readonly points: readonly TrendPo
     .join(' ');
 
   return (
-    <section className="rounded-xl border bg-card p-5">
-      <h3 id="impact-trend-title" className="font-semibold">
-        {t('impactTrendTitle')}
-      </h3>
-      <p id="impact-trend-description" className="mt-1 text-sm text-muted-foreground">
-        {t('impactTrendDescription')}
-      </p>
-      <svg
-        className="mt-4 h-auto w-full overflow-visible"
-        viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-        role="img"
-        aria-labelledby="impact-trend-title impact-trend-description"
-      >
-        {[0, 25, 50, 75, 100].map((tick) => (
-          <g key={tick}>
-            <line
-              x1={CHART_LEFT}
-              x2={CHART_WIDTH - CHART_RIGHT}
-              y1={y(tick)}
-              y2={y(tick)}
-              stroke="var(--border)"
-              strokeWidth="1"
-            />
-            <text
-              x={CHART_LEFT - 8}
-              y={y(tick) + 4}
-              textAnchor="end"
-              fill="var(--muted-foreground)"
-              fontSize="12"
-            >
-              {tick}%
-            </text>
-          </g>
-        ))}
-        {line.length > 0 ? (
-          <polyline
-            points={line}
-            fill="none"
-            stroke="var(--primary)"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ) : null}
-        {visiblePoints.map((point, index) => {
-          const month = new Date(`${point.monthStart}T00:00:00Z`);
-          // The year sits under the first month and under every January.
-          const showYear = index === 0 || month.getUTCMonth() === 0;
-          return (
-            <g key={point.monthStart}>
-              <circle
-                cx={x(index)}
-                cy={y(point.attendanceRate)}
-                r="5"
-                fill="var(--background)"
-                stroke="var(--primary)"
-                strokeWidth="3"
+    <Card asChild>
+      <section>
+        <CardTitle asChild>
+          <h3 id="impact-trend-title">{t('impactTrendTitle')}</h3>
+        </CardTitle>
+        <p id="impact-trend-description" className="mt-1 text-sm text-muted-foreground">
+          {t('impactTrendDescription')}
+        </p>
+        <svg
+          className="mt-4 h-auto w-full overflow-visible"
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          role="img"
+          aria-labelledby="impact-trend-title impact-trend-description"
+        >
+          {[0, 25, 50, 75, 100].map((tick) => (
+            <g key={tick}>
+              <line
+                x1={CHART_LEFT}
+                x2={CHART_WIDTH - CHART_RIGHT}
+                y1={y(tick)}
+                y2={y(tick)}
+                stroke="var(--border)"
+                strokeWidth="1"
               />
               <text
-                x={x(index)}
-                y={CHART_HEIGHT - 22}
-                textAnchor="middle"
+                x={CHART_LEFT - 8}
+                y={y(tick) + 4}
+                textAnchor="end"
                 fill="var(--muted-foreground)"
                 fontSize="12"
               >
-                {monthLabel.format(month)}
+                {tick}%
               </text>
-              {showYear ? (
+            </g>
+          ))}
+          {line.length > 0 ? (
+            <polyline
+              points={line}
+              fill="none"
+              stroke="var(--primary)"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ) : null}
+          {visiblePoints.map((point, index) => {
+            const month = new Date(`${point.monthStart}T00:00:00Z`);
+            // The year sits under the first month and under every January.
+            const showYear = index === 0 || month.getUTCMonth() === 0;
+            return (
+              <g key={point.monthStart}>
+                <circle
+                  cx={x(index)}
+                  cy={y(point.attendanceRate)}
+                  r="5"
+                  fill="var(--background)"
+                  stroke="var(--primary)"
+                  strokeWidth="3"
+                />
                 <text
                   x={x(index)}
-                  y={CHART_HEIGHT - 6}
+                  y={CHART_HEIGHT - 22}
                   textAnchor="middle"
                   fill="var(--muted-foreground)"
                   fontSize="12"
                 >
-                  {yearLabel.format(month)}
+                  {monthLabel.format(month)}
                 </text>
-              ) : null}
-            </g>
-          );
-        })}
-      </svg>
-      <table className="sr-only" data-testid="impact-trend-table">
-        <caption>{t('impactTrendTableCaption')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('impactMonth')}</th>
-            <th scope="col">{t('impactAttendanceRate')}</th>
-            <th scope="col">{t('impactParticipants')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visiblePoints.map((point) => (
-            <tr key={point.monthStart}>
-              <th scope="row">{formatter.format(new Date(`${point.monthStart}T00:00:00Z`))}</th>
-              <td>{point.attendanceRate.toFixed(2)}%</td>
-              <td>{point.participatingParticipantCount}</td>
+                {showYear ? (
+                  <text
+                    x={x(index)}
+                    y={CHART_HEIGHT - 6}
+                    textAnchor="middle"
+                    fill="var(--muted-foreground)"
+                    fontSize="12"
+                  >
+                    {yearLabel.format(month)}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
+        </svg>
+        <table className="sr-only" data-testid="impact-trend-table">
+          <caption>{t('impactTrendTableCaption')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('impactMonth')}</th>
+              <th scope="col">{t('impactAttendanceRate')}</th>
+              <th scope="col">{t('impactParticipants')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+          </thead>
+          <tbody>
+            {visiblePoints.map((point) => (
+              <tr key={point.monthStart}>
+                <th scope="row">{formatter.format(new Date(`${point.monthStart}T00:00:00Z`))}</th>
+                <td>{point.attendanceRate.toFixed(2)}%</td>
+                <td>{point.participatingParticipantCount}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </Card>
   );
 }

@@ -4,6 +4,7 @@ import { Page } from '@/components/layout/page';
 import { PersonAvatar } from '@/components/participants/person-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { safeAsync } from '@/lib/observability';
 import { usePersonCards } from '@/lib/person-cards';
@@ -120,10 +121,10 @@ export function ForumModeration({ queue, categories }: ForumModerationProps) {
         </p>
       )}
       {queue.length === 0 ? (
-        <div className="rounded-lg border border-border p-8 text-center">
+        <Card className="text-center">
           <p className="font-medium">{t('moderationEmptyTitle')}</p>
           <p className="mt-1 text-sm text-muted-foreground">{t('moderationEmptyBody')}</p>
-        </div>
+        </Card>
       ) : (
         <ol className="space-y-4">
           {queue.map((row) => {
@@ -134,121 +135,120 @@ export function ForumModeration({ queue, categories }: ForumModerationProps) {
                 : (resolveLocalizedText(category.name, i18n.resolvedLanguage as LanguageCode)
                     ?.text ?? category.slug);
             return (
-              <li
-                key={`${row.target_type}:${row.target_id}`}
-                className="space-y-4 rounded-lg border border-border p-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="destructive">
-                        {t('moderationFlags', { count: row.flag_count })}
-                      </Badge>
-                      <Badge variant="outline">{t(`moderationTarget.${row.target_type}`)}</Badge>
-                      {row.target_type === 'media' ? null : (
-                        <Badge variant="secondary">{categoryLabel}</Badge>
-                      )}
+              <Card asChild className="space-y-4" key={`${row.target_type}:${row.target_id}`}>
+                <li>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="destructive">
+                          {t('moderationFlags', { count: row.flag_count })}
+                        </Badge>
+                        <Badge variant="outline">{t(`moderationTarget.${row.target_type}`)}</Badge>
+                        {row.target_type === 'media' ? null : (
+                          <Badge variant="secondary">{categoryLabel}</Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <PersonAvatar
+                          name={row.author_first_name ?? ''}
+                          avatarKey={cards.get(row.author_id)?.avatarKey}
+                        />
+                        <p className="text-sm font-medium">{row.author_first_name}</p>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {formatter.format(new Date(row.first_flagged_at))}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <PersonAvatar
-                        name={row.author_first_name ?? ''}
-                        avatarKey={cards.get(row.author_id)?.avatarKey}
+                    <div className="flex flex-wrap gap-2">
+                      <ActionButton
+                        label={t('moderationDismiss')}
+                        busy={busyKey === `${row.target_id}:dismiss`}
+                        onClick={() => void moderate(row, 'dismiss')}
                       />
-                      <p className="text-sm font-medium">{row.author_first_name}</p>
+                      <ActionButton
+                        label={t('moderationHide')}
+                        busy={busyKey === `${row.target_id}:hide`}
+                        onClick={() => void moderate(row, 'hide')}
+                      />
+                      <ActionButton
+                        label={t('moderationDelete')}
+                        busy={busyKey === `${row.target_id}:delete`}
+                        destructive
+                        onClick={() => void moderate(row, 'delete')}
+                      />
+                      <ActionButton
+                        label={t('moderationContact')}
+                        busy={busyKey === `${row.target_id}:contact`}
+                        onClick={() => void contact(row)}
+                      />
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {formatter.format(new Date(row.first_flagged_at))}
-                    </p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <ActionButton
-                      label={t('moderationDismiss')}
-                      busy={busyKey === `${row.target_id}:dismiss`}
-                      onClick={() => void moderate(row, 'dismiss')}
-                    />
-                    <ActionButton
-                      label={t('moderationHide')}
-                      busy={busyKey === `${row.target_id}:hide`}
-                      onClick={() => void moderate(row, 'hide')}
-                    />
-                    <ActionButton
-                      label={t('moderationDelete')}
-                      busy={busyKey === `${row.target_id}:delete`}
-                      destructive
-                      onClick={() => void moderate(row, 'delete')}
-                    />
-                    <ActionButton
-                      label={t('moderationContact')}
-                      busy={busyKey === `${row.target_id}:contact`}
-                      onClick={() => void contact(row)}
-                    />
-                  </div>
-                </div>
-                <p className="whitespace-pre-wrap text-start text-sm">
-                  {row.content ?? t('deletedTombstone')}
-                </p>
-                {row.target_type === 'media' && row.media_thumbnail_url !== null ? (
-                  <AuthenticatedMediaImage
-                    objectKeyOrUrl={row.media_thumbnail_url}
-                    mediaWorkerUrl={adminClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL ?? ''}
-                    accessToken={session?.access_token}
-                    alt={row.content ?? t('moderationTarget.media')}
-                    className="max-h-64 rounded-lg object-contain"
-                  />
-                ) : null}
-                <div className="space-y-1 text-sm text-muted-foreground">
-                  <p>
-                    {t('moderationReasons')}:{' '}
-                    {row.reasons.map((reason) => t(`flagReasons.${reason}`)).join(', ')}
+                  <p className="whitespace-pre-wrap text-start text-sm">
+                    {row.content ?? t('deletedTombstone')}
                   </p>
-                  {row.comments.map((comment, index) => (
-                    <blockquote
-                      key={`${row.target_id}:comment:${index}`}
-                      className="border-s-2 border-border ps-3"
-                    >
-                      {comment}
-                    </blockquote>
-                  ))}
-                </div>
-                {row.target_type === 'post' ? (
-                  <div className="flex flex-wrap items-end gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={busyKey !== null}
-                      onClick={() =>
-                        void run(`${row.target_id}:pin`, () =>
-                          setForumPostPinned(supabase, row.target_id, !row.is_pinned),
-                        )
-                      }
-                    >
-                      {row.is_pinned ? t('moderationUnpin') : t('moderationPin')}
-                    </Button>
-                    <label className="space-y-1 text-sm font-medium">
-                      <span>{t('moderationCategory')}</span>
-                      <select
-                        value={row.category_id ?? ''}
+                  {row.target_type === 'media' && row.media_thumbnail_url !== null ? (
+                    <AuthenticatedMediaImage
+                      objectKeyOrUrl={row.media_thumbnail_url}
+                      mediaWorkerUrl={adminClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL ?? ''}
+                      accessToken={session?.access_token}
+                      alt={row.content ?? t('moderationTarget.media')}
+                      className="max-h-64 rounded-lg object-contain"
+                    />
+                  ) : null}
+                  <div className="space-y-1 text-sm text-muted-foreground">
+                    <p>
+                      {t('moderationReasons')}:{' '}
+                      {row.reasons.map((reason) => t(`flagReasons.${reason}`)).join(', ')}
+                    </p>
+                    {row.comments.map((comment, index) => (
+                      <blockquote
+                        key={`${row.target_id}:comment:${index}`}
+                        className="border-s-2 border-border ps-3"
+                      >
+                        {comment}
+                      </blockquote>
+                    ))}
+                  </div>
+                  {row.target_type === 'post' ? (
+                    <div className="flex flex-wrap items-end gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
                         disabled={busyKey !== null}
-                        onChange={(event) =>
-                          void run(`${row.target_id}:category`, () =>
-                            setForumPostCategory(supabase, row.target_id, event.target.value),
+                        onClick={() =>
+                          void run(`${row.target_id}:pin`, () =>
+                            setForumPostPinned(supabase, row.target_id, !row.is_pinned),
                           )
                         }
-                        className="block h-9 rounded-md border border-input bg-transparent px-3"
                       >
-                        {categories.map((candidate) => (
-                          <option key={candidate.id} value={candidate.id}>
-                            {resolveLocalizedText(
-                              candidate.name,
-                              i18n.resolvedLanguage as LanguageCode,
-                            )?.text ?? candidate.slug}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                ) : null}
-              </li>
+                        {row.is_pinned ? t('moderationUnpin') : t('moderationPin')}
+                      </Button>
+                      <label className="space-y-1 text-sm font-medium">
+                        <span>{t('moderationCategory')}</span>
+                        <select
+                          value={row.category_id ?? ''}
+                          disabled={busyKey !== null}
+                          onChange={(event) =>
+                            void run(`${row.target_id}:category`, () =>
+                              setForumPostCategory(supabase, row.target_id, event.target.value),
+                            )
+                          }
+                          className="block h-9 rounded-md border border-input bg-transparent px-3"
+                        >
+                          {categories.map((candidate) => (
+                            <option key={candidate.id} value={candidate.id}>
+                              {resolveLocalizedText(
+                                candidate.name,
+                                i18n.resolvedLanguage as LanguageCode,
+                              )?.text ?? candidate.slug}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  ) : null}
+                </li>
+              </Card>
             );
           })}
         </ol>

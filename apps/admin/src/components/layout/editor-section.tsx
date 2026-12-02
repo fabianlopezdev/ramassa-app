@@ -5,6 +5,7 @@
  * with a grip before the title and its rows flush with the edges.
  */
 
+import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
@@ -30,25 +31,26 @@ export function EditorSection({
   readonly testId?: string;
 }) {
   return (
-    <section
-      className={cn('rounded-xl border bg-card', isFlush && 'overflow-hidden', className)}
-      data-testid={testId}
-    >
-      <header className="flex min-h-14 items-center gap-3 border-b px-5 py-3">
-        {leading}
-        <div className="flex min-w-0 flex-1 items-center">
-          {typeof title === 'string' ? (
-            <h2 className="text-start text-base font-semibold">{title}</h2>
-          ) : (
-            title
-          )}
-        </div>
-        {actions}
-      </header>
-      <div className={isFlush ? undefined : 'p-5'}>{children}</div>
-      {footer === undefined ? null : (
-        <footer className="flex items-center justify-end gap-2 border-t px-5 py-3">{footer}</footer>
-      )}
-    </section>
+    <Card asChild padding="none" className={cn(isFlush && 'overflow-hidden', className)}>
+      <section data-testid={testId}>
+        <header className="flex min-h-14 items-center gap-3 border-b px-5 py-3">
+          {leading}
+          <div className="flex min-w-0 flex-1 items-center">
+            {typeof title === 'string' ? (
+              <h2 className="text-start text-base font-semibold">{title}</h2>
+            ) : (
+              title
+            )}
+          </div>
+          {actions}
+        </header>
+        <div className={isFlush ? undefined : 'p-5'}>{children}</div>
+        {footer === undefined ? null : (
+          <footer className="flex items-center justify-end gap-2 border-t px-5 py-3">
+            {footer}
+          </footer>
+        )}
+      </section>
+    </Card>
   );
 }

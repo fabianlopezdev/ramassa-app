@@ -1,6 +1,7 @@
 import { ServiceSubmissionApprovalEditor } from '@/components/content/service-editor';
 import { ServiceReviewThread } from '@/components/content/service-review-thread';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -84,7 +85,7 @@ function PendingServiceReview({
   return (
     <section>
       <ReviewHeader title={detail.service.title.ca} />
-      <div className="mx-6 mt-6 grid gap-6 rounded-xl border bg-card p-5">
+      <Card className="mx-6 mt-6 grid gap-6">
         <label className="grid gap-2">
           <span className="font-medium">{t('services:reviewApprovalComment')}</span>
           <Textarea
@@ -95,7 +96,7 @@ function PendingServiceReview({
             onChange={(event) => setApprovalComment(event.target.value)}
           />
         </label>
-      </div>
+      </Card>
       <ServiceSubmissionApprovalEditor
         detail={detail}
         categories={categories}
@@ -105,8 +106,10 @@ function PendingServiceReview({
           await navigate({ to: '/content/services/reviews' });
         }}
       />
-      <div className="mx-6 mb-6 grid gap-3 rounded-xl border border-destructive/30 p-5">
-        <h2 className="text-lg font-semibold">{t('services:reviewRejectTitle')}</h2>
+      <Card tone="destructive" className="mx-6 mb-6 grid gap-3">
+        <CardTitle asChild>
+          <h2>{t('services:reviewRejectTitle')}</h2>
+        </CardTitle>
         <label className="grid gap-2">
           <span className="text-sm font-medium">{t('services:reviewRejectComment')}</span>
           <Textarea
@@ -132,7 +135,7 @@ function PendingServiceReview({
         >
           {isRejecting ? t('services:reviewRejecting') : t('services:reviewReject')}
         </Button>
-      </div>
+      </Card>
       <div className="p-6 pt-0">
         <ServiceReviewThread serviceId={detail.service.id} initialComments={comments} />
       </div>
@@ -169,54 +172,56 @@ function PublishedEditReview({
     <section>
       <ReviewHeader title={detail.service.title.ca} />
       <div className="grid gap-6 p-6">
-        <section className="rounded-xl border bg-card p-5" aria-labelledby="review-diff-title">
-          <h2 id="review-diff-title" className="text-lg font-semibold">
-            {t('services:reviewDiffTitle')}
-          </h2>
-          {changes.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">{t('services:reviewDiffEmpty')}</p>
-          ) : (
-            <dl className="mt-4 grid gap-4" data-testid="service-review-diff">
-              {changes.map((change) => (
-                <div key={change.field} className="grid gap-2 rounded-lg border p-4">
-                  <dt className="font-medium">{change.field}</dt>
-                  <dd className="grid gap-3 lg:grid-cols-2">
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground">
-                        {t('services:reviewPrevious')}
-                      </p>
-                      <pre className="mt-1 overflow-auto whitespace-pre-wrap text-sm">
-                        {JSON.stringify(change.previous, null, 2)}
-                      </pre>
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground">
-                        {t('services:reviewCurrent')}
-                      </p>
-                      <pre className="mt-1 overflow-auto whitespace-pre-wrap text-sm">
-                        {JSON.stringify(change.current, null, 2)}
-                      </pre>
-                    </div>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {errorCode === null ? null : (
-            <p role="alert" className="mt-4 text-sm text-destructive">
-              {t(`errors:${errorCode}`)}
-            </p>
-          )}
-          <Button
-            type="button"
-            className="mt-5"
-            disabled={isMarking}
-            data-testid="service-review-mark-reviewed"
-            onClick={() => void markReviewed()}
-          >
-            {isMarking ? t('services:reviewMarking') : t('services:reviewMarkReviewed')}
-          </Button>
-        </section>
+        <Card asChild>
+          <section aria-labelledby="review-diff-title">
+            <CardTitle asChild>
+              <h2 id="review-diff-title">{t('services:reviewDiffTitle')}</h2>
+            </CardTitle>
+            {changes.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">{t('services:reviewDiffEmpty')}</p>
+            ) : (
+              <dl className="mt-4 grid gap-4" data-testid="service-review-diff">
+                {changes.map((change) => (
+                  <Card className="grid gap-2" key={change.field}>
+                    <dt className="font-medium">{change.field}</dt>
+                    <dd className="grid gap-3 lg:grid-cols-2">
+                      <div>
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {t('services:reviewPrevious')}
+                        </p>
+                        <pre className="mt-1 overflow-auto whitespace-pre-wrap text-sm">
+                          {JSON.stringify(change.previous, null, 2)}
+                        </pre>
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {t('services:reviewCurrent')}
+                        </p>
+                        <pre className="mt-1 overflow-auto whitespace-pre-wrap text-sm">
+                          {JSON.stringify(change.current, null, 2)}
+                        </pre>
+                      </div>
+                    </dd>
+                  </Card>
+                ))}
+              </dl>
+            )}
+            {errorCode === null ? null : (
+              <p role="alert" className="mt-4 text-sm text-destructive">
+                {t(`errors:${errorCode}`)}
+              </p>
+            )}
+            <Button
+              type="button"
+              className="mt-5"
+              disabled={isMarking}
+              data-testid="service-review-mark-reviewed"
+              onClick={() => void markReviewed()}
+            >
+              {isMarking ? t('services:reviewMarking') : t('services:reviewMarkReviewed')}
+            </Button>
+          </section>
+        </Card>
         <ServiceReviewThread serviceId={detail.service.id} initialComments={comments} />
       </div>
     </section>

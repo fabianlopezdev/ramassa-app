@@ -23,6 +23,7 @@ import {
 } from '@/components/settings/question-type-fields';
 import { QuestionTypePicker } from '@/components/settings/question-type-picker';
 import { Button } from '@/components/ui/button';
+import { cardVariants } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -227,7 +228,7 @@ export function FieldForm({
     >
       <form
         ref={formRef}
-        className={cn('flex flex-col gap-3', isFramed && 'rounded-xl border bg-card p-4')}
+        className={cn('flex flex-col gap-3', isFramed && cardVariants())}
         data-testid={testId}
         onSubmit={(event) => void submit(event)}
         onChange={refreshPreview}

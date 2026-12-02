@@ -10,6 +10,7 @@
 
 import { CONTROL_COLUMN } from '@/components/onboarding/screen-editor';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -49,7 +50,7 @@ export function PointsEditor({
   return (
     <div className="flex flex-col gap-3">
       {points.map((point, index) => (
-        <div key={index} className="flex flex-col gap-3 rounded-lg border p-4">
+        <Card className="flex flex-col gap-3" key={index}>
           <FieldGroup>
             <Field orientation="responsive">
               <FieldContent>
@@ -95,7 +96,7 @@ export function PointsEditor({
               {t('appTerms.removePoint')}
             </Button>
           ) : null}
-        </div>
+        </Card>
       ))}
     </div>
   );

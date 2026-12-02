@@ -17,6 +17,7 @@
 import { useStepUp } from '@/components/auth/step-up';
 import { DestructiveConfirm } from '@/components/participants/destructive-confirm';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -197,46 +198,50 @@ export function ParticipantRgpd({ participant, openDeletionRequestReason }: Part
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border p-4">
-      <h2 className="text-start text-lg font-semibold">{t('rgpdSectionTitle')}</h2>
-      <p className="text-start text-sm text-muted-foreground">{t('rgpdSectionHint')}</p>
+    <Card asChild className="flex flex-col gap-3">
+      <section>
+        <CardTitle asChild>
+          <h2>{t('rgpdSectionTitle')}</h2>
+        </CardTitle>
+        <p className="text-start text-sm text-muted-foreground">{t('rgpdSectionHint')}</p>
 
-      {openDeletionRequestReason === undefined ? null : (
-        <p className="text-start text-sm font-medium">{t('rgpdOpenRequest')}</p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        {isAnonymized ? (
-          <p className="text-start text-sm text-muted-foreground">{t('alreadyAnonymized')}</p>
-        ) : (
-          <Button
-            ref={anonymizeTriggerRef}
-            type="button"
-            size="lg"
-            variant="outline"
-            onClick={() => open('anonymize')}
-          >
-            {t('anonymizeAction')}
-          </Button>
+        {openDeletionRequestReason === undefined ? null : (
+          <p className="text-start text-sm font-medium">{t('rgpdOpenRequest')}</p>
         )}
 
-        {canErase ? (
-          <Button
-            ref={eraseTriggerRef}
-            type="button"
-            size="lg"
-            variant="destructive"
-            onClick={() => open('erase')}
-          >
-            {t('eraseAction')}
-          </Button>
-        ) : (
-          // Said rather than left as a missing button: a staff member who cannot
-          // find the control should learn that it exists and who has it, not
-          // conclude the feature is broken.
-          <p className="text-start text-sm text-muted-foreground">{t('eraseAdminOnly')}</p>
-        )}
-      </div>
-    </section>
+        <div className="flex flex-wrap items-center gap-3">
+          {isAnonymized ? (
+            <p className="text-start text-sm text-muted-foreground">{t('alreadyAnonymized')}</p>
+          ) : (
+            <Button
+              ref={anonymizeTriggerRef}
+              type="button"
+              size="lg"
+              variant="outline"
+              onClick={() => open('anonymize')}
+            >
+              {t('anonymizeAction')}
+            </Button>
+          )}
+
+          {canErase ? (
+            <Button
+              ref={eraseTriggerRef}
+              type="button"
+              size="lg"
+              variant="destructive"
+              onClick={() => open('erase')}
+            >
+              {t('eraseAction')}
+            </Button>
+          ) : (
+            // Said rather than left as a missing button: a staff member who cannot
+            // find the control should learn that it exists and who has it, not
+            // conclude the feature is broken.
+            <p className="text-start text-sm text-muted-foreground">{t('eraseAdminOnly')}</p>
+          )}
+        </div>
+      </section>
+    </Card>
   );
 }

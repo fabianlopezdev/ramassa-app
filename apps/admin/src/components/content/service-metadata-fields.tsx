@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useController, useFormContext, type FieldPath } from 'react-hook-form';
@@ -19,13 +20,15 @@ export interface ServiceMetadataFieldsProps {
 
 export function ServiceMetadataFields({ category, language }: ServiceMetadataFieldsProps) {
   return (
-    <fieldset className="grid gap-4 rounded-lg border p-4">
-      {category.fields.map((field) => (
-        <div key={field.key} data-testid={`service-metadata-field-${field.key}`}>
-          <ServiceMetadataField field={field} language={language} />
-        </div>
-      ))}
-    </fieldset>
+    <Card asChild className="grid gap-4">
+      <fieldset>
+        {category.fields.map((field) => (
+          <div key={field.key} data-testid={`service-metadata-field-${field.key}`}>
+            <ServiceMetadataField field={field} language={language} />
+          </div>
+        ))}
+      </fieldset>
+    </Card>
   );
 }
 

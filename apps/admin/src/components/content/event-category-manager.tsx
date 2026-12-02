@@ -1,5 +1,6 @@
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { requestCatalanTranslation } from '@/lib/translation-worker';
@@ -244,90 +245,88 @@ export function EventCategoryManager({
         </ul>
       </div>
 
-      <form
-        className="flex flex-col gap-4 rounded-lg border p-4"
-        onSubmit={submit}
-        data-testid="event-category-editor"
-      >
-        <h2 className="text-xl font-semibold">
-          {editingId === null ? t('events:newCategory') : t('events:editCategory')}
-        </h2>
-        <MultilingualEditor
-          fieldId="event-category-name"
-          sourceLabel={t('events:categoryName')}
-          sourceValue={name}
-          review={nameReview.review}
-          maxLength={200}
-          onSourceChange={(value) => {
-            setName(value);
-            nameReview.reset();
-          }}
-          onTranslationChange={nameReview.edit}
-        />
-        <TranslationReviewPanel
-          fieldId="event-category-name"
-          review={nameReview.review}
-          onApprove={nameReview.approve}
-          onReject={nameReview.reject}
-          onApproveAll={() => approveAll(nameReview.review, nameReview.approve)}
-        />
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={name.trim().length === 0 || isGenerating}
-          data-testid="event-category-generate"
-          onClick={() => void generateTranslations()}
-        >
-          {t('events:categoryGenerate')}
-        </Button>
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium">{t('events:categoryIcon')}</span>
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            value={icon}
-            data-testid="event-category-icon"
-            onChange={(changeEvent) => setIcon(changeEvent.target.value as EventCategoryIcon)}
+      <Card asChild className="flex flex-col gap-4">
+        <form onSubmit={submit} data-testid="event-category-editor">
+          <CardTitle asChild>
+            <h2>{editingId === null ? t('events:newCategory') : t('events:editCategory')}</h2>
+          </CardTitle>
+          <MultilingualEditor
+            fieldId="event-category-name"
+            sourceLabel={t('events:categoryName')}
+            sourceValue={name}
+            review={nameReview.review}
+            maxLength={200}
+            onSourceChange={(value) => {
+              setName(value);
+              nameReview.reset();
+            }}
+            onTranslationChange={nameReview.edit}
+          />
+          <TranslationReviewPanel
+            fieldId="event-category-name"
+            review={nameReview.review}
+            onApprove={nameReview.approve}
+            onReject={nameReview.reject}
+            onApproveAll={() => approveAll(nameReview.review, nameReview.approve)}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={name.trim().length === 0 || isGenerating}
+            data-testid="event-category-generate"
+            onClick={() => void generateTranslations()}
           >
-            {EVENT_CATEGORY_ICONS.map((value) => (
-              <option key={value} value={value}>
-                {t(`events:icon${pascalCase(value)}`)}
-              </option>
-            ))}
-          </select>
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            <EventCategoryGlyph icon={icon} label={t(`events:icon${pascalCase(icon)}`)} />
-            {t(`events:icon${pascalCase(icon)}`)}
-          </span>
-        </label>
-        <CategoryColorSelect
-          value={color}
-          onChange={(value) => {
-            if (isSectionColorChoice(value)) setColor(value);
-          }}
-          testId="event-category-color"
-          choices={EVENT_CATEGORY_COLORS}
-        />
-        {reviewRequired ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t('events:categoryTranslationRequired')}
-          </p>
-        ) : null}
-        {errorCode === null ? null : (
-          <p role="alert" className="text-sm text-destructive">
-            {t(`errors:${errorCode}`)}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={isSaving} data-testid="event-category-save">
-            {t('events:categorySave')}
+            {t('events:categoryGenerate')}
           </Button>
-          {editingId === null ? null : (
-            <Button type="button" variant="outline" onClick={resetForm}>
-              {t('events:categoryCancel')}
-            </Button>
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium">{t('events:categoryIcon')}</span>
+            <select
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              value={icon}
+              data-testid="event-category-icon"
+              onChange={(changeEvent) => setIcon(changeEvent.target.value as EventCategoryIcon)}
+            >
+              {EVENT_CATEGORY_ICONS.map((value) => (
+                <option key={value} value={value}>
+                  {t(`events:icon${pascalCase(value)}`)}
+                </option>
+              ))}
+            </select>
+            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              <EventCategoryGlyph icon={icon} label={t(`events:icon${pascalCase(icon)}`)} />
+              {t(`events:icon${pascalCase(icon)}`)}
+            </span>
+          </label>
+          <CategoryColorSelect
+            value={color}
+            onChange={(value) => {
+              if (isSectionColorChoice(value)) setColor(value);
+            }}
+            testId="event-category-color"
+            choices={EVENT_CATEGORY_COLORS}
+          />
+          {reviewRequired ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t('events:categoryTranslationRequired')}
+            </p>
+          ) : null}
+          {errorCode === null ? null : (
+            <p role="alert" className="text-sm text-destructive">
+              {t(`errors:${errorCode}`)}
+            </p>
           )}
-        </div>
-      </form>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={isSaving} data-testid="event-category-save">
+              {t('events:categorySave')}
+            </Button>
+            {editingId === null ? null : (
+              <Button type="button" variant="outline" onClick={resetForm}>
+                {t('events:categoryCancel')}
+              </Button>
+            )}
+          </div>
+        </form>
+      </Card>
     </Page>
   );
 }

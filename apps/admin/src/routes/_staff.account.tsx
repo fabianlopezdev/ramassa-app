@@ -19,6 +19,7 @@ import { AccountAvatar } from '@/components/nav/account-avatar';
 import { useOwnProfilePhoto } from '@/components/nav/profile-photo-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
   Dialog,
   DialogClose,
@@ -177,138 +178,136 @@ function AccountForm({
     <Page data-testid="account-page">
       <PageHeader title={t('admin:account.title')} />
       <div className="w-full max-w-4xl">
-        <form
-          onSubmit={(event) => void submit(event)}
-          noValidate
-          className="rounded-xl border bg-card p-4 text-card-foreground sm:p-6"
-        >
-          <FieldSet>
-            <FieldLegend className="sr-only">{t('admin:account.title')}</FieldLegend>
-            <FieldGroup>
-              <SettingRow label={t('admin:userMenu.profilePhoto')} testId="account-photo">
-                <div className="flex flex-wrap items-center gap-4">
-                  <AccountAvatar
-                    account={account}
-                    className="size-16 ring-4 ring-primary/10"
-                    fallbackClassName="text-lg"
-                  />
-                  {photo.fileInput}
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={photo.working}
-                      data-testid="profile-photo-choose"
-                      onClick={photo.choose}
-                    >
-                      <Camera aria-hidden="true" />
-                      {account.avatarUrl === null
-                        ? t('admin:profilePhoto.choose')
-                        : t('admin:profilePhoto.replace')}
-                    </Button>
-                    {account.avatarUrl === null ? null : (
+        <Card asChild>
+          <form onSubmit={(event) => void submit(event)} noValidate>
+            <FieldSet>
+              <FieldLegend className="sr-only">{t('admin:account.title')}</FieldLegend>
+              <FieldGroup>
+                <SettingRow label={t('admin:userMenu.profilePhoto')} testId="account-photo">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <AccountAvatar
+                      account={account}
+                      className="size-16 ring-4 ring-primary/10"
+                      fallbackClassName="text-lg"
+                    />
+                    {photo.fileInput}
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         disabled={photo.working}
-                        data-testid="profile-photo-remove"
-                        onClick={photo.remove}
+                        data-testid="profile-photo-choose"
+                        onClick={photo.choose}
                       >
-                        <Trash2 aria-hidden="true" />
-                        {t('admin:profilePhoto.remove')}
+                        <Camera aria-hidden="true" />
+                        {account.avatarUrl === null
+                          ? t('admin:profilePhoto.choose')
+                          : t('admin:profilePhoto.replace')}
                       </Button>
-                    )}
+                      {account.avatarUrl === null ? null : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={photo.working}
+                          data-testid="profile-photo-remove"
+                          onClick={photo.remove}
+                        >
+                          <Trash2 aria-hidden="true" />
+                          {t('admin:profilePhoto.remove')}
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
-                {/* Under the photo and its buttons, where she decides what to show. */}
-                <FieldDescription>{t('admin:account.photo.description')}</FieldDescription>
-                {photo.message === null ? null : (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    {photo.message}
-                  </p>
-                )}
-                {photo.problem === null ? null : (
-                  <p role="alert" className="text-sm text-destructive">
-                    {photo.problem}
-                  </p>
-                )}
-              </SettingRow>
-
-              <FieldSeparator />
-
-              <SettingRow
-                label={t('admin:account.name.label')}
-                labelFor="account-first-name"
-                testId="account-name"
-              >
-                {/* Two halves of the 25rem column: 12rem each, about w-48. */}
-                <div className="grid grid-cols-2 gap-4">
-                  <Input
-                    id="account-first-name"
-                    autoComplete="given-name"
-                    maxLength={OWN_NAME_MAX_LENGTH}
-                    value={firstName}
-                    aria-label={t('admin:account.name.firstName')}
-                    aria-invalid={showBlank && firstName.trim() === ''}
-                    data-testid="account-first-name"
-                    onChange={(event) => {
-                      setFirstName(event.target.value);
-                      setStatus('idle');
-                    }}
-                  />
-                  <Input
-                    id="account-last-name"
-                    autoComplete="family-name"
-                    maxLength={OWN_NAME_MAX_LENGTH}
-                    value={lastName}
-                    aria-label={t('admin:account.name.lastName')}
-                    aria-invalid={showBlank && lastName.trim() === ''}
-                    data-testid="account-last-name"
-                    onChange={(event) => {
-                      setLastName(event.target.value);
-                      setStatus('idle');
-                    }}
-                  />
-                </div>
-                {showBlank && blank ? (
-                  <FieldError>{t('admin:account.name.required')}</FieldError>
-                ) : null}
-              </SettingRow>
-
-              <FieldSeparator />
-
-              <EmailRow sessionEmail={account.email} />
-
-              <FieldSeparator />
-
-              <LanguageRow />
-
-              <FieldSeparator />
-
-              <Field orientation="responsive" className="@md/field-group:justify-end">
-                <div className="min-w-0 text-sm @md/field-group:text-end">
-                  <p role="status" className="text-muted-foreground">
-                    {status === 'saved' ? t('admin:account.name.saved') : null}
-                  </p>
-                  {status === 'failed' ? (
-                    <p role="alert" className="text-destructive">
-                      {t('admin:account.name.failed')}
+                  {/* Under the photo and its buttons, where she decides what to show. */}
+                  <FieldDescription>{t('admin:account.photo.description')}</FieldDescription>
+                  {photo.message === null ? null : (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {photo.message}
                     </p>
-                  ) : null}
-                </div>
-                <Button
-                  type="submit"
-                  disabled={unchanged || status === 'working'}
-                  data-testid="account-name-save"
+                  )}
+                  {photo.problem === null ? null : (
+                    <p role="alert" className="text-sm text-destructive">
+                      {photo.problem}
+                    </p>
+                  )}
+                </SettingRow>
+
+                <FieldSeparator />
+
+                <SettingRow
+                  label={t('admin:account.name.label')}
+                  labelFor="account-first-name"
+                  testId="account-name"
                 >
-                  {status === 'working' ? t('admin:account.saving') : t('admin:account.save')}
-                </Button>
-              </Field>
-            </FieldGroup>
-          </FieldSet>
-        </form>
+                  {/* Two halves of the 25rem column: 12rem each, about w-48. */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input
+                      id="account-first-name"
+                      autoComplete="given-name"
+                      maxLength={OWN_NAME_MAX_LENGTH}
+                      value={firstName}
+                      aria-label={t('admin:account.name.firstName')}
+                      aria-invalid={showBlank && firstName.trim() === ''}
+                      data-testid="account-first-name"
+                      onChange={(event) => {
+                        setFirstName(event.target.value);
+                        setStatus('idle');
+                      }}
+                    />
+                    <Input
+                      id="account-last-name"
+                      autoComplete="family-name"
+                      maxLength={OWN_NAME_MAX_LENGTH}
+                      value={lastName}
+                      aria-label={t('admin:account.name.lastName')}
+                      aria-invalid={showBlank && lastName.trim() === ''}
+                      data-testid="account-last-name"
+                      onChange={(event) => {
+                        setLastName(event.target.value);
+                        setStatus('idle');
+                      }}
+                    />
+                  </div>
+                  {showBlank && blank ? (
+                    <FieldError>{t('admin:account.name.required')}</FieldError>
+                  ) : null}
+                </SettingRow>
+
+                <FieldSeparator />
+
+                <EmailRow sessionEmail={account.email} />
+
+                <FieldSeparator />
+
+                <LanguageRow />
+
+                <FieldSeparator />
+
+                <Field orientation="responsive" className="@md/field-group:justify-end">
+                  <div className="min-w-0 text-sm @md/field-group:text-end">
+                    <p role="status" className="text-muted-foreground">
+                      {status === 'saved' ? t('admin:account.name.saved') : null}
+                    </p>
+                    {status === 'failed' ? (
+                      <p role="alert" className="text-destructive">
+                        {t('admin:account.name.failed')}
+                      </p>
+                    ) : null}
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={unchanged || status === 'working'}
+                    data-testid="account-name-save"
+                  >
+                    {status === 'working' ? t('admin:account.saving') : t('admin:account.save')}
+                  </Button>
+                </Field>
+              </FieldGroup>
+            </FieldSet>
+          </form>
+        </Card>
       </div>
     </Page>
   );

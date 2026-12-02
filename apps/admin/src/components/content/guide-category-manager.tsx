@@ -7,6 +7,7 @@
 
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { useState, type FormEvent } from 'react';
@@ -171,54 +172,52 @@ export function GuideCategoryManager({
           ))}
         </ul>
       </div>
-      <form
-        className="flex flex-col gap-4 rounded-lg border p-4"
-        data-testid="guide-category-editor"
-        onSubmit={submit}
-      >
-        <h2 className="text-xl font-semibold">
-          {editingId === null ? t('knowledge:newCategory') : t('knowledge:editCategory')}
-        </h2>
-        <CategoryBasicsFields
-          idPrefix="guide-category"
-          namespace="knowledge"
-          name={name}
-          onNameChange={setName}
-          nameReview={nameReview}
-          slug={slug}
-          onSlugChange={setSlug}
-          icon={icon}
-          onIconChange={setIcon}
-          color={color}
-          onColorChange={setColor}
-          onError={setErrorCode}
-        />
-        {reviewRequired ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t('errors:TRANSLATION-4')}
-          </p>
-        ) : null}
-        {inputInvalid ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t('errors:VALIDATION-1')}
-          </p>
-        ) : null}
-        {errorCode === null ? null : (
-          <p role="alert" className="text-sm text-destructive" data-testid="guide-category-error">
-            {t(`errors:${errorCode}`)}
-          </p>
-        )}
-        <div className="flex gap-2">
-          <Button type="submit" disabled={isSaving} data-testid="guide-category-save">
-            {t('knowledge:categorySave')}
-          </Button>
-          {editingId === null ? null : (
-            <Button type="button" variant="outline" onClick={resetForm}>
-              {t('knowledge:categoryCancel')}
-            </Button>
+      <Card asChild className="flex flex-col gap-4">
+        <form data-testid="guide-category-editor" onSubmit={submit}>
+          <CardTitle asChild>
+            <h2>{editingId === null ? t('knowledge:newCategory') : t('knowledge:editCategory')}</h2>
+          </CardTitle>
+          <CategoryBasicsFields
+            idPrefix="guide-category"
+            namespace="knowledge"
+            name={name}
+            onNameChange={setName}
+            nameReview={nameReview}
+            slug={slug}
+            onSlugChange={setSlug}
+            icon={icon}
+            onIconChange={setIcon}
+            color={color}
+            onColorChange={setColor}
+            onError={setErrorCode}
+          />
+          {reviewRequired ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t('errors:TRANSLATION-4')}
+            </p>
+          ) : null}
+          {inputInvalid ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t('errors:VALIDATION-1')}
+            </p>
+          ) : null}
+          {errorCode === null ? null : (
+            <p role="alert" className="text-sm text-destructive" data-testid="guide-category-error">
+              {t(`errors:${errorCode}`)}
+            </p>
           )}
-        </div>
-      </form>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={isSaving} data-testid="guide-category-save">
+              {t('knowledge:categorySave')}
+            </Button>
+            {editingId === null ? null : (
+              <Button type="button" variant="outline" onClick={resetForm}>
+                {t('knowledge:categoryCancel')}
+              </Button>
+            )}
+          </div>
+        </form>
+      </Card>
     </Page>
   );
 }

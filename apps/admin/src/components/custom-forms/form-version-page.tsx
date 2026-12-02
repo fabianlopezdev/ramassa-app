@@ -7,6 +7,7 @@
 import { formBoardNumbers, FormScreenPhone } from '@/components/custom-forms/custom-form-page';
 import { Page, PageHeader } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import type { CustomFormData } from '@/lib/custom-forms';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
@@ -86,16 +87,14 @@ export function FormVersionPage({
       {catalog === null ? null : (
         <ol className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
           {screens.map((screen) => (
-            <li
-              key={screen.id}
-              className="flex flex-col gap-3 rounded-xl border bg-card p-3"
-              data-testid={`form-version-screen-${screen.id}`}
-            >
-              <span className="text-start text-sm font-medium text-muted-foreground">
-                {t('onboardingBoard.step', { number: numbers.get(screen.id) ?? '' })}
-              </span>
-              <FormScreenPhone catalog={catalog} screen={screen} fill={fill} />
-            </li>
+            <Card asChild className="flex flex-col gap-3" key={screen.id}>
+              <li data-testid={`form-version-screen-${screen.id}`}>
+                <span className="text-start text-sm font-medium text-muted-foreground">
+                  {t('onboardingBoard.step', { number: numbers.get(screen.id) ?? '' })}
+                </span>
+                <FormScreenPhone catalog={catalog} screen={screen} fill={fill} />
+              </li>
+            </Card>
           ))}
         </ol>
       )}

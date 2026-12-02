@@ -1,5 +1,6 @@
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -257,77 +258,75 @@ export function ServiceCategoryManager({
           ))}
         </ul>
       </div>
-      <form
-        className="flex flex-col gap-4 rounded-lg border p-4"
-        data-testid="service-category-editor"
-        onSubmit={submit}
-      >
-        <h2 className="text-xl font-semibold">
-          {editingId === null ? t('services:newCategory') : t('services:editCategory')}
-        </h2>
-        <CategoryBasicsFields
-          idPrefix="service-category"
-          namespace="services"
-          name={name}
-          onNameChange={setName}
-          nameReview={nameReview}
-          slug={slug}
-          onSlugChange={setSlug}
-          icon={icon}
-          onIconChange={setIcon}
-          color={color}
-          onColorChange={setColor}
-          onError={setErrorCode}
-        />
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium">{t('services:categorySchema')}</span>
-          <Textarea
-            required
-            rows={16}
-            data-testid="service-category-schema"
-            className="font-mono text-xs"
-            value={schemaText}
-            onChange={(event) => {
-              setSchemaText(event.target.value);
-              setIncompatibleCount(0);
-            }}
+      <Card asChild className="flex flex-col gap-4">
+        <form data-testid="service-category-editor" onSubmit={submit}>
+          <CardTitle asChild>
+            <h2>{editingId === null ? t('services:newCategory') : t('services:editCategory')}</h2>
+          </CardTitle>
+          <CategoryBasicsFields
+            idPrefix="service-category"
+            namespace="services"
+            name={name}
+            onNameChange={setName}
+            nameReview={nameReview}
+            slug={slug}
+            onSlugChange={setSlug}
+            icon={icon}
+            onIconChange={setIcon}
+            color={color}
+            onColorChange={setColor}
+            onError={setErrorCode}
           />
-        </label>
-        {schemaInvalid ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t('services:categorySchemaInvalid')}
-          </p>
-        ) : null}
-        {reviewRequired ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t('errors:TRANSLATION-4')}
-          </p>
-        ) : null}
-        {incompatibleCount > 0 ? (
-          <p
-            role="alert"
-            data-testid="service-category-schema-warning"
-            className="text-sm text-destructive"
-          >
-            {t('services:categorySchemaWarning', { count: incompatibleCount })}
-          </p>
-        ) : null}
-        {errorCode === null ? null : (
-          <p role="alert" className="text-sm text-destructive">
-            {t(`errors:${errorCode}`)}
-          </p>
-        )}
-        <div className="flex gap-2">
-          <Button type="submit" disabled={isSaving} data-testid="service-category-save">
-            {t('services:categorySave')}
-          </Button>
-          {editingId === null ? null : (
-            <Button type="button" variant="outline" onClick={resetForm}>
-              {t('services:categoryCancel')}
-            </Button>
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium">{t('services:categorySchema')}</span>
+            <Textarea
+              required
+              rows={16}
+              data-testid="service-category-schema"
+              className="font-mono text-xs"
+              value={schemaText}
+              onChange={(event) => {
+                setSchemaText(event.target.value);
+                setIncompatibleCount(0);
+              }}
+            />
+          </label>
+          {schemaInvalid ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t('services:categorySchemaInvalid')}
+            </p>
+          ) : null}
+          {reviewRequired ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t('errors:TRANSLATION-4')}
+            </p>
+          ) : null}
+          {incompatibleCount > 0 ? (
+            <p
+              role="alert"
+              data-testid="service-category-schema-warning"
+              className="text-sm text-destructive"
+            >
+              {t('services:categorySchemaWarning', { count: incompatibleCount })}
+            </p>
+          ) : null}
+          {errorCode === null ? null : (
+            <p role="alert" className="text-sm text-destructive">
+              {t(`errors:${errorCode}`)}
+            </p>
           )}
-        </div>
-      </form>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={isSaving} data-testid="service-category-save">
+              {t('services:categorySave')}
+            </Button>
+            {editingId === null ? null : (
+              <Button type="button" variant="outline" onClick={resetForm}>
+                {t('services:categoryCancel')}
+              </Button>
+            )}
+          </div>
+        </form>
+      </Card>
     </Page>
   );
 }

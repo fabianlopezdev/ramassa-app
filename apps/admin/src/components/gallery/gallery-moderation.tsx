@@ -8,7 +8,9 @@
  * moderation.
  */
 import { AuthenticatedMediaImage } from '@/components/content/authenticated-media-image';
+import { EmptyState } from '@/components/layout/empty-state';
 import { Page } from '@/components/layout/page';
+import { Card } from '@/components/ui/card';
 import { adminClientEnv, supabase } from '@/lib/supabase';
 import { useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
@@ -115,9 +117,9 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
           </p>
         )}
         {visible.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-neutral-600">
-            {t('empty')}
-          </p>
+          <EmptyState asChild className="text-center text-neutral-600">
+            <p>{t('empty')}</p>
+          </EmptyState>
         ) : null}
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((item) => {
@@ -125,81 +127,87 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
             const preview =
               item.thumbnail_url ?? (item.file_type === 'image' ? item.file_url : null);
             return (
-              <li
-                key={item.id}
-                data-testid={`gallery-item-${item.id}`}
-                className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"
-              >
-                {/* A fixed frame, so the card keeps its shape while the photo loads. */}
-                <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-muted text-sm font-semibold text-neutral-600">
-                  {preview === null || mediaWorkerUrl === undefined ? (
-                    t('moderationVideo')
-                  ) : (
-                    <AuthenticatedMediaImage
-                      objectKeyOrUrl={preview}
-                      mediaWorkerUrl={mediaWorkerUrl}
-                      accessToken={session?.access_token}
-                      alt={item.caption ?? t('mediaBy', { name: item.uploader_first_name })}
-                      className="h-full w-full object-cover"
-                    />
-                  )}
-                </div>
-                <div className="space-y-1 text-sm">
-                  <p className="font-semibold text-neutral-950">
-                    {t('mediaBy', { name: item.uploader_first_name })}
-                  </p>
-                  <p className="text-neutral-500">
-                    {dateFormatter.format(new Date(item.created_at))}
-                  </p>
-                  {item.caption === null ? null : (
-                    <p className="whitespace-pre-wrap text-neutral-800" dir="auto">
-                      {item.caption}
-                    </p>
-                  )}
-                  <p className="text-neutral-600">
-                    {`${t('privacy')} ${t(`privacyLevels.${item.privacy_level}`)}`}
-                  </p>
-                  <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                    {isVisible ? null : (
-                      <span
-                        data-testid={`gallery-state-${item.id}`}
-                        className="rounded-full bg-muted px-3 py-1 text-neutral-700"
-                      >
-                        {item.moderation_state === 'hidden' ? t('stateHidden') : t('statePending')}
-                      </span>
-                    )}
-                    {item.flag_count === 0 ? null : (
-                      <span className="rounded-full bg-red-50 px-3 py-1 text-red-700">
-                        {t('moderationReports', { count: item.flag_count })}
-                      </span>
+              <Card asChild className="space-y-3" key={item.id}>
+                <li data-testid={`gallery-item-${item.id}`}>
+                  {/* A fixed frame, so the card keeps its shape while the photo loads. */}
+                  <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-muted text-sm font-semibold text-neutral-600">
+                    {preview === null || mediaWorkerUrl === undefined ? (
+                      t('moderationVideo')
+                    ) : (
+                      <AuthenticatedMediaImage
+                        objectKeyOrUrl={preview}
+                        mediaWorkerUrl={mediaWorkerUrl}
+                        accessToken={session?.access_token}
+                        alt={item.caption ?? t('mediaBy', { name: item.uploader_first_name })}
+                        className="h-full w-full object-cover"
+                      />
                     )}
                   </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    data-testid={isVisible ? `gallery-hide-${item.id}` : `gallery-show-${item.id}`}
-                    disabled={pendingId === item.id}
-                    onClick={() =>
-                      void run(item.id, () =>
-                        setMediaItemModeration(supabase, item.id, isVisible ? 'hidden' : 'visible'),
-                      )
-                    }
-                    className={actionClass}
-                  >
-                    {isVisible ? t('moderationHide') : t('moderationShow')}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid={`gallery-remove-${item.id}`}
-                    disabled={pendingId === item.id}
-                    onClick={() => remove(item)}
-                    className="min-h-11 rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700 disabled:opacity-50"
-                  >
-                    {t('delete')}
-                  </button>
-                </div>
-              </li>
+                  <div className="space-y-1 text-sm">
+                    <p className="font-semibold text-neutral-950">
+                      {t('mediaBy', { name: item.uploader_first_name })}
+                    </p>
+                    <p className="text-neutral-500">
+                      {dateFormatter.format(new Date(item.created_at))}
+                    </p>
+                    {item.caption === null ? null : (
+                      <p className="whitespace-pre-wrap text-neutral-800" dir="auto">
+                        {item.caption}
+                      </p>
+                    )}
+                    <p className="text-neutral-600">
+                      {`${t('privacy')} ${t(`privacyLevels.${item.privacy_level}`)}`}
+                    </p>
+                    <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                      {isVisible ? null : (
+                        <span
+                          data-testid={`gallery-state-${item.id}`}
+                          className="rounded-full bg-muted px-3 py-1 text-neutral-700"
+                        >
+                          {item.moderation_state === 'hidden'
+                            ? t('stateHidden')
+                            : t('statePending')}
+                        </span>
+                      )}
+                      {item.flag_count === 0 ? null : (
+                        <span className="rounded-full bg-red-50 px-3 py-1 text-red-700">
+                          {t('moderationReports', { count: item.flag_count })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      data-testid={
+                        isVisible ? `gallery-hide-${item.id}` : `gallery-show-${item.id}`
+                      }
+                      disabled={pendingId === item.id}
+                      onClick={() =>
+                        void run(item.id, () =>
+                          setMediaItemModeration(
+                            supabase,
+                            item.id,
+                            isVisible ? 'hidden' : 'visible',
+                          ),
+                        )
+                      }
+                      className={actionClass}
+                    >
+                      {isVisible ? t('moderationHide') : t('moderationShow')}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid={`gallery-remove-${item.id}`}
+                      disabled={pendingId === item.id}
+                      onClick={() => remove(item)}
+                      className="min-h-11 rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700 disabled:opacity-50"
+                    >
+                      {t('delete')}
+                    </button>
+                  </div>
+                </li>
+              </Card>
             );
           })}
         </ol>

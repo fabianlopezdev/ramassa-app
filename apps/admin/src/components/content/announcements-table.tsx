@@ -3,6 +3,7 @@ import { DataTablePager } from '@/components/data-table/data-table-pager';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { TableCard } from '@/components/ui/card';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
@@ -185,28 +186,30 @@ export function AnnouncementsTable({ page, search }: AnnouncementsTableProps) {
         </select>
       </label>
 
-      <DataTable
-        columns={columns}
-        rows={page.rows}
-        sorting={sorting}
-        onSortingChange={(next) => {
-          const first = next[0];
-          if (first === undefined) return;
-          applySearch({
-            sort: first.id as AnnouncementSortColumn,
-            dir: first.desc ? 'desc' : 'asc',
-          });
-        }}
-        empty={
-          <div className="flex flex-col items-start gap-3 rounded-md border border-dashed p-8">
-            <p className="font-medium">{t('emptyTitle')}</p>
-            <p className="text-sm text-muted-foreground">{t('emptyBody')}</p>
-            <Button variant="outline" onClick={() => applySearch({ status: 'all' })}>
-              {t('clearFilters')}
-            </Button>
-          </div>
-        }
-      />
+      <TableCard>
+        <DataTable
+          columns={columns}
+          rows={page.rows}
+          sorting={sorting}
+          onSortingChange={(next) => {
+            const first = next[0];
+            if (first === undefined) return;
+            applySearch({
+              sort: first.id as AnnouncementSortColumn,
+              dir: first.desc ? 'desc' : 'asc',
+            });
+          }}
+          empty={
+            <div className="flex flex-col items-start gap-3 p-5">
+              <p className="font-medium">{t('emptyTitle')}</p>
+              <p className="text-sm text-muted-foreground">{t('emptyBody')}</p>
+              <Button variant="outline" onClick={() => applySearch({ status: 'all' })}>
+                {t('clearFilters')}
+              </Button>
+            </div>
+          }
+        />
+      </TableCard>
 
       {errorCode === null ? null : (
         <p role="alert" className="text-sm text-destructive">

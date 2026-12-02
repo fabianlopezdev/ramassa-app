@@ -9,6 +9,7 @@
  * and whether it was a Correcció or is the one in force.
  */
 
+import { Card, CardTitle } from '@/components/ui/card';
 import { Link } from '@tanstack/react-router';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -90,53 +91,57 @@ export function FormVersions({
       </li>
     ));
   return (
-    <section className="flex flex-col gap-2 rounded-xl border bg-card p-5" data-testid={testId}>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-start text-base font-semibold">{title}</h2>
-        {description === undefined ? null : (
-          <p className="text-start text-sm text-muted-foreground">{description}</p>
-        )}
-      </div>
-      {isEmpty ? (
-        <p className="text-start text-sm text-muted-foreground">{t('authorizationNoVersions')}</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {draft === null ? null : (
-            <li className="text-start text-sm" data-testid={`${testId}-draft`}>
-              {draft.updatedAt === null
-                ? t('customForms.status.draft')
-                : t('appTerms.draftRow', { date: date(draft.updatedAt) })}
-              {draft.isSeenByTestPlayers ? (
-                <span className="ms-2 rounded border border-dashed px-1.5 py-0.5 text-xs">
-                  {t('draftSeenByTestPlayers')}
-                </span>
-              ) : null}
-            </li>
+    <Card asChild className="flex flex-col gap-2">
+      <section data-testid={testId}>
+        <div className="flex flex-col gap-1">
+          <CardTitle asChild>
+            <h2>{title}</h2>
+          </CardTitle>
+          {description === undefined ? null : (
+            <p className="text-start text-sm text-muted-foreground">{description}</p>
           )}
-          {groups.map((group) =>
-            group.season === null ? (
-              <Fragment key={group.key}>{rows(group.versions)}</Fragment>
-            ) : (
-              <li
-                key={group.key}
-                className="flex flex-col gap-1 pt-2"
-                data-testid={`${testId}-season-${group.key}`}
-              >
-                <span className="text-start text-sm font-medium">
-                  {group.season.name}
-                  {group.season.isCurrent ? (
-                    <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-xs font-normal">
-                      {t('authorizationCurrentSeasonBadge')}
-                    </span>
-                  ) : null}
-                </span>
-                <ul className="flex flex-col gap-1 ps-3">{rows(group.versions)}</ul>
+        </div>
+        {isEmpty ? (
+          <p className="text-start text-sm text-muted-foreground">{t('authorizationNoVersions')}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {draft === null ? null : (
+              <li className="text-start text-sm" data-testid={`${testId}-draft`}>
+                {draft.updatedAt === null
+                  ? t('customForms.status.draft')
+                  : t('appTerms.draftRow', { date: date(draft.updatedAt) })}
+                {draft.isSeenByTestPlayers ? (
+                  <span className="ms-2 rounded border border-dashed px-1.5 py-0.5 text-xs">
+                    {t('draftSeenByTestPlayers')}
+                  </span>
+                ) : null}
               </li>
-            ),
-          )}
-        </ul>
-      )}
-    </section>
+            )}
+            {groups.map((group) =>
+              group.season === null ? (
+                <Fragment key={group.key}>{rows(group.versions)}</Fragment>
+              ) : (
+                <li
+                  key={group.key}
+                  className="flex flex-col gap-1 pt-2"
+                  data-testid={`${testId}-season-${group.key}`}
+                >
+                  <span className="text-start text-sm font-medium">
+                    {group.season.name}
+                    {group.season.isCurrent ? (
+                      <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-xs font-normal">
+                        {t('authorizationCurrentSeasonBadge')}
+                      </span>
+                    ) : null}
+                  </span>
+                  <ul className="flex flex-col gap-1 ps-3">{rows(group.versions)}</ul>
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+      </section>
+    </Card>
   );
 }
 

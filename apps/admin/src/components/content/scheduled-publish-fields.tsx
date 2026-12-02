@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useTranslation } from 'react-i18next';
 
@@ -27,45 +28,47 @@ export function ScheduledPublishFields({
   const { t } = useTranslation(translationNamespace);
 
   return (
-    <fieldset className="grid gap-4 rounded-lg border p-4 md:grid-cols-2">
-      <legend className="px-1 text-sm font-medium">{t('modeLabel')}</legend>
-      <label className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t('modeLabel')}</span>
-        <select
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          data-testid={`${fieldId}-mode`}
-          value={mode}
-          onChange={(event) => onModeChange(event.target.value as PublishMode)}
-        >
-          <option value="draft">{t('modeDraft')}</option>
-          <option value="now">{t('modeNow')}</option>
-          <option value="scheduled">{t('modeScheduled')}</option>
-        </select>
-      </label>
-
-      {mode === 'scheduled' ? (
+    <Card asChild className="grid gap-4 md:grid-cols-2">
+      <fieldset>
+        <legend className="px-1 text-sm font-medium">{t('modeLabel')}</legend>
         <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium">{t('publishedAt')}</span>
-          <Input
-            type="datetime-local"
-            data-testid={`${fieldId}-published-at`}
-            value={publishedAt}
-            onChange={(event) => onPublishedAtChange(event.target.value)}
-          />
+          <span className="text-sm font-medium">{t('modeLabel')}</span>
+          <select
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            data-testid={`${fieldId}-mode`}
+            value={mode}
+            onChange={(event) => onModeChange(event.target.value as PublishMode)}
+          >
+            <option value="draft">{t('modeDraft')}</option>
+            <option value="now">{t('modeNow')}</option>
+            <option value="scheduled">{t('modeScheduled')}</option>
+          </select>
         </label>
-      ) : null}
 
-      {mode !== 'draft' ? (
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium">{t('expiresAt')}</span>
-          <Input
-            type="datetime-local"
-            data-testid={`${fieldId}-expires-at`}
-            value={expiresAt}
-            onChange={(event) => onExpiresAtChange(event.target.value)}
-          />
-        </label>
-      ) : null}
-    </fieldset>
+        {mode === 'scheduled' ? (
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium">{t('publishedAt')}</span>
+            <Input
+              type="datetime-local"
+              data-testid={`${fieldId}-published-at`}
+              value={publishedAt}
+              onChange={(event) => onPublishedAtChange(event.target.value)}
+            />
+          </label>
+        ) : null}
+
+        {mode !== 'draft' ? (
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium">{t('expiresAt')}</span>
+            <Input
+              type="datetime-local"
+              data-testid={`${fieldId}-expires-at`}
+              value={expiresAt}
+              onChange={(event) => onExpiresAtChange(event.target.value)}
+            />
+          </label>
+        ) : null}
+      </fieldset>
+    </Card>
   );
 }

@@ -1,6 +1,8 @@
 import { AuthenticatedMediaImage } from '@/components/content/authenticated-media-image';
 import { FormAnswerList } from '@/components/custom-forms/form-answer-list';
+import { EmptyState } from '@/components/layout/empty-state';
 import { Page } from '@/components/layout/page';
+import { Card } from '@/components/ui/card';
 import { adminClientEnv, supabase } from '@/lib/supabase';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
@@ -98,20 +100,17 @@ export function StaffFeedbackInbox({
           className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
         >
           {monthlyCounts.slice(0, 8).map((item) => (
-            <div
-              key={`${item.month}-${item.type}`}
-              className="rounded-xl border border-neutral-200 bg-white p-4"
-            >
+            <Card key={`${item.month}-${item.type}`}>
               <p className="text-sm text-neutral-500">{item.month}</p>
               <p className="font-medium text-neutral-800">{t(typeKey[item.type])}</p>
               <p className="text-2xl font-bold text-primary">{item.count}</p>
-            </div>
+            </Card>
           ))}
         </div>
       </section>
 
       <section aria-label={t('inboxTitle')} className="space-y-4">
-        <div className="grid gap-4 rounded-xl border border-neutral-200 bg-white p-4 sm:grid-cols-2">
+        <Card className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1 text-sm font-medium text-neutral-800">
             {t('filterType')}
             <select
@@ -144,84 +143,82 @@ export function StaffFeedbackInbox({
               ))}
             </select>
           </label>
-        </div>
+        </Card>
         {errorCode === null ? null : (
           <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">
             {errorCode}
           </p>
         )}
         {visible.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-neutral-600">
-            {t('inboxEmpty')}
-          </p>
+          <EmptyState asChild className="text-center text-neutral-600">
+            <p>{t('inboxEmpty')}</p>
+          </EmptyState>
         ) : null}
         <ol data-testid="feedback-inbox" className="grid gap-4 lg:grid-cols-2">
           {visible.map((submission) => (
-            <li
-              key={submission.id}
-              data-testid={`feedback-row-${submission.id}`}
-              className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-semibold text-neutral-950">
-                    {submission.authorFirstName} {submission.authorLastName}
-                  </h2>
-                  <p className="text-sm text-neutral-500">
-                    {dateFormatter.format(new Date(submission.createdAt))}
-                  </p>
+            <Card asChild className="space-y-4" key={submission.id}>
+              <li data-testid={`feedback-row-${submission.id}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-semibold text-neutral-950">
+                      {submission.authorFirstName} {submission.authorLastName}
+                    </h2>
+                    <p className="text-sm text-neutral-500">
+                      {dateFormatter.format(new Date(submission.createdAt))}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                    <span className="rounded-full bg-primary/10 px-3 py-1 text-neutral-800">
+                      {t(typeKey[submission.type])}
+                    </span>
+                    <span className="rounded-full bg-muted px-3 py-1 text-neutral-700">
+                      {t(statusKey[submission.status])}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                  <span className="rounded-full bg-primary/10 px-3 py-1 text-neutral-800">
-                    {t(typeKey[submission.type])}
-                  </span>
-                  <span className="rounded-full bg-muted px-3 py-1 text-neutral-700">
-                    {t(statusKey[submission.status])}
-                  </span>
-                </div>
-              </div>
-              <p className="whitespace-pre-wrap text-neutral-800">{submission.content}</p>
-              <FormAnswerList
-                testId={`feedback-answers-${submission.id}`}
-                answers={submission.answers}
-              />
-              {submission.imageObjectKey === null ||
-              adminClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL === undefined ? null : (
-                <AuthenticatedMediaImage
-                  objectKeyOrUrl={submission.imageObjectKey}
-                  mediaWorkerUrl={adminClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL}
-                  accessToken={session?.access_token}
-                  alt={t(typeKey[submission.type])}
-                  className="aspect-[4/3] w-full rounded-lg object-cover"
+                <p className="whitespace-pre-wrap text-neutral-800">{submission.content}</p>
+                <FormAnswerList
+                  testId={`feedback-answers-${submission.id}`}
+                  answers={submission.answers}
                 />
-              )}
-              <div className="flex flex-wrap gap-2">
-                {nextStatuses(submission.status).map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    data-testid={`feedback-${status}-${submission.id}`}
-                    disabled={pendingId === submission.id}
-                    onClick={() => void transition(submission.id, status)}
-                    className="min-h-11 rounded-lg border border-neutral-300 px-3 text-sm font-semibold text-neutral-800 disabled:opacity-50"
+                {submission.imageObjectKey === null ||
+                adminClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL === undefined ? null : (
+                  <AuthenticatedMediaImage
+                    objectKeyOrUrl={submission.imageObjectKey}
+                    mediaWorkerUrl={adminClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL}
+                    accessToken={session?.access_token}
+                    alt={t(typeKey[submission.type])}
+                    className="aspect-[4/3] w-full rounded-lg object-cover"
+                  />
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {nextStatuses(submission.status).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      data-testid={`feedback-${status}-${submission.id}`}
+                      disabled={pendingId === submission.id}
+                      onClick={() => void transition(submission.id, status)}
+                      className="min-h-11 rounded-lg border border-neutral-300 px-3 text-sm font-semibold text-neutral-800 disabled:opacity-50"
+                    >
+                      {status === 'read'
+                        ? t('markRead')
+                        : status === 'in_progress'
+                          ? t('markInProgress')
+                          : t('markResolved')}
+                    </button>
+                  ))}
+                  <Link
+                    data-testid={`feedback-chat-${submission.id}`}
+                    to="/messages/$conversationId"
+                    params={{ conversationId: submission.conversationId }}
+                    className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-white"
                   >
-                    {status === 'read'
-                      ? t('markRead')
-                      : status === 'in_progress'
-                        ? t('markInProgress')
-                        : t('markResolved')}
-                  </button>
-                ))}
-                <Link
-                  data-testid={`feedback-chat-${submission.id}`}
-                  to="/messages/$conversationId"
-                  params={{ conversationId: submission.conversationId }}
-                  className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-white"
-                >
-                  {t('respondChat')}
-                </Link>
-              </div>
-            </li>
+                    {t('respondChat')}
+                  </Link>
+                </div>
+              </li>
+            </Card>
           ))}
         </ol>
       </section>

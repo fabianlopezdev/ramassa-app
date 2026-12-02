@@ -1,5 +1,6 @@
 import { PhotoFocusField } from '@/components/content/photo-focus-field';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import type { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PhotoFocus } from '@ramassa/shared/photo-focus';
@@ -40,42 +41,44 @@ export function ImageUploadField({
   }
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border p-4">
-      <legend className="px-1 text-sm font-medium">{t('fieldImage')}</legend>
-      <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-dashed px-4 text-sm font-medium hover:bg-muted">
-        {t('imageChoose')}
-        <input
-          className="sr-only"
-          type="file"
-          data-testid={`${fieldId}-image`}
-          accept="image/jpeg,image/png,image/webp"
-          disabled={state === 'uploading'}
-          onChange={selectImage}
-        />
-      </label>
-      {state === 'uploading' ? (
-        <p className="text-sm text-muted-foreground">{t('uploading')}</p>
-      ) : null}
-      {state === 'ready' ? (
-        <p className="text-sm text-muted-foreground">{t('imageReady')}</p>
-      ) : null}
-      {state === 'stored' ? (
-        <p className="text-sm text-muted-foreground">{t('imageStored')}</p>
-      ) : null}
-      {focus !== undefined && (state === 'ready' || state === 'stored') ? (
-        <PhotoFocusField
-          file={focus.file}
-          objectKey={focus.objectKey}
-          focus={focus.value}
-          onChange={focus.onChange}
-          fieldId={fieldId}
-        />
-      ) : null}
-      {state === 'ready' || state === 'stored' ? (
-        <Button type="button" variant="outline" onClick={onRemove}>
-          {t('imageRemove')}
-        </Button>
-      ) : null}
-    </fieldset>
+    <Card asChild className="flex flex-col gap-3">
+      <fieldset>
+        <legend className="px-1 text-sm font-medium">{t('fieldImage')}</legend>
+        <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-dashed px-4 text-sm font-medium hover:bg-muted">
+          {t('imageChoose')}
+          <input
+            className="sr-only"
+            type="file"
+            data-testid={`${fieldId}-image`}
+            accept="image/jpeg,image/png,image/webp"
+            disabled={state === 'uploading'}
+            onChange={selectImage}
+          />
+        </label>
+        {state === 'uploading' ? (
+          <p className="text-sm text-muted-foreground">{t('uploading')}</p>
+        ) : null}
+        {state === 'ready' ? (
+          <p className="text-sm text-muted-foreground">{t('imageReady')}</p>
+        ) : null}
+        {state === 'stored' ? (
+          <p className="text-sm text-muted-foreground">{t('imageStored')}</p>
+        ) : null}
+        {focus !== undefined && (state === 'ready' || state === 'stored') ? (
+          <PhotoFocusField
+            file={focus.file}
+            objectKey={focus.objectKey}
+            focus={focus.value}
+            onChange={focus.onChange}
+            fieldId={fieldId}
+          />
+        ) : null}
+        {state === 'ready' || state === 'stored' ? (
+          <Button type="button" variant="outline" onClick={onRemove}>
+            {t('imageRemove')}
+          </Button>
+        ) : null}
+      </fieldset>
+    </Card>
   );
 }

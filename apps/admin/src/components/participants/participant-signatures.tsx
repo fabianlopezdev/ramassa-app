@@ -8,6 +8,7 @@
  */
 
 import { SignatureDrawing } from '@/components/participants/participant-authorization-panel';
+import { Card, CardTitle } from '@/components/ui/card';
 import { useTranslation } from 'react-i18next';
 import {
   ramassaScreenIdOf,
@@ -50,80 +51,82 @@ export function ParticipantSignatures({
   };
 
   return (
-    <section
-      aria-labelledby="participant-signatures-title"
-      className="flex flex-col gap-4 rounded-xl border bg-card p-5"
-      data-testid="participant-signatures"
-    >
-      <h2 id="participant-signatures-title" className="text-start text-lg font-semibold">
-        {t('participants:signatures.title')}
-      </h2>
-      <ul className="flex flex-col gap-3">
-        {signatures.map((signature) => {
-          const signer =
-            signature.signerKind === 'entity'
-              ? t('participants:signatures.entitySigner', { name: signature.signerName })
-              : signature.signerName;
-          return (
-            <li
-              key={signature.id}
-              className="flex flex-col gap-2 rounded-lg border p-3"
-              data-testid={`participant-signature-${signature.id}`}
-            >
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                <dt className="text-start text-muted-foreground">
-                  {t('participants:signatures.form')}
-                </dt>
-                <dd className="text-start">{formName(signature)}</dd>
-                <dt className="text-start text-muted-foreground">
-                  {t('participants:signatures.text')}
-                </dt>
-                <dd className="text-start whitespace-pre-line" lang={signature.language}>
-                  {signature.body}
-                </dd>
-                <dt className="text-start text-muted-foreground">
-                  {t('participants:signatures.signer')}
-                </dt>
-                <dd className="text-start">{signer}</dd>
-                {signature.signedOnTablet ? (
-                  <dd
-                    className="col-start-2 text-start text-muted-foreground"
-                    data-testid={`participant-signature-${signature.id}-tablet`}
-                  >
-                    {signature.witnessedByName === null
-                      ? t('participants:signatures.onTablet')
-                      : t('participants:signatures.onTabletWith', {
-                          name: signature.witnessedByName,
-                        })}
+    <Card asChild className="flex flex-col gap-4">
+      <section
+        aria-labelledby="participant-signatures-title"
+
+        data-testid="participant-signatures"
+      >
+        <CardTitle asChild>
+          <h2 id="participant-signatures-title">{t('participants:signatures.title')}</h2>
+        </CardTitle>
+        <ul className="flex flex-col gap-3">
+          {signatures.map((signature) => {
+            const signer =
+              signature.signerKind === 'entity'
+                ? t('participants:signatures.entitySigner', { name: signature.signerName })
+                : signature.signerName;
+            return (
+              <li
+                key={signature.id}
+                className="flex flex-col gap-2 rounded-lg border p-3"
+                data-testid={`participant-signature-${signature.id}`}
+              >
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                  <dt className="text-start text-muted-foreground">
+                    {t('participants:signatures.form')}
+                  </dt>
+                  <dd className="text-start">{formName(signature)}</dd>
+                  <dt className="text-start text-muted-foreground">
+                    {t('participants:signatures.text')}
+                  </dt>
+                  <dd className="text-start whitespace-pre-line" lang={signature.language}>
+                    {signature.body}
                   </dd>
+                  <dt className="text-start text-muted-foreground">
+                    {t('participants:signatures.signer')}
+                  </dt>
+                  <dd className="text-start">{signer}</dd>
+                  {signature.signedOnTablet ? (
+                    <dd
+                      className="col-start-2 text-start text-muted-foreground"
+                      data-testid={`participant-signature-${signature.id}-tablet`}
+                    >
+                      {signature.witnessedByName === null
+                        ? t('participants:signatures.onTablet')
+                        : t('participants:signatures.onTabletWith', {
+                            name: signature.witnessedByName,
+                          })}
+                    </dd>
+                  ) : null}
+                  <dt className="text-start text-muted-foreground">
+                    {t('participants:signatures.date')}
+                  </dt>
+                  <dd className="text-start">
+                    {new Date(signature.signedAt).toLocaleString(locale, {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                      timeZone: 'Europe/Madrid',
+                    })}
+                  </dd>
+                </dl>
+                {/* "No puc signar" (RAPP-771): the text she accepted, with no strokes. */}
+                {signature.unableToDraw ? (
+                  <p className="text-start text-xs text-muted-foreground">
+                    {t('participants:authorizationUnableToDraw')}
+                  </p>
                 ) : null}
-                <dt className="text-start text-muted-foreground">
-                  {t('participants:signatures.date')}
-                </dt>
-                <dd className="text-start">
-                  {new Date(signature.signedAt).toLocaleString(locale, {
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                    timeZone: 'Europe/Madrid',
-                  })}
-                </dd>
-              </dl>
-              {/* "No puc signar" (RAPP-771): the text she accepted, with no strokes. */}
-              {signature.unableToDraw ? (
-                <p className="text-start text-xs text-muted-foreground">
-                  {t('participants:authorizationUnableToDraw')}
-                </p>
-              ) : null}
-              {signature.strokes === null ? null : (
-                <SignatureDrawing
-                  strokes={signature.strokes}
-                  label={t('participants:signatures.drawing', { name: signature.signerName })}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+                {signature.strokes === null ? null : (
+                  <SignatureDrawing
+                    strokes={signature.strokes}
+                    label={t('participants:signatures.drawing', { name: signature.signerName })}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </Card>
   );
 }

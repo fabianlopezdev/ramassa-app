@@ -3,6 +3,7 @@ import { DataTablePager } from '@/components/data-table/data-table-pager';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { TableCard } from '@/components/ui/card';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
@@ -210,24 +211,26 @@ export function KnowledgeArticlesTable({ page, search }: KnowledgeArticlesTableP
           </select>
         </label>
       </div>
-      <DataTable
-        columns={columns}
-        rows={page.rows}
-        sorting={[]}
-        onSortingChange={() => undefined}
-        empty={
-          <div className="rounded-md border border-dashed p-8">
-            <p className="font-medium">{t('knowledge:emptyTitle')}</p>
-            <p className="text-sm text-muted-foreground">{t('knowledge:emptyBody')}</p>
-            <Button
-              variant="outline"
-              onClick={() => applySearch({ kind: 'all', storyStatus: 'all' })}
-            >
-              {t('knowledge:clearFilters')}
-            </Button>
-          </div>
-        }
-      />
+      <TableCard>
+        <DataTable
+          columns={columns}
+          rows={page.rows}
+          sorting={[]}
+          onSortingChange={() => undefined}
+          empty={
+            <div className="p-5">
+              <p className="font-medium">{t('knowledge:emptyTitle')}</p>
+              <p className="text-sm text-muted-foreground">{t('knowledge:emptyBody')}</p>
+              <Button
+                variant="outline"
+                onClick={() => applySearch({ kind: 'all', storyStatus: 'all' })}
+              >
+                {t('knowledge:clearFilters')}
+              </Button>
+            </div>
+          }
+        />
+      </TableCard>
       {errorCode === null ? null : (
         <p role="alert" className="text-sm text-destructive">
           {t(`errors:${errorCode}`)}
