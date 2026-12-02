@@ -66,20 +66,15 @@ export function ImpactReport({ report }: { readonly report: ImpactReport }) {
       className="impact-print-report flex w-full flex-col gap-6"
       aria-labelledby="impact-report-title"
     >
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 id="impact-report-title" className="text-xl font-semibold">
-            {t('impactReportTitle')}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('impactReportPeriod', {
-              start: report.period.startDate,
-              end: report.period.endDate,
-            })}
-          </p>
-        </div>
-        <p className="max-w-md text-sm text-muted-foreground" data-testid="generalitat-funding">
-          {t('impactFundingAcknowledgment')}
+      <header>
+        <h2 id="impact-report-title" className="text-xl font-semibold">
+          {t('impactReportTitle')}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t('impactReportPeriod', {
+            start: report.period.startDate,
+            end: report.period.endDate,
+          })}
         </p>
       </header>
 

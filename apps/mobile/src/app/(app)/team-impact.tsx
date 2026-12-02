@@ -490,10 +490,6 @@ export default function TeamImpactScreen() {
                   ))}
                 </ScreenSection>
               )}
-
-              <Text className={`text-start text-sm text-neutral-600 ${fontClass}`}>
-                {t('impactFundingAcknowledgment')}
-              </Text>
             </>
           )}
         </PageWidth>

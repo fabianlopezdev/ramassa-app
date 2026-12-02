@@ -97,9 +97,7 @@ test('renders canonical KPIs, an accessible trend, suppression, and funding cred
   expect(view.getByTestId('impact-demographic-nationalities').textContent).not.toMatch(
     /Bolivia\s*2/,
   );
-  expect(view.getByTestId('generalitat-funding').textContent).toMatch(
-    /Generalitat|impactFundingAcknowledgment/i,
-  );
+  expect(view.queryByTestId('generalitat-funding')).toBeNull();
 });
 
 test('submits date, category, and entity filters through one callback', () => {
