@@ -62,6 +62,8 @@ const visibleBucketSchema = z.object({
   label: z.string().min(1),
   suppressed: z.literal(false),
   count: nonNegativeInteger,
+  // Below three players: shown on screen, folded into "Altres" in print (RAPP-983).
+  small: z.boolean().optional(),
 });
 
 const suppressedBucketSchema = z.object({
@@ -143,7 +145,12 @@ function mapBucket(
 ) {
   return bucket.suppressed
     ? { label: bucket.label, suppressed: true as const }
-    : { label: bucket.label, suppressed: false as const, count: bucket.count };
+    : {
+        label: bucket.label,
+        suppressed: false as const,
+        count: bucket.count,
+        small: bucket.small ?? false,
+      };
 }
 
 export function parseImpactReport(input: unknown) {

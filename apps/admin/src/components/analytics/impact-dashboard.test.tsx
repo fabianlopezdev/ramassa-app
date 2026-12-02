@@ -65,10 +65,10 @@ const report: ImpactReport = {
   ],
   demographics: {
     nationalities: [
-      { label: 'Syria', suppressed: false, count: 3 },
+      { label: 'Syria', suppressed: false, count: 3, small: false },
       { label: 'Bolivia', suppressed: true },
     ],
-    ageBands: [{ label: '18-24', suppressed: false, count: 3 }],
+    ageBands: [{ label: '18-24', suppressed: false, count: 3, small: false }],
   },
   entities: [
     {
@@ -141,4 +141,33 @@ test('small cohorts show only the privacy explanation', () => {
   expect(view.getByTestId('impact-suppressed')).not.toBeNull();
   expect(view.queryByTestId('impact-participants')).toBeNull();
   expect(view.queryByRole('img')).toBeNull();
+});
+
+test('staff see every count on screen, and print folds groups below three into Altres', () => {
+  const view = render(
+    <ImpactDashboard
+      report={{
+        ...report,
+        demographics: {
+          nationalities: [
+            { label: 'Syria', suppressed: false, count: 3, small: false },
+            { label: 'Bolivia', suppressed: false, count: 2, small: true },
+            { label: 'Chile', suppressed: false, count: 1, small: true },
+          ],
+          ageBands: [{ label: '18-24', suppressed: false, count: 6, small: false }],
+        },
+      }}
+      onFiltersChange={() => undefined}
+    />,
+  );
+
+  const screen = view.getByTestId('impact-demographic-nationalities');
+  expect(screen.textContent).toMatch(/Bolivia\s*2/);
+  expect(screen.textContent).toMatch(/Chile\s*1/);
+  const printed = view.getByTestId('impact-demographic-nationalities-print');
+  expect(printed.textContent).not.toContain('Bolivia');
+  expect(printed.textContent).toMatch(/(Altres|impactOtherGroups)\s*3/);
+  expect(view.getByTestId('impact-small-groups-note').textContent).toMatch(
+    /impactSmallGroupsScreenNote|imprès|printed/,
+  );
 });

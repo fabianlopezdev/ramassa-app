@@ -240,10 +240,10 @@ select is(
   'a nationality bucket of three is visible'
 );
 select ok(
-  (select (bucket ->> 'suppressed')::boolean and not (bucket ? 'count')
+  (select not (bucket ->> 'suppressed')::boolean and (bucket ->> 'small')::boolean and bucket ? 'count'
    from jsonb_array_elements(public.get_impact_report('2026-03-29', '2026-03-31', null, null) #> '{demographics,nationalities}') as bucket
    where bucket ->> 'label' = 'Bolívia'),
-  'a nationality bucket below three keeps its label but suppresses its value'
+  'staff who read personal data see a nationality bucket below three, marked small for print (RAPP-983)'
 );
 select is(
   (select (bucket ->> 'count')::integer

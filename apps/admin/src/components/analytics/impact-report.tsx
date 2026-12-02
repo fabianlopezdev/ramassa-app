@@ -30,20 +30,66 @@ function DemographicList({
   readonly testId: string;
 }) {
   const { t } = useTranslation('admin');
+  // The printed report leaves the club, so groups below three are folded into
+  // one "Altres" row there; the screen shows every count (RAPP-983).
+  const isSmall = (bucket: DemographicBucket) => !bucket.suppressed && bucket.small;
+  const printedBuckets = buckets.filter((bucket) => !isSmall(bucket));
+  const otherCount = buckets.reduce(
+    (total, bucket) => (!bucket.suppressed && bucket.small ? total + bucket.count : total),
+    0,
+  );
+  const rowClass = 'flex items-center justify-between gap-4 py-2 text-sm';
+  const valueOf = (bucket: DemographicBucket) =>
+    bucket.suppressed ? t('impactSuppressedValue') : bucket.count;
+
   return (
     <section className="rounded-xl border bg-card p-5" data-testid={testId}>
       <h3 className="font-semibold">{title}</h3>
-      <ul className="mt-3 divide-y">
+      <ul className="mt-3 divide-y print:hidden">
         {buckets.map((bucket) => (
-          <li key={bucket.label} className="flex items-center justify-between gap-4 py-2 text-sm">
+          <li key={bucket.label} className={rowClass}>
             <span>{bucket.label}</span>
-            <span className="font-medium tabular-nums">
-              {bucket.suppressed ? t('impactSuppressedValue') : bucket.count}
-            </span>
+            <span className="font-medium tabular-nums">{valueOf(bucket)}</span>
           </li>
         ))}
       </ul>
+      <ul className="mt-3 hidden divide-y print:block" data-testid={`${testId}-print`}>
+        {printedBuckets.map((bucket) => (
+          <li key={bucket.label} className={rowClass}>
+            <span>{bucket.label}</span>
+            <span className="font-medium tabular-nums">{valueOf(bucket)}</span>
+          </li>
+        ))}
+        {printedBuckets.length < buckets.length ? (
+          <li className={rowClass}>
+            <span>{t('impactOtherGroups')}</span>
+            <span className="font-medium tabular-nums">{otherCount}</span>
+          </li>
+        ) : null}
+      </ul>
     </section>
+  );
+}
+
+type DemographicBucket = ImpactReport['demographics']['nationalities'][number];
+
+/** Says why small groups look the way they do, so nobody has to ask (RAPP-983). */
+function SmallGroupsNote({ buckets }: { readonly buckets: readonly DemographicBucket[] }) {
+  const { t } = useTranslation('admin');
+  const className = 'text-sm text-muted-foreground xl:col-span-2';
+  if (buckets.some((bucket) => bucket.suppressed)) {
+    return (
+      <p className={className} data-testid="impact-small-groups-note">
+        {t('impactSmallGroupsHiddenNote')}
+      </p>
+    );
+  }
+  if (!buckets.some((bucket) => !bucket.suppressed && bucket.small)) return null;
+  return (
+    <p className={className} data-testid="impact-small-groups-note">
+      <span className="print:hidden">{t('impactSmallGroupsScreenNote')}</span>
+      <span className="hidden print:inline">{t('impactSmallGroupsPrintNote')}</span>
+    </p>
   );
 }
 
@@ -186,6 +232,9 @@ export function ImpactReport({ report }: { readonly report: ImpactReport }) {
           title={t('impactAgeBands')}
           buckets={report.demographics.ageBands}
           testId="impact-demographic-age-bands"
+        />
+        <SmallGroupsNote
+          buckets={[...report.demographics.nationalities, ...report.demographics.ageBands]}
         />
       </section>
 
