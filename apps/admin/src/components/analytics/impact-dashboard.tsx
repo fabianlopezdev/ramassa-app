@@ -46,7 +46,7 @@ export function ImpactDashboard({
     <div className="flex w-full flex-col gap-6">
       <form
         key={`${report.period.startDate}:${report.period.endDate}:${report.filters.categoryId ?? ''}:${report.filters.collaboratingEntityId ?? ''}`}
-        className="impact-no-print grid gap-4 rounded-xl border bg-card p-5 md:grid-cols-2 xl:grid-cols-5"
+        className="impact-no-print grid gap-4 rounded-xl border bg-card p-5 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
         data-testid="impact-report-filters"
         onSubmit={submitFilters}
       >
@@ -88,9 +88,9 @@ export function ImpactDashboard({
             ))}
           </select>
         </label>
-        <div className="flex items-end gap-2">
-          <Button type="submit">{t('filterApply')}</Button>
-          <Button type="button" variant="outline" onClick={() => window.print()}>
+        <div className="flex items-end gap-2 *:flex-1 md:col-span-2 md:justify-end md:*:flex-none xl:col-span-1">
+          <Button type="submit" size="lg">{t('filterApply')}</Button>
+          <Button type="button" variant="outline" size="lg" onClick={() => window.print()}>
             {t('impactPrint')}
           </Button>
         </div>
