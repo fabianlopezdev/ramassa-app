@@ -85,7 +85,7 @@ export function SecondFactorScreen() {
             <img
               src={start.qrCode}
               alt={t('secondFactorQrAlt')}
-              className="size-44 rounded-md border bg-white p-2"
+              className="size-44 self-center rounded-md border bg-white p-2"
             />
             <p className="text-sm">{t('secondFactorSecretLabel')}</p>
             <code
