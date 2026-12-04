@@ -15,9 +15,10 @@ import { Page } from '@/components/layout/page';
 import { TeamAccessPanel } from '@/components/team/team-access-panel';
 import { sendEmailOtp } from '@/lib/auth';
 import { TEAM_PERMISSIONS } from '@/lib/nav-items';
-import { supabase } from '@/lib/supabase';
+import { adminClientEnv, supabase } from '@/lib/supabase';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { resetSecondFactor, signOutEverywhere, useAuth } from '@ramassa/shared/auth';
+import { isTestSignInBuild } from '@ramassa/shared/env';
 import {
   fetchStaffMembers,
   inviteStaffMember,
@@ -33,6 +34,7 @@ import {
   setTeamMemberPermissions,
 } from '@ramassa/shared/permissions';
 
+const testSignInBuild = isTestSignInBuild(adminClientEnv);
 export const Route = createFileRoute('/_staff/team')({
   ssr: false,
   loader: async () => {
@@ -123,10 +125,16 @@ function TeamScreen() {
           await withStepUp(() => resetSecondFactor(supabase, profileId));
           await refresh();
         }}
-        onSetTestAccount={async (profileId, isTestAccount) => {
-          await setTeamMemberTestAccount(supabase, profileId, isTestAccount);
-          await refresh();
-        }}
+        // Test accounts exist only where the fixed staging code does, so the
+        // "Compte de prova" box shows on staging builds only (RAPP-986).
+        onSetTestAccount={
+          testSignInBuild
+            ? async (profileId, isTestAccount) => {
+                await setTeamMemberTestAccount(supabase, profileId, isTestAccount);
+                await refresh();
+              }
+            : undefined
+        }
         onSignOutEverywhere={async (profileId) => {
           await signOutEverywhere(supabase, profileId);
           // Signing herself out ends this tab as well.
