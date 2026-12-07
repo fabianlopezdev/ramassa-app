@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useTranslation } from 'react-i18next';
 
 export type PublishMode = 'draft' | 'now' | 'scheduled';
@@ -33,8 +34,7 @@ export function ScheduledPublishFields({
         <legend className="px-1 text-sm font-medium">{t('modeLabel')}</legend>
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t('modeLabel')}</span>
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          <NativeSelect
             data-testid={`${fieldId}-mode`}
             value={mode}
             onChange={(event) => onModeChange(event.target.value as PublishMode)}
@@ -42,7 +42,7 @@ export function ScheduledPublishFields({
             <option value="draft">{t('modeDraft')}</option>
             <option value="now">{t('modeNow')}</option>
             <option value="scheduled">{t('modeScheduled')}</option>
-          </select>
+          </NativeSelect>
         </label>
 
         {mode === 'scheduled' ? (

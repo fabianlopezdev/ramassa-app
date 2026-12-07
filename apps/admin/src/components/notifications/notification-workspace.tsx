@@ -4,6 +4,7 @@ import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { supabase } from '@/lib/supabase';
 import { requestCatalanTranslation } from '@/lib/translation-worker';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -279,13 +280,12 @@ export function NotificationWorkspace({
           </CardTitle>
           <label className="grid gap-2 text-sm font-medium">
             {t('templateLabel')}
-            <select
+            <NativeSelect
               id="notification-template-picker"
               name="notification-template"
               data-testid="notification-template-picker"
               value={templateId}
               onChange={(event) => applyTemplate(event.target.value)}
-              className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
             >
               <option value="">{t('customMessage')}</option>
               {templates.map((template) => (
@@ -293,7 +293,7 @@ export function NotificationWorkspace({
                   {template.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
 
           <MultilingualEditor
@@ -414,14 +414,14 @@ export function NotificationWorkspace({
             placeholder={t('templateName')}
             aria-label={t('templateName')}
           />
-          <select
+          <NativeSelect
             id="notification-template-category"
             name="notification-template-category"
             value={templateCategory}
             onChange={(event) =>
               setTemplateCategory(event.target.value as NotificationTemplateCategory)
             }
-            className="min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3"
+            className="w-full"
             aria-label={t('templateCategory')}
           >
             {NOTIFICATION_TEMPLATE_CATEGORIES.map((category) => (
@@ -429,7 +429,7 @@ export function NotificationWorkspace({
                 {t(`category${category.slice(0, 1).toUpperCase()}${category.slice(1)}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <Button
             type="button"
             onClick={() => void saveTemplate()}

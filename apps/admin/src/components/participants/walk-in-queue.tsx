@@ -15,6 +15,8 @@
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WalkInSigning } from '@ramassa/shared/authorization';
@@ -114,13 +116,7 @@ export function WalkInQueue({ walkIns, players, onConfirm, onMerge, onDiscard }:
                   >
                     <label className="flex min-w-64 flex-col gap-1.5 text-sm font-medium">
                       <span>{t('walkIns.emailLabel')}</span>
-                      <input
-                        name="email"
-                        type="email"
-                        required
-                        autoComplete="off"
-                        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                      />
+                      <Input name="email" type="email" required autoComplete="off" />
                     </label>
                     <Button type="submit" disabled={isBusy}>
                       {t('walkIns.confirm')}
@@ -137,12 +133,7 @@ export function WalkInQueue({ walkIns, players, onConfirm, onMerge, onDiscard }:
                   >
                     <label className="flex min-w-64 flex-col gap-1.5 text-sm font-medium">
                       <span>{t('walkIns.mergeLabel')}</span>
-                      <select
-                        name="profileId"
-                        required
-                        defaultValue=""
-                        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                      >
+                      <NativeSelect name="profileId" required defaultValue="">
                         <option value="" disabled>
                           {t('walkIns.mergePlaceholder')}
                         </option>
@@ -151,7 +142,7 @@ export function WalkInQueue({ walkIns, players, onConfirm, onMerge, onDiscard }:
                             {player.name}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </label>
                     <Button type="submit" variant="outline" disabled={isBusy}>
                       {t('walkIns.merge')}

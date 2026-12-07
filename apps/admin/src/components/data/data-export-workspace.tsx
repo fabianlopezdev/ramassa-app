@@ -3,6 +3,7 @@ import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, TableCard } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -24,9 +25,6 @@ import {
   type AuditLogPage,
   type DataExportRequest,
 } from '@ramassa/shared/data-exports';
-
-const SELECT_CLASS =
-  'h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 function filename(dataset: string, scope: string) {
   return `ramassa-${dataset}-${scope}-${new Date().toISOString().slice(0, 10)}`;
@@ -274,8 +272,7 @@ export function DataExportWorkspace({
       <div className="grid gap-4 md:grid-cols-3">
         <label className="grid gap-2 text-sm font-medium">
           {t('exportDataset')}
-          <select
-            className={SELECT_CLASS}
+          <NativeSelect
             value={dataset}
             onChange={(event) => setDataset(event.target.value as DataExportRequest['dataset'])}
           >
@@ -284,7 +281,7 @@ export function DataExportWorkspace({
             <option value="consents">{t('exportConsents')}</option>
             <option value="attendance">{t('exportAttendance')}</option>
             <option value="events">{t('exportEvents')}</option>
-          </select>
+          </NativeSelect>
         </label>
         <label className="grid gap-2 text-sm font-medium">
           {t('filterStartDate')}

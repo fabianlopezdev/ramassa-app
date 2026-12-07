@@ -10,6 +10,7 @@
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -100,16 +101,15 @@ export function SeasonRegistrations({
 
       <label className="flex max-w-xs flex-col gap-1.5 text-sm font-medium">
         <span>{t('seasonFilterLabel')}</span>
-        <select
+        <NativeSelect
           id="season-filter"
           value={filter}
           onChange={(event) => setFilter(event.target.value as RegistrationFilter)}
-          className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
         >
           <option value="all">{t('seasonFilterAll')}</option>
           <option value="registered">{t('seasonFilterRegistered')}</option>
           <option value="pending">{t('seasonFilterPending')}</option>
-        </select>
+        </NativeSelect>
       </label>
 
       {canRemind && pending.length > 0 ? (

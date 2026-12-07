@@ -3,6 +3,7 @@ import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { TableCard } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { CheckCircle2, Circle, Clock3 } from 'lucide-react';
@@ -139,10 +140,9 @@ export function AttendanceOverview({
         </label>
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t('filterLabel')}</span>
-          <select
+          <NativeSelect
             value={search.status}
             data-testid="attendance-status-filter"
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             onChange={(event) =>
               applySearch({ status: event.target.value as AttendanceOverviewSearch['status'] })
             }
@@ -151,7 +151,7 @@ export function AttendanceOverview({
             <option value="empty">{t('stateEmpty')}</option>
             <option value="in_progress">{t('stateInProgress')}</option>
             <option value="complete">{t('stateComplete')}</option>
-          </select>
+          </NativeSelect>
         </label>
       </div>
 

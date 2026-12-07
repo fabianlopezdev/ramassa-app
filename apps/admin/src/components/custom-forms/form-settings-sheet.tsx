@@ -13,6 +13,7 @@ import { useReload } from '@/components/settings/onboarding-design-sections';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   Sheet,
   SheetContent,
@@ -183,11 +184,10 @@ export function FormSettingsSheet({ form }: { readonly form: CustomForm }) {
             <>
               <div className="grid gap-2">
                 <Label htmlFor="form-settings-event">{t('surveySettings.event')}</Label>
-                <select
+                <NativeSelect
                   id="form-settings-event"
                   value={eventId}
                   onChange={(event) => setEventId(event.target.value)}
-                  className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm"
                   data-testid="form-settings-event"
                 >
                   <option value="">{t('surveySettings.noEvent')}</option>
@@ -196,7 +196,7 @@ export function FormSettingsSheet({ form }: { readonly form: CustomForm }) {
                       {each.title}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="form-settings-closes">{t('surveySettings.closesAt')}</Label>

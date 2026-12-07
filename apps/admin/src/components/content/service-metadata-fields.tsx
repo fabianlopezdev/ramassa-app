@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { useController, useFormContext, type FieldPath } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -102,11 +103,10 @@ function ServiceMetadataField({
     <label htmlFor={id} className="flex flex-col gap-2">
       <span className="text-sm font-medium">{label}</span>
       {field.type === 'select' ? (
-        <select
+        <NativeSelect
           id={id}
           data-testid={id}
           required={required}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
           value={typeof controller.field.value === 'string' ? controller.field.value : ''}
           onChange={controller.field.onChange}
         >
@@ -116,7 +116,7 @@ function ServiceMetadataField({
               {t(`option.${option}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       ) : field.type === 'text' ? (
         <Textarea
           id={id}

@@ -4,6 +4,7 @@ import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TableCard } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
@@ -185,8 +186,7 @@ export function EventsTable({ page, categories, search }: EventsTableProps) {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t('events:filterStatus')}</span>
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          <NativeSelect
             data-testid="event-status-filter"
             value={search.status}
             onChange={(changeEvent) =>
@@ -199,12 +199,11 @@ export function EventsTable({ page, categories, search }: EventsTableProps) {
                 {t(`events:status${capitalize(status)}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t('events:filterCategory')}</span>
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          <NativeSelect
             data-testid="event-category-filter"
             value={search.category}
             onChange={(changeEvent) => applySearch({ category: changeEvent.target.value })}
@@ -215,7 +214,7 @@ export function EventsTable({ page, categories, search }: EventsTableProps) {
                 {category.name.ca}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
 

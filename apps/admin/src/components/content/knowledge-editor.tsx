@@ -1,6 +1,7 @@
 import { pageClassName } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { safeAsync } from '@/lib/observability';
@@ -470,8 +471,7 @@ function KnowledgeMetadataFields(props: KnowledgeMetadataFieldsProps) {
     <section className="grid gap-4 md:grid-cols-2">
       <label className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t('fieldCategory')}</span>
-        <select
-          className="h-9 rounded-md border bg-background px-3"
+        <NativeSelect
           data-testid="knowledge-category"
           value={props.categoryId}
           onChange={(event) => props.onCategoryChange(event.target.value)}
@@ -481,12 +481,11 @@ function KnowledgeMetadataFields(props: KnowledgeMetadataFieldsProps) {
               {category.name.ca}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t('fieldContentType')}</span>
-        <select
-          className="h-9 rounded-md border bg-background px-3"
+        <NativeSelect
           data-testid="knowledge-content-type"
           value={props.contentType}
           disabled={props.isParticipantStory}
@@ -506,7 +505,7 @@ function KnowledgeMetadataFields(props: KnowledgeMetadataFieldsProps) {
               </option>
             ),
           )}
-        </select>
+        </NativeSelect>
       </label>
       <label className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t('fieldVideo')}</span>

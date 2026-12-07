@@ -11,6 +11,7 @@
 import { AdminAuthField } from '@/components/auth/admin-auth-field';
 import { WebSignaturePad } from '@/components/fields/signature-pad';
 import { CustomAnswerInput } from '@/components/intake/custom-answer-fields';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { Controller, type FieldErrors } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -25,12 +26,7 @@ import {
 } from '@ramassa/shared/intake-builder';
 import { DOCUMENTATION_STATUSES, type CreateReferralInput } from '@ramassa/shared/referrals';
 import { SEASON_NUMBERS, type LanguageCode } from '@ramassa/shared/schemas';
-import {
-  Labelled,
-  REFERRAL_CONTROL_CLASS,
-  ReferralBuiltinField,
-  type ReferralControl,
-} from './referral-builtin-field';
+import { Labelled, ReferralBuiltinField, type ReferralControl } from './referral-builtin-field';
 
 export interface ReferralFormFieldsProps {
   readonly items: readonly EntityFormItem[];
@@ -150,7 +146,6 @@ export function ReferralFormFields({
             prefix={id('field')}
             language={language}
             isRequired={item.placement.required}
-            inputClassName={REFERRAL_CONTROL_CLASS}
             error={
               customErrors[item.field.id] ??
               (missing.has(item.field.id) ? t('referrals:requiredError') : undefined)
@@ -180,13 +175,13 @@ export function ReferralFormFields({
             control={control}
             render={({ field }) => (
               <Labelled id={id('documentation')} label={t('referrals:documentationLabel')}>
-                <select {...field} id={id('documentation')} className={REFERRAL_CONTROL_CLASS}>
+                <NativeSelect {...field} id={id('documentation')}>
                   {DOCUMENTATION_STATUSES.map((status) => (
                     <option key={status} value={status}>
                       {t(`referrals:documentation.${status}`)}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </Labelled>
             )}
           />
@@ -195,19 +190,14 @@ export function ReferralFormFields({
             control={control}
             render={({ field }) => (
               <Labelled id={id('season-number')} label={t('onboarding:seasonNumberLabel')}>
-                <select
-                  {...field}
-                  value={String(field.value ?? '')}
-                  id={id('season-number')}
-                  className={REFERRAL_CONTROL_CLASS}
-                >
+                <NativeSelect {...field} value={String(field.value ?? '')} id={id('season-number')}>
                   <option value="">—</option>
                   {SEASON_NUMBERS.map((season) => (
                     <option key={season} value={season}>
                       {t(`onboarding:seasonNumber${season}`)}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </Labelled>
             )}
           />

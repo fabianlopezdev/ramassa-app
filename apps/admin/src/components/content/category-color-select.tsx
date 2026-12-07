@@ -8,7 +8,6 @@
  * reads the same keys.
  */
 
-import { INPUT_FRAME_CLASS_NAME } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -87,10 +86,7 @@ export function CategoryColorSelect({
         <SelectTrigger
           id={id}
           data-testid={testId}
-          className={cn(
-            INPUT_FRAME_CLASS_NAME,
-            'w-full min-w-0 px-3 py-1 data-[size=default]:h-9 dark:bg-transparent dark:hover:bg-transparent',
-          )}
+          className="w-full min-w-0"
         >
           <SelectValue />
         </SelectTrigger>

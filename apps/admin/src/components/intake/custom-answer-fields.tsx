@@ -13,6 +13,9 @@
  */
 
 import { ListPicker } from '@/components/fields/list-picker';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from 'react-i18next';
 import {
   customAnswerMessage,
@@ -32,8 +35,6 @@ import {
   type CustomQuestion,
 } from '@ramassa/shared/intake-builder';
 import type { LanguageCode } from '@ramassa/shared/schemas';
-
-const inputClass = 'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm';
 
 const fieldName = (prefix: string, question: CustomQuestion) => `${prefix}-${question.id}`;
 
@@ -107,7 +108,6 @@ export function CustomAnswerInput({
   language,
   error,
   isRequired = false,
-  inputClassName = inputClass,
 }: {
   readonly question: CustomQuestion;
   readonly value: CustomAnswerValue | undefined;
@@ -117,8 +117,6 @@ export function CustomAnswerInput({
   readonly error?: string;
   /** Marked with an asterisk; the form checks it on sending. */
   readonly isRequired?: boolean;
-  /** The text inputs' and list's look, to match the form around them. */
-  readonly inputClassName?: string;
 }) {
   // Its words follow the form's language, as the entity form's preview shows it (RAPP-652).
   const { t } = useTranslation('settings', { lng: language });
@@ -167,7 +165,7 @@ export function CustomAnswerInput({
         <legend className="text-start text-sm font-medium">{label}</legend>
         {options.map((option) => (
           <label key={option.id} className="flex items-center gap-2 text-sm">
-            <input
+            <Input
               type="checkbox"
               name={name}
               value={option.id}
@@ -190,7 +188,7 @@ export function CustomAnswerInput({
     switch (question.type) {
       case 'short_text':
         return (
-          <input
+          <Input
             id={name}
             name={name}
             type="text"
@@ -199,13 +197,12 @@ export function CustomAnswerInput({
             defaultValue={current}
             aria-describedby={helpId}
             aria-required={isRequired}
-            className={inputClassName}
           />
         );
       case 'long_text':
       case 'item_list':
         return (
-          <textarea
+          <Textarea
             id={name}
             name={name}
             dir="auto"
@@ -220,12 +217,11 @@ export function CustomAnswerInput({
             placeholder={
               question.type === 'item_list' ? t('questions.answers.onePerLine') : undefined
             }
-            className={`${inputClassName} h-auto py-2`}
           />
         );
       case 'number':
         return (
-          <input
+          <Input
             id={name}
             name={name}
             type="number"
@@ -235,13 +231,12 @@ export function CustomAnswerInput({
             defaultValue={current}
             aria-describedby={helpId}
             aria-required={isRequired}
-            className={inputClassName}
           />
         );
       case 'date': {
         const ages = dateSettings(question.settings);
         return (
-          <input
+          <Input
             id={name}
             name={name}
             type="date"
@@ -249,14 +244,13 @@ export function CustomAnswerInput({
             aria-describedby={helpId}
             data-min-age={ages.min_age}
             data-max-age={ages.max_age}
-            className={inputClassName}
           />
         );
       }
       case 'phone':
       case 'email':
         return (
-          <input
+          <Input
             id={name}
             name={name}
             type={question.type === 'phone' ? 'tel' : 'email'}
@@ -264,7 +258,6 @@ export function CustomAnswerInput({
             defaultValue={current}
             aria-describedby={helpId}
             aria-required={isRequired}
-            className={inputClassName}
           />
         );
       case 'country':
@@ -279,19 +272,17 @@ export function CustomAnswerInput({
             noneLabel={t('questions.noAnswer')}
             isRequired={isRequired}
             describedBy={helpId}
-            className={inputClassName}
             testId={`${name}-list`}
           />
         );
       default:
         return (
-          <select
+          <NativeSelect
             id={name}
             name={name}
             defaultValue={current}
             aria-describedby={helpId}
             aria-required={isRequired}
-            className={inputClassName}
           >
             <option value="">{t('questions.noAnswer')}</option>
             {question.type === 'yes_no_maybe' || question.type === 'yes_no'
@@ -306,7 +297,7 @@ export function CustomAnswerInput({
                     {option.isArchived ? ` (${t('questions.archivedOption')})` : ''}
                   </option>
                 ))}
-          </select>
+          </NativeSelect>
         );
     }
   })();

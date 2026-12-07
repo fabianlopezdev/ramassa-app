@@ -23,6 +23,7 @@
 import { DetailSection } from '@/components/detail/detail-section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -153,7 +154,7 @@ export function ParticipantEquipment({
             <label htmlFor={`${fieldId}-item`} className="text-start text-sm font-medium">
               {t('equipmentColumnItem')}
             </label>
-            <select
+            <NativeSelect
               id={`${fieldId}-item`}
               value={item}
               onChange={(event) => {
@@ -161,14 +162,13 @@ export function ParticipantEquipment({
                 // Sizes belong to the item: a 38 chosen for boots is no size of a jersey.
                 setSize('');
               }}
-              className="h-10 rounded-md border bg-background px-3 text-sm"
             >
               {options.map((option) => (
                 <option key={option.type.key} value={option.type.key}>
                   {option.label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Hidden for an item that has none, rather than shown and ignored: a
@@ -181,11 +181,11 @@ export function ParticipantEquipment({
               {/* A picker of the item's own sizes, for the reason the item is one:
                   "38" and "38 " are two sizes to a report. Starts empty, so a
                   size is chosen rather than left at the first one. */}
-              <select
+              <NativeSelect
                 id={`${fieldId}-size`}
                 value={size}
                 onChange={(event) => setSize(event.target.value)}
-                className="h-10 w-28 rounded-md border bg-background px-3 text-sm"
+                className="w-28"
               >
                 <option value="">{t('equipmentSizeChoose')}</option>
                 {sizes.map((option) => (
@@ -193,7 +193,7 @@ export function ParticipantEquipment({
                     {option}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           ) : null}
 

@@ -3,6 +3,7 @@ import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TableCard } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
@@ -91,8 +92,7 @@ export function ServicesTable({
       <div className="grid gap-4 md:grid-cols-2">
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t('services:filterCategory')}</span>
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          <NativeSelect
             data-testid="service-category-filter"
             value={search.category}
             onChange={(event) =>
@@ -105,12 +105,11 @@ export function ServicesTable({
                 {category.name[locale] ?? category.name.ca}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t('services:filterStatus')}</span>
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          <NativeSelect
             data-testid="service-status-filter"
             value={search.status}
             onChange={(event) =>
@@ -123,7 +122,7 @@ export function ServicesTable({
                 {t(`services:status${capitalize(status)}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <TableCard>

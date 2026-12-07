@@ -4,6 +4,7 @@ import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from '@tanstack/react-router';
@@ -231,20 +232,20 @@ export function StaffMentoringQueue({
                       </label>
                       <label className="block space-y-1.5">
                         <span className="text-sm font-medium">{t('adminAssignee')}</span>
-                        <select
+                        <NativeSelect
                           data-testid={`mentoring-assignee-${request.id}`}
                           value={draft.assignedStaffId}
                           onChange={(event) =>
                             updateDraft(request, { assignedStaffId: event.target.value })
                           }
-                          className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                          className="w-full"
                         >
                           {staff.map((member) => (
                             <option key={member.id} value={member.id}>
                               {`${member.firstName} ${member.lastName}`}
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       </label>
                       <label className="block space-y-1.5">
                         <span className="text-sm font-medium">{t('adminStaffNotes')}</span>

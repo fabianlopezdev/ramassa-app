@@ -48,26 +48,6 @@ const ALLOWED: readonly { file: string; classes: string; reason: string }[] = [
     reason: 'A status filter button; the active one is filled.',
   },
   {
-    file: 'components/notifications/audience-picker.tsx',
-    classes: 'rounded-lg border border-neutral-300 bg-white px-3',
-    reason: 'A native select control.',
-  },
-  {
-    file: 'components/notifications/notification-workspace.tsx',
-    classes: 'rounded-lg border border-neutral-300 bg-white px-3',
-    reason: 'Native select and input controls.',
-  },
-  {
-    file: 'components/surveys/survey-workspace.tsx',
-    classes: 'rounded-lg border border-neutral-300 bg-white px-3',
-    reason: 'A native select control.',
-  },
-  {
-    file: 'components/feedback/staff-feedback-inbox.tsx',
-    classes: 'rounded-lg border border-neutral-300 bg-white px-3',
-    reason: 'Native select controls of the filters.',
-  },
-  {
     file: 'components/messaging/web-message-thread.tsx',
     classes: 'bg-muted/30 p-4',
     reason: 'The tinted, scrolling message history of a conversation.',

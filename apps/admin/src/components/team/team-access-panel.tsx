@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -179,17 +180,13 @@ export function TeamAccessPanel({
               <Input name="email" type="email" required />
             </Field>
             <Field label={t('team.presetLabel')}>
-              <select
-                name="preset"
-                defaultValue={defaultInvitePreset?.id}
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-              >
+              <NativeSelect name="preset" defaultValue={defaultInvitePreset?.id}>
                 {presets.map((preset) => (
                   <option key={preset.id} value={preset.id}>
                     {presetName(preset)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </Field>
             <Button type="submit" className="self-end" disabled={pending}>
               {pending ? t('working') : t('invite')}
@@ -597,17 +594,16 @@ function MemberAccessDialog({
         <DialogDescription>{t('team.editAccessIntro')}</DialogDescription>
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t('team.presetLabel')}>
-            <select
+            <NativeSelect
               value={chosenPresetId}
               onChange={(event) => setChosenPresetId(event.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
             >
               {presets.map((preset) => (
                 <option key={preset.id} value={preset.id}>
                   {presetName(preset)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </Field>
           <Button
             type="button"

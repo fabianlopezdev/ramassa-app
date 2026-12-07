@@ -1,6 +1,7 @@
 import { pageClassName } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { requestCatalanTranslation } from '@/lib/translation-worker';
@@ -12,8 +13,8 @@ import {
   areEventTranslationsApproved,
   buildWeeklyRecurrenceRule,
   createEvent,
-  EVENT_SIGNUP_CHOICES,
   editableEventSignupMode,
+  EVENT_SIGNUP_CHOICES,
   eventInputSchema,
   MAX_EVENT_LOCATION_LENGTH,
   MAX_EVENT_TITLE_LENGTH,
@@ -80,7 +81,9 @@ export function EventEditor({ categories, event, onSaved }: EventEditorProps) {
   const [capacity, setCapacity] = useState(
     event?.max_participants === null || event === undefined ? '' : String(event.max_participants),
   );
-  const [signupMode, setSignupMode] = useState<EventSignupMode>(editableEventSignupMode(event?.signup_mode));
+  const [signupMode, setSignupMode] = useState<EventSignupMode>(
+    editableEventSignupMode(event?.signup_mode),
+  );
   const [mode, setMode] = useState<PublishMode>(() => initialMode(event));
   const [publishedAt, setPublishedAt] = useState(
     event?.published_at === null || event === undefined
@@ -213,9 +216,8 @@ export function EventEditor({ categories, event, onSaved }: EventEditorProps) {
 
       <label className="flex max-w-md flex-col gap-2">
         <span className="text-sm font-medium">{t('events:fieldCategory')}</span>
-        <select
+        <NativeSelect
           required
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
           value={categoryId}
           data-testid="event-category"
           onChange={(changeEvent) => setCategoryId(changeEvent.target.value)}
@@ -225,7 +227,7 @@ export function EventEditor({ categories, event, onSaved }: EventEditorProps) {
               {category.name.ca}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       {selectedCategory === undefined ? null : (
         <div data-testid="event-selected-category">
@@ -361,8 +363,7 @@ export function EventEditor({ categories, event, onSaved }: EventEditorProps) {
         </label>
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t('events:fieldSignup')}</span>
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          <NativeSelect
             value={signupMode}
             data-testid="event-signup-mode"
             onChange={(changeEvent) => setSignupMode(changeEvent.target.value as EventSignupMode)}
@@ -372,7 +373,7 @@ export function EventEditor({ categories, event, onSaved }: EventEditorProps) {
                 {t(`events:signup${capitalize(value)}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
 

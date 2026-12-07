@@ -1,5 +1,6 @@
 import { pageClassName } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -258,8 +259,7 @@ export function AnnouncementEditor({ announcement, onSaved }: AnnouncementEditor
 
       <label className="flex max-w-sm flex-col gap-2">
         <span className="text-sm font-medium">{t('announcements:fieldCategory')}</span>
-        <select
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+        <NativeSelect
           data-testid="announcement-category"
           value={category}
           onChange={(event) => setCategory(event.target.value as AnnouncementCategory)}
@@ -269,7 +269,7 @@ export function AnnouncementEditor({ announcement, onSaved }: AnnouncementEditor
               {t(`announcements:category${capitalize(value)}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
 
       <MultilingualEditor

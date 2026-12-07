@@ -6,6 +6,7 @@ import { AudiencePicker } from '@/components/notifications/audience-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { requestCatalanTranslation } from '@/lib/translation-worker';
@@ -387,18 +388,14 @@ export function SurveyWorkspace({
             <div className="grid gap-4 md:grid-cols-3">
               <label className="grid gap-2 text-sm font-medium">
                 {t('eventLabel')}
-                <select
-                  value={eventId}
-                  onChange={(event) => setEventId(event.target.value)}
-                  className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
-                >
+                <NativeSelect value={eventId} onChange={(event) => setEventId(event.target.value)}>
                   <option value="">{t('noEvent')}</option>
                   {options.events.map((event) => (
                     <option key={event.id} value={event.id}>
                       {event.title}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               <label className="grid gap-2 text-sm font-medium">
                 {t('publishAt')}
@@ -449,7 +446,7 @@ export function SurveyWorkspace({
                     <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
                       <label className="grid gap-2 text-sm font-medium">
                         {t('questionType')}
-                        <select
+                        <NativeSelect
                           value={question.type}
                           onChange={(event) => {
                             const type = event.target.value as SurveyQuestionType;
@@ -465,14 +462,13 @@ export function SurveyWorkspace({
                                   : null,
                             });
                           }}
-                          className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
                         >
                           {QUESTION_TYPES.map((type) => (
                             <option key={type} value={type}>
                               {t(type)}
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       </label>
                       <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
                         <input

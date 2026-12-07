@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -285,12 +286,12 @@ function RecordConsentDialog({
               </fieldset>
               <label className="flex flex-col gap-1.5 text-sm font-medium">
                 <span>{t('consents.paperDate')}</span>
-                <input
+                <Input
                   name="consent-decided-on"
                   type="date"
                   required
                   max={new Date().toISOString().slice(0, 10)}
-                  className="h-9 w-fit rounded-md border border-input bg-transparent px-3 text-sm"
+                  className="w-fit"
                 />
               </label>
             </>

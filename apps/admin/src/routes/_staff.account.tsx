@@ -516,7 +516,7 @@ function LanguageRow() {
       >
         <SelectTrigger
           id="account-language-select"
-          className="w-full rounded-md shadow-xs data-[size=default]:h-9 @md/field-group:w-48"
+          className="w-full @md/field-group:w-48"
           data-testid="account-language-select"
         >
           <SelectValue />

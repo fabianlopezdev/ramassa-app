@@ -3,6 +3,7 @@ import { FormAnswerList } from '@/components/custom-forms/form-answer-list';
 import { EmptyState } from '@/components/layout/empty-state';
 import { Page } from '@/components/layout/page';
 import { Card } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import { adminClientEnv, supabase } from '@/lib/supabase';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
@@ -113,11 +114,10 @@ export function StaffFeedbackInbox({
         <Card className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1 text-sm font-medium text-neutral-800">
             {t('filterType')}
-            <select
+            <NativeSelect
               data-testid="feedback-type-filter"
               value={typeFilter}
               onChange={(event) => setTypeFilter(event.target.value as 'all' | FeedbackType)}
-              className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
             >
               <option value="all">{t('filterAll')}</option>
               {FEEDBACK_TYPES.map((type) => (
@@ -125,15 +125,14 @@ export function StaffFeedbackInbox({
                   {t(typeKey[type])}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="grid gap-1 text-sm font-medium text-neutral-800">
             {t('filterStatus')}
-            <select
+            <NativeSelect
               data-testid="feedback-status-filter"
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value as 'all' | FeedbackStatus)}
-              className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
             >
               <option value="all">{t('filterAll')}</option>
               {FEEDBACK_STATUSES.map((status) => (
@@ -141,7 +140,7 @@ export function StaffFeedbackInbox({
                   {t(statusKey[status])}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         </Card>
         {errorCode === null ? null : (

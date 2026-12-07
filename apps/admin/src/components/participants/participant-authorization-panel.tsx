@@ -13,6 +13,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import type { SeasonAnswersLine } from '@/lib/participant-fitxa';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -163,14 +164,14 @@ export function ParticipantAuthorizationPanel({
             >
               <label className="flex flex-col gap-1.5 text-sm font-medium">
                 <span>{t('participants:priorSeasonsLabel')}</span>
-                <input
+                <Input
                   id="prior-seasons"
                   name="prior-seasons"
                   type="number"
                   min={0}
                   max={20}
                   required
-                  className="h-9 w-24 rounded-md border border-input bg-transparent px-3 text-sm"
+                  className="w-24"
                 />
               </label>
               <Button type="submit" variant="outline">
@@ -214,13 +215,12 @@ export function ParticipantAuthorizationPanel({
         >
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             <span>{t('participants:authorizationPaperDate')}</span>
-            <input
+            <Input
               id="paper-signed-on"
               name="paper-signed-on"
               type="date"
               required
               max={new Date().toISOString().slice(0, 10)}
-              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
             />
           </label>
           <Button type="submit" variant="outline" disabled={status === 'saving'}>

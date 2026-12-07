@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { type ReactNode } from 'react';
 import { useFormContext, type UseFormRegisterReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -52,9 +53,8 @@ export function ServiceSubmissionFields({
     <>
       <label className="flex max-w-md flex-col gap-2">
         <span className="text-sm font-medium">{t(`${labelNamespace}:fieldCategory`)}</span>
-        <select
+        <NativeSelect
           required
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
           data-testid="service-category"
           value={categoryId}
           onChange={(event) => onCategoryChange(event.target.value)}
@@ -64,7 +64,7 @@ export function ServiceSubmissionFields({
               {item.name[language] ?? item.name.ca}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       {children}
       <Card asChild className="grid gap-4 md:grid-cols-2">
@@ -191,17 +191,13 @@ function ServiceSelectField({
   return (
     <label className="flex flex-col gap-2">
       <span className="text-sm font-medium">{label}</span>
-      <select
-        className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-        data-testid={testId}
-        {...registration}
-      >
+      <NativeSelect data-testid={testId} {...registration}>
         {options.map(([value, text]) => (
           <option key={value} value={value}>
             {text}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   );
 }

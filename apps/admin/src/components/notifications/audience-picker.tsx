@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/components/ui/native-select';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -72,7 +73,7 @@ export function AudiencePicker({
     <div className="grid gap-4">
       <label className="grid gap-2 text-sm font-medium">
         {t('audienceKind')}
-        <select
+        <NativeSelect
           id={`${idPrefix}-audience-kind`}
           name={`${idPrefix}-audience-kind`}
           data-testid={`${idPrefix}-audience-kind`}
@@ -88,7 +89,6 @@ export function AudiencePicker({
             players?.onChange(null);
             onChange(audienceFromSelection(nextKind, ''));
           }}
-          className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
         >
           <option value="">{t('selectOption')}</option>
           {players === undefined ? null : <option value="players">{t('audiencePlayers')}</option>}
@@ -99,7 +99,7 @@ export function AudiencePicker({
               )}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       {kind === 'players' && players !== undefined ? (
         <ParticipantChecklist
@@ -110,13 +110,12 @@ export function AudiencePicker({
         />
       ) : null}
       {kind !== '' && kind !== 'all' && kind !== 'players' ? (
-        <select
+        <NativeSelect
           id={`${idPrefix}-audience-value`}
           name={`${idPrefix}-audience-value`}
           aria-label={t('audienceTitle')}
           value={value}
           onChange={(event) => onChange(audienceFromSelection(kind, event.target.value))}
-          className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3"
           data-testid={`${idPrefix}-audience-value`}
         >
           <option value="">{t('selectOption')}</option>
@@ -125,7 +124,7 @@ export function AudiencePicker({
               {label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       ) : null}
     </div>
   );

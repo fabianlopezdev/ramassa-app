@@ -10,6 +10,9 @@
  */
 
 import { textFromForm } from '@/components/fields/language-fields';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,8 +37,6 @@ import {
   type QuestionSettings,
 } from '@ramassa/shared/intake-builder';
 import type { LanguageCode } from '@ramassa/shared/schemas';
-
-const inputClass = 'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm';
 
 function numberFrom(fields: FormData, name: string): number | undefined {
   const raw = fields.get(name);
@@ -115,14 +116,13 @@ function NumberInput({
   return (
     <label className="flex flex-col gap-1 text-xs font-medium">
       <span className="text-start">{label}</span>
-      <input
+      <Input
         type="number"
         name={name}
         step={step}
         min={min}
         max={max}
         defaultValue={defaultValue ?? ''}
-        className={inputClass}
       />
     </label>
   );
@@ -225,14 +225,10 @@ export function QuestionSettingsFields({
           </legend>
           <label className="flex max-w-sm flex-col gap-1 text-xs font-medium">
             <span className="text-start">{t('questions.settings.accept')}</span>
-            <select
-              name="setting-accept"
-              defaultValue={fileSettings(current).accept}
-              className={inputClass}
-            >
+            <NativeSelect name="setting-accept" defaultValue={fileSettings(current).accept}>
               <option value="document">{t('questions.settings.acceptDocument')}</option>
               <option value="photo">{t('questions.settings.acceptPhoto')}</option>
-            </select>
+            </NativeSelect>
           </label>
           <p className="text-start text-xs text-muted-foreground">
             {t('questions.settings.filePrivacy')}
@@ -252,7 +248,7 @@ export function QuestionSettingsFields({
       return (
         <label className="flex flex-col gap-1 text-sm font-medium" data-testid="settings-paste">
           <span className="text-start">{t('questions.settings.pasteOptions')}</span>
-          <textarea name="options-paste" rows={4} className={`${inputClass} h-auto py-2`} />
+          <Textarea name="options-paste" rows={4} />
           <span className="text-start text-xs font-normal text-muted-foreground">
             {t('questions.settings.pasteHint')}
           </span>
@@ -607,19 +603,18 @@ export function QuestionPreview({
         <h4 className="text-start text-sm font-semibold">
           {t('settings:questions.preview.title')}
         </h4>
-        <select
+        <NativeSelect
           aria-label={t('settings:questions.preview.language')}
           data-testid="question-preview-language"
           value={language}
           onChange={(event) => onLanguageChange(event.target.value as LanguageCode)}
-          className="h-8 rounded-md border border-input bg-transparent px-2 text-sm"
         >
           {SUPPORTED_LANGUAGES.map((code) => (
             <option key={code} value={code}>
               {LANGUAGE_NATIVE_NAMES[code]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       {usesCatalan ? (
         <p

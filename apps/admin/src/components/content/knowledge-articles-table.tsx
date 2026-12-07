@@ -4,6 +4,7 @@ import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TableCard } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
@@ -170,10 +171,9 @@ export function KnowledgeArticlesTable({ page, search }: KnowledgeArticlesTableP
       <div className="grid gap-3 md:grid-cols-2">
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t('knowledge:filterKind')}</span>
-          <select
+          <NativeSelect
             id="knowledge-kind-filter"
             name="knowledge-kind-filter"
-            className="h-9 rounded-md border bg-background px-3"
             data-testid="knowledge-kind-filter"
             value={search.kind}
             onChange={(event) =>
@@ -183,14 +183,13 @@ export function KnowledgeArticlesTable({ page, search }: KnowledgeArticlesTableP
             <option value="all">{t('knowledge:filterAll')}</option>
             <option value="articles">{t('knowledge:filterArticles')}</option>
             <option value="stories">{t('knowledge:filterStories')}</option>
-          </select>
+          </NativeSelect>
         </label>
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t('knowledge:filterStoryStatus')}</span>
-          <select
+          <NativeSelect
             id="knowledge-story-status-filter"
             name="knowledge-story-status-filter"
-            className="h-9 rounded-md border bg-background px-3"
             data-testid="knowledge-story-status-filter"
             value={search.storyStatus}
             onChange={(event) =>
@@ -208,7 +207,7 @@ export function KnowledgeArticlesTable({ page, search }: KnowledgeArticlesTableP
                 {t(`knowledge:status${camelLabel(status)}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <TableCard>

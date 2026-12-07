@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, TableCard } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -127,8 +128,8 @@ export function EntityManagementPanel({
         </h2>
         <label className="block max-w-xl space-y-1 text-sm font-medium">
           <span>{t('selectEntity')}</span>
-          <select
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+          <NativeSelect
+            className="w-full"
             value={selectedEntityId ?? ''}
             onChange={(event) => onSelectEntity(event.target.value)}
           >
@@ -140,7 +141,7 @@ export function EntityManagementPanel({
                 {entity.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
         {selectedEntity ? (

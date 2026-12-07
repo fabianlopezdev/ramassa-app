@@ -1,6 +1,7 @@
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { requestCatalanTranslation } from '@/lib/translation-worker';
@@ -280,8 +281,7 @@ export function EventCategoryManager({
           </Button>
           <label className="flex flex-col gap-2">
             <span className="text-sm font-medium">{t('events:categoryIcon')}</span>
-            <select
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            <NativeSelect
               value={icon}
               data-testid="event-category-icon"
               onChange={(changeEvent) => setIcon(changeEvent.target.value as EventCategoryIcon)}
@@ -291,7 +291,7 @@ export function EventCategoryManager({
                   {t(`events:icon${pascalCase(value)}`)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <EventCategoryGlyph icon={icon} label={t(`events:icon${pascalCase(icon)}`)} />
               {t(`events:icon${pascalCase(icon)}`)}

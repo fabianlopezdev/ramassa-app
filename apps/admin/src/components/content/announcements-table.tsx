@@ -4,6 +4,7 @@ import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TableCard } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
@@ -169,8 +170,7 @@ export function AnnouncementsTable({ page, search }: AnnouncementsTableProps) {
 
       <label className="flex max-w-sm flex-col gap-2">
         <span className="text-sm font-medium">{t('filterStatus')}</span>
-        <select
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+        <NativeSelect
           data-testid="announcement-status-filter"
           value={search.status}
           onChange={(event) =>
@@ -183,7 +183,7 @@ export function AnnouncementsTable({ page, search }: AnnouncementsTableProps) {
               {t(`status${capitalize(status)}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
 
       <TableCard>

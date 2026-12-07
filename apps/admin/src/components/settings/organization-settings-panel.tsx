@@ -7,6 +7,7 @@ import { Page, PageHeader } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Card, TableCard } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -400,8 +401,7 @@ export function OrganizationSettingsPanel({
                 </div>
               </fieldset>
               <Field label={t('defaultLanguage')}>
-                <select
-                  className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                <NativeSelect
                   value={defaultLanguage}
                   disabled={!canEditOrganization || organization.locked_default_language !== null}
                   onChange={(event) => setDefaultLanguage(event.target.value as SupportedLanguage)}
@@ -411,7 +411,7 @@ export function OrganizationSettingsPanel({
                       {LANGUAGE_NATIVE_NAMES[language]}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </Field>
               {organization.locked_default_language !== null ? (
                 <p className="rounded-lg bg-muted p-3 text-sm">{t('languageLocked')}</p>

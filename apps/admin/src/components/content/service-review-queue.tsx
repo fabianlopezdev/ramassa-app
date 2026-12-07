@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -46,10 +47,9 @@ export function ServiceReviewQueue({ page, search, categories }: ServiceReviewQu
       <div className="grid gap-4 lg:grid-cols-3">
         <label className="grid gap-2">
           <span className="text-sm font-medium">{t('reviewFilterKind')}</span>
-          <select
+          <NativeSelect
             id="service-review-kind"
             name="kind"
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
             data-testid="service-review-kind-filter"
             value={search.kind}
             onChange={(event) =>
@@ -59,14 +59,13 @@ export function ServiceReviewQueue({ page, search, categories }: ServiceReviewQu
             <option value="all">{t('filterAll')}</option>
             <option value="pending">{t('reviewKindPending')}</option>
             <option value="published_edit">{t('reviewKindPublishedEdit')}</option>
-          </select>
+          </NativeSelect>
         </label>
         <label className="grid gap-2">
           <span className="text-sm font-medium">{t('filterCategory')}</span>
-          <select
+          <NativeSelect
             id="service-review-category"
             name="category"
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
             data-testid="service-review-category-filter"
             value={search.category}
             onChange={(event) =>
@@ -79,7 +78,7 @@ export function ServiceReviewQueue({ page, search, categories }: ServiceReviewQu
                 {category.name[locale] ?? category.name.ca}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="grid gap-2">
           <span className="text-sm font-medium">{t('reviewFilterQuery')}</span>

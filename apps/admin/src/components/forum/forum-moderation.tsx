@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { safeAsync } from '@/lib/observability';
 import { usePersonCards } from '@/lib/person-cards';
 import { adminClientEnv, supabase } from '@/lib/supabase';
@@ -225,7 +226,7 @@ export function ForumModeration({ queue, categories }: ForumModerationProps) {
                       </Button>
                       <label className="space-y-1 text-sm font-medium">
                         <span>{t('moderationCategory')}</span>
-                        <select
+                        <NativeSelect
                           value={row.category_id ?? ''}
                           disabled={busyKey !== null}
                           onChange={(event) =>
@@ -233,7 +234,6 @@ export function ForumModeration({ queue, categories }: ForumModerationProps) {
                               setForumPostCategory(supabase, row.target_id, event.target.value),
                             )
                           }
-                          className="block h-9 rounded-md border border-input bg-transparent px-3"
                         >
                           {categories.map((candidate) => (
                             <option key={candidate.id} value={candidate.id}>
@@ -243,7 +243,7 @@ export function ForumModeration({ queue, categories }: ForumModerationProps) {
                               )?.text ?? candidate.slug}
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       </label>
                     </div>
                   ) : null}

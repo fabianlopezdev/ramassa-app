@@ -10,6 +10,8 @@
  */
 
 import { typeInto, useTranslatableTexts } from '@/components/layout/translate-from-catalan';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { createContext, useContext, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,8 +21,6 @@ import {
 } from '@ramassa/shared/i18n/languages';
 import type { BuilderText } from '@ramassa/shared/intake-builder';
 import type { LanguageCode } from '@ramassa/shared/schemas';
-
-const TEXT_INPUT_CLASS = 'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm';
 
 /** The language a form writes in; null shows every language at once. */
 export const EditingLanguageContext = createContext<LanguageCode | null>(null);
@@ -92,7 +92,6 @@ export function LanguageFields({
       }
     },
   });
-  const inputClass = isLong ? `${TEXT_INPUT_CLASS} h-auto min-h-16 py-2` : TEXT_INPUT_CLASS;
   if (editing !== null) {
     return (
       <div ref={holdBoxes} className="flex flex-col gap-1.5">
@@ -112,12 +111,11 @@ export function LanguageFields({
             lang: language,
             hidden: language !== editing,
             placeholder: placeholder?.(language),
-            className: inputClass,
           } as const;
           return isLong ? (
-            <textarea key={language} {...shared} rows={2} />
+            <Textarea key={language} {...shared} rows={2} />
           ) : (
-            <input key={language} {...shared} type="text" />
+            <Input key={language} {...shared} type="text" />
           );
         })}
       </div>
@@ -139,12 +137,11 @@ export function LanguageFields({
           lang: language,
           required: language === 'ca' && isCatalanRequired,
           placeholder: placeholder?.(language),
-          className: inputClass,
         } as const;
         return (
           <label key={language} htmlFor={id} className="flex flex-col gap-1 text-xs font-medium">
             <span className="text-start">{label}</span>
-            {isLong ? <textarea {...shared} rows={2} /> : <input {...shared} type="text" />}
+            {isLong ? <Textarea {...shared} rows={2} /> : <Input {...shared} type="text" />}
           </label>
         );
       })}

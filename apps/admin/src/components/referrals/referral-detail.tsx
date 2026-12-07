@@ -2,6 +2,7 @@ import { Page } from '@/components/layout/page';
 import { ReferralAnswers } from '@/components/referrals/referral-answers';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -130,20 +131,19 @@ export function ReferralDetail({
               <label htmlFor="referral-update-type" className="text-start text-sm font-medium">
                 {t('updateType')}
               </label>
-              <select
+              <NativeSelect
                 id="referral-update-type"
                 value={updateType}
                 onChange={(event) =>
                   setUpdateType(event.target.value as (typeof REFERRAL_UPDATE_TYPES)[number])
                 }
-                className="h-11 rounded-lg border border-input bg-background px-3 text-sm"
               >
                 {REFERRAL_UPDATE_TYPES.map((type) => (
                   <option key={type} value={type}>
                     {t(`updateTypes.${type}`)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <label htmlFor="referral-update-content" className="text-start text-sm font-medium">
                 {t('updateContent')}
               </label>

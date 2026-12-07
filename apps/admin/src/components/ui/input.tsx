@@ -1,8 +1,13 @@
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
+/**
+ * The ONE field frame (RAPP-988): Input, Textarea, SelectTrigger and
+ * NativeSelect all draw it, so a field looks the same on the warm page and in
+ * a white card. White (`bg-card`), never transparent.
+ */
 export const INPUT_FRAME_CLASS_NAME =
-  'rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50';
+  'rounded-md border border-input bg-card shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50';
 
 function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
   return (

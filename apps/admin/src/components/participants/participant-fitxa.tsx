@@ -19,6 +19,7 @@ import { PlayerChoicesBar } from '@/components/participants/player-choices-bar';
 import { ProfileAnswerRow } from '@/components/participants/profile-answer-row';
 import { ProfileSection, type FitxaContext } from '@/components/participants/profile-section';
 import { Card } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import { answersByField, fitxaSections, planQuestionsByField } from '@/lib/participant-fitxa';
 import { cn } from '@/lib/utils';
 import { ClipboardList, Settings } from 'lucide-react';
@@ -370,21 +371,13 @@ function AccountSettingEditor({
             ? t('profile:languageLabel')
             : t('profile:fieldMediaConsent')}
         </span>
-        <select
-          id={id}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          className={cn(
-            'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs',
-            'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 outline-none',
-          )}
-        >
+        <NativeSelect id={id} value={value} onChange={(event) => setValue(event.target.value)}>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
     </EditorForm>
   );

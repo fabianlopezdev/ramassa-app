@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useTranslation } from 'react-i18next';
 import type { ImpactReport, ImpactReportFilters } from '@ramassa/shared/analytics';
 import { resolveLocalizedText, type SupportedLanguage } from '@ramassa/shared/i18n';
@@ -61,25 +62,20 @@ export function ImpactDashboard({
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t('filterCategory')}
-            <select
-              name="categoryId"
-              defaultValue={report.filters.categoryId ?? ''}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            >
+            <NativeSelect name="categoryId" defaultValue={report.filters.categoryId ?? ''}>
               <option value="">{t('filterAllCategories')}</option>
               {categoryOptions.map((category) => (
                 <option key={category.id} value={category.id}>
                   {resolveLocalizedText(category.name, language)?.text ?? category.name.ca}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t('filterEntity')}
-            <select
+            <NativeSelect
               name="collaboratingEntityId"
               defaultValue={report.filters.collaboratingEntityId ?? ''}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
             >
               <option value="">{t('filterAllEntities')}</option>
               {entityOptions.map((entity) => (
@@ -87,7 +83,7 @@ export function ImpactDashboard({
                   {entity.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <div className="flex items-end gap-2 *:flex-1 md:col-span-2 md:justify-end md:*:flex-none xl:col-span-1">
             <Button type="submit" size="lg">

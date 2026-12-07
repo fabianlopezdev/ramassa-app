@@ -1,6 +1,7 @@
 import { StaffWebMessageThread } from '@/components/messaging/web-message-thread';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import { getRouteApi, Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
@@ -93,7 +94,7 @@ export function StaffConversationManager({ detail }: { readonly detail: ReactNod
           </div>
           <label className="block space-y-1">
             <span className="text-sm font-medium">{t('filterParticipant')}</span>
-            <select
+            <NativeSelect
               data-testid="conversation-filter-participant"
               value={search.participant}
               onChange={(event) =>
@@ -101,12 +102,12 @@ export function StaffConversationManager({ detail }: { readonly detail: ReactNod
                   participant: event.target.value as AdminConversationSearch['participant'],
                 })
               }
-              className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="w-full"
             >
               <option value="all">{t('participantAll')}</option>
               <option value="player">{t('participantPlayer')}</option>
               <option value="entity">{t('participantEntity')}</option>
-            </select>
+            </NativeSelect>
           </label>
         </header>
 
@@ -280,14 +281,14 @@ export function StaffConversationDetail({
         <section className="space-y-2">
           <label className="block space-y-1">
             <span className="text-sm font-semibold">{t('assignmentLabel')}</span>
-            <select
+            <NativeSelect
               data-testid="conversation-assignment"
               value={conversation.assignedStaffId ?? ''}
               disabled={isSaving}
               onChange={(event) =>
                 void assign(event.target.value === '' ? null : event.target.value)
               }
-              className="h-10 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+              className="w-full"
             >
               <option value="">{t('unassigned')}</option>
               {staff.map((member) => (
@@ -295,7 +296,7 @@ export function StaffConversationDetail({
                   {staffName(member)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         </section>
 

@@ -10,6 +10,8 @@
 
 import { AdminAuthField } from '@/components/auth/admin-auth-field';
 import { ListPicker } from '@/components/fields/list-picker';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { Controller, type Control, type FieldErrors } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -45,9 +47,6 @@ function keyedOptions(
 }
 
 /** Every control of the form has this height and look. */
-export const REFERRAL_CONTROL_CLASS =
-  'h-11 w-full rounded-lg border border-input bg-background px-3 text-sm';
-
 export type ReferralControl = Control<CreateReferralInput, unknown, CreateReferral>;
 
 export function Labelled({
@@ -170,13 +169,12 @@ export function ReferralBuiltinField({
               hint={wording.help}
               errorMessage={errors.dateOfBirth ? t('referrals:dateOfBirthError') : missing}
             >
-              <input
+              <Input
                 {...field}
                 value={field.value ?? ''}
                 id={id('date-of-birth')}
                 type="date"
                 required={isRequired}
-                className={REFERRAL_CONTROL_CLASS}
               />
             </Labelled>
           )}
@@ -199,7 +197,6 @@ export function ReferralBuiltinField({
                 onChange={field.onChange}
                 noneLabel="—"
                 isRequired={isRequired}
-                className={REFERRAL_CONTROL_CLASS}
                 testId={id(`${name}-list`)}
               />
             </Labelled>
@@ -220,12 +217,11 @@ export function ReferralBuiltinField({
                 hint={wording.help}
                 errorMessage={missing}
               >
-                <select
+                <NativeSelect
                   {...field}
                   value={(field.value as string | null | undefined) ?? ''}
                   id={id('document-type')}
                   required={isRequired}
-                  className={REFERRAL_CONTROL_CLASS}
                 >
                   <option value="">—</option>
                   {keyedOptions(item.field, language).map(([key, text]) => (
@@ -233,7 +229,7 @@ export function ReferralBuiltinField({
                       {text}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </Labelled>
             )}
           />
@@ -272,12 +268,11 @@ export function ReferralBuiltinField({
           control={control}
           render={({ field }) => (
             <Labelled id={fieldId} label={label} hint={wording.help} errorMessage={missing}>
-              <select
+              <NativeSelect
                 {...field}
                 value={(field.value as string | null | undefined) ?? ''}
                 id={fieldId}
                 required={isRequired}
-                className={REFERRAL_CONTROL_CLASS}
               >
                 <option value="">—</option>
                 {choices.map(([value, text]) => (
@@ -285,7 +280,7 @@ export function ReferralBuiltinField({
                     {text}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </Labelled>
           )}
         />
