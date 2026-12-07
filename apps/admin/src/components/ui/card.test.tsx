@@ -48,11 +48,6 @@ const ALLOWED: readonly { file: string; classes: string; reason: string }[] = [
     reason: 'A status filter button; the active one is filled.',
   },
   {
-    file: 'components/messaging/web-message-thread.tsx',
-    classes: 'bg-muted/30 p-4',
-    reason: 'The tinted, scrolling message history of a conversation.',
-  },
-  {
     file: 'components/content/knowledge-editor.tsx',
     classes: 'bg-muted/20 p-4',
     reason: 'A tinted note that the story has publication consent.',

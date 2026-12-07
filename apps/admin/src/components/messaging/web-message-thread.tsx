@@ -1,5 +1,7 @@
+import { pageClassName } from '@/components/layout/page';
 import { PersonAvatar } from '@/components/participants/person-avatar';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useWebConversation } from '@/lib/messaging';
 import { usePersonCards } from '@/lib/person-cards';
@@ -92,12 +94,14 @@ function WebMessageThread({
   );
 
   return (
-    <div
+    // The shared Card (RAPP-992). It fills the height its screen gives it;
+    // stacked on a narrow screen it keeps room for the history.
+    <Card
       data-testid="message-thread"
-      className="flex h-[calc(100dvh-3.5rem)] w-full min-w-0 flex-col p-4 sm:p-6"
+      className="flex min-h-[60dvh] w-full min-w-0 flex-col xl:h-full xl:min-h-0"
     >
       <header className="mb-4 border-b border-border pb-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-xl font-semibold">
           {peer === null
             ? t(titleKey)
             : t('conversationWith', { name: `${peer.firstName} ${peer.lastName}` })}
@@ -126,7 +130,7 @@ function WebMessageThread({
           {/* The history scrolls, so it takes keyboard focus for arrow-key
               scrolling (WCAG 2.1.1, RAPP-438). */}
           <section
-            className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-border bg-muted/30 p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="min-h-0 flex-1 overflow-y-auto rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             aria-label={t(titleKey)}
             tabIndex={0}
           >
@@ -158,7 +162,7 @@ function WebMessageThread({
                         </div>
                       ) : null}
                       <div
-                        className={`rounded-2xl px-4 py-2 ${isOwn ? 'rounded-ee-sm bg-primary text-primary-foreground' : 'rounded-es-sm border border-border bg-background'}`}
+                        className={`rounded-2xl px-4 py-2 ${isOwn ? 'rounded-ee-sm bg-primary text-primary-foreground' : 'rounded-es-sm bg-muted'}`}
                       >
                         <p className="whitespace-pre-wrap break-words text-sm">{message.content}</p>
                       </div>
@@ -177,7 +181,7 @@ function WebMessageThread({
           <WebMessageComposer send={send} sendState={sendState} sendErrorCode={sendErrorCode} />
         </>
       ) : null}
-    </div>
+    </Card>
   );
 }
 
@@ -186,5 +190,9 @@ export function StaffWebMessageThread({ conversationId }: { readonly conversatio
 }
 
 export function EntityWebMessageThread() {
-  return <WebMessageThread titleKey="entityTitle" />;
+  return (
+    <section className={pageClassName('h-[calc(100dvh-3.5rem)]')}>
+      <WebMessageThread titleKey="entityTitle" />
+    </section>
+  );
 }
