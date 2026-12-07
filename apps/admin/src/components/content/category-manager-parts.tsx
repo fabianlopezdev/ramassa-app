@@ -6,8 +6,10 @@
  */
 
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { requestCatalanTranslation } from '@/lib/translation-worker';
+import * as React from 'react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppErrorCode } from '@ramassa/shared/errors';
@@ -20,6 +22,33 @@ import { TranslationReviewPanel } from './translation-review-panel';
 /** The catalogs that hold a category manager's labels: `categoryName`, `categorySlug`, `categoryIcon`. */
 export type CategoryNamespace = 'services' | 'knowledge';
 
+/**
+ * The ONE category row (RAPP-990): a white Card, its content at the start and
+ * its actions at the end, the destructive one last. Every category manager
+ * (forum, services, guides, events) draws its rows with it. Any `li` prop
+ * (drag handlers, test id) passes through.
+ */
+export function CategoryRow({
+  content,
+  children,
+  ...props
+}: Omit<React.ComponentProps<'li'>, 'content' | 'className'> & {
+  /** What the row is: the category's colour and name. */
+  readonly content: ReactNode;
+  /** The row's actions. */
+  readonly children: ReactNode;
+}) {
+  return (
+    <Card asChild padding="none" className="flex flex-wrap items-center gap-2 px-5 py-3">
+      <li {...props}>
+        <span className="flex min-w-0 flex-1 items-center gap-2 font-medium">{content}</span>
+        <span className="flex items-center justify-end gap-2">{children}</span>
+      </li>
+    </Card>
+  );
+}
+
+/** A category row showing its colour, name and slug. */
 export function CategoryListItem({
   testId,
   name,
@@ -35,14 +64,18 @@ export function CategoryListItem({
   readonly children: ReactNode;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-2 rounded-lg border p-3" data-testid={testId}>
-      <span className="flex min-w-0 flex-1 items-center gap-2 font-medium">
-        <CategoryColorSwatch color={color} />
-        {name}
-        <span className="text-xs text-muted-foreground">{slug}</span>
-      </span>
+    <CategoryRow
+      data-testid={testId}
+      content={
+        <>
+          <CategoryColorSwatch color={color} />
+          {name}
+          <span className="text-xs text-muted-foreground">{slug}</span>
+        </>
+      }
+    >
       {children}
-    </li>
+    </CategoryRow>
   );
 }
 

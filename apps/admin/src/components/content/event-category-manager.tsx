@@ -28,6 +28,7 @@ import { isTranslationReviewPublishable } from '@ramassa/shared/translation';
 import { useTranslationReview } from '@ramassa/shared/translation/react';
 import { approveAll, reviewOptions, startGeneratedReview } from './announcement-editor';
 import { CategoryColorSelect } from './category-color-select';
+import { CategoryRow } from './category-manager-parts';
 import { EventCategoryBadge, EventCategoryGlyph } from './event-category-badge';
 import { MultilingualEditor } from './multilingual-editor';
 import { TranslationReviewPanel } from './translation-review-panel';
@@ -190,10 +191,9 @@ export function EventCategoryManager({
         </header>
         <ul className="flex flex-col gap-2" data-testid="event-category-list">
           {categories.map((category, index) => (
-            <li
+            <CategoryRow
               key={category.id}
               draggable
-              className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3"
               data-testid={`event-category-row-${category.id}`}
               onDragStart={(dragEvent) => {
                 setDraggedId(category.id);
@@ -201,10 +201,8 @@ export function EventCategoryManager({
               }}
               onDragOver={(dragEvent) => dragEvent.preventDefault()}
               onDrop={(dragEvent) => dropOn(category.id, dragEvent)}
+              content={<EventCategoryBadge category={category} />}
             >
-              <span className="min-w-0 flex-1">
-                <EventCategoryBadge category={category} />
-              </span>
               <Button
                 type="button"
                 size="sm"
@@ -241,7 +239,7 @@ export function EventCategoryManager({
               >
                 {t('events:categoryDelete')}
               </Button>
-            </li>
+            </CategoryRow>
           ))}
         </ul>
       </div>

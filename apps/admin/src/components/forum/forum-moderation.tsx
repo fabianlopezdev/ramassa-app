@@ -1,5 +1,6 @@
 import { AuthenticatedMediaImage } from '@/components/content/authenticated-media-image';
 import { CategoryColorSelect } from '@/components/content/category-color-select';
+import { CategoryListItem } from '@/components/content/category-manager-parts';
 import { Page } from '@/components/layout/page';
 import { PersonAvatar } from '@/components/participants/person-avatar';
 import { Badge } from '@/components/ui/badge';
@@ -302,7 +303,7 @@ function ForumCategoryManager({
 }: {
   readonly categories: readonly ForumCategoryRow[];
 }) {
-  const { t } = useTranslation('forum');
+  const { t, i18n } = useTranslation('forum');
   const router = useRouter();
   const [draft, setDraft] = useState<ForumCategoryInput>(emptyCategory);
   const [isSaving, setIsSaving] = useState(false);
@@ -354,87 +355,94 @@ function ForumCategoryManager({
   return (
     <section className="space-y-4 border-t border-border pt-6">
       <h2 className="text-start text-xl font-semibold">{t('categoryManagerTitle')}</h2>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-col gap-2" data-testid="forum-category-list">
         {categories.map((category) => (
-          <li
+          <CategoryListItem
             key={category.id}
-            className="flex items-center gap-2 rounded-md border border-border p-2"
+            testId={`forum-category-row-${category.id}`}
+            name={
+              resolveLocalizedText(category.name, i18n.resolvedLanguage as LanguageCode)?.text ??
+              category.slug
+            }
+            slug={category.slug}
+            color={category.color}
           >
-            <span>{category.slug}</span>
             <Button type="button" size="sm" variant="outline" onClick={() => edit(category)}>
               {t('categoryEdit')}
             </Button>
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="destructive"
               onClick={() => void remove(category.id)}
             >
               {t('categoryDelete')}
             </Button>
-          </li>
+          </CategoryListItem>
         ))}
       </ul>
-      <form onSubmit={(event) => void submit(event)} className="grid gap-3 md:grid-cols-2">
-        {SUPPORTED_LANGUAGES.map((language) => (
-          <label key={language} className="space-y-1 text-sm font-medium">
-            <span>{t('categoryName', { language: language.toUpperCase() })}</span>
+      <Card asChild className="grid gap-3 md:grid-cols-2">
+        <form onSubmit={(event) => void submit(event)}>
+          {SUPPORTED_LANGUAGES.map((language) => (
+            <label key={language} className="space-y-1 text-sm font-medium">
+              <span>{t('categoryName', { language: language.toUpperCase() })}</span>
+              <Input
+                required
+                value={draft.name[language]}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    name: { ...current.name, [language]: event.target.value },
+                  }))
+                }
+              />
+            </label>
+          ))}
+          <CategoryField
+            label={t('categorySlug')}
+            value={draft.slug}
+            onChange={(slug) => setDraft((current) => ({ ...current, slug }))}
+          />
+          <CategoryField
+            label={t('categoryIcon')}
+            value={draft.icon}
+            onChange={(icon) => setDraft((current) => ({ ...current, icon }))}
+          />
+          <CategoryColorSelect
+            value={draft.color}
+            onChange={(color) => setDraft((current) => ({ ...current, color }))}
+            testId="forum-category-color"
+            choices={SECTION_COLOR_CHOICES}
+            noneValue={FORUM_CATEGORY_NO_COLOR}
+          />
+          <label className="space-y-1 text-sm font-medium">
+            <span>{t('categorySortOrder')}</span>
             <Input
+              type="number"
               required
-              value={draft.name[language]}
+              value={draft.sortOrder}
               onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  name: { ...current.name, [language]: event.target.value },
-                }))
+                setDraft((current) => ({ ...current, sortOrder: Number(event.target.value) }))
               }
             />
           </label>
-        ))}
-        <CategoryField
-          label={t('categorySlug')}
-          value={draft.slug}
-          onChange={(slug) => setDraft((current) => ({ ...current, slug }))}
-        />
-        <CategoryField
-          label={t('categoryIcon')}
-          value={draft.icon}
-          onChange={(icon) => setDraft((current) => ({ ...current, icon }))}
-        />
-        <CategoryColorSelect
-          value={draft.color}
-          onChange={(color) => setDraft((current) => ({ ...current, color }))}
-          testId="forum-category-color"
-          choices={SECTION_COLOR_CHOICES}
-          noneValue={FORUM_CATEGORY_NO_COLOR}
-        />
-        <label className="space-y-1 text-sm font-medium">
-          <span>{t('categorySortOrder')}</span>
-          <Input
-            type="number"
-            required
-            value={draft.sortOrder}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, sortOrder: Number(event.target.value) }))
-            }
-          />
-        </label>
-        {errorMessage === null ? null : (
-          <p role="alert" className="text-sm text-destructive md:col-span-2">
-            {errorMessage}
-          </p>
-        )}
-        <div className="flex gap-2 md:col-span-2">
-          <Button type="submit" disabled={isSaving}>
-            {draft.id === null ? t('categoryCreate') : t('categorySave')}
-          </Button>
-          {draft.id === null ? null : (
-            <Button type="button" variant="outline" onClick={() => setDraft(emptyCategory())}>
-              {t('cancel')}
-            </Button>
+          {errorMessage === null ? null : (
+            <p role="alert" className="text-sm text-destructive md:col-span-2">
+              {errorMessage}
+            </p>
           )}
-        </div>
-      </form>
+          <div className="flex gap-2 md:col-span-2">
+            <Button type="submit" disabled={isSaving}>
+              {draft.id === null ? t('categoryCreate') : t('categorySave')}
+            </Button>
+            {draft.id === null ? null : (
+              <Button type="button" variant="outline" onClick={() => setDraft(emptyCategory())}>
+                {t('cancel')}
+              </Button>
+            )}
+          </div>
+        </form>
+      </Card>
     </section>
   );
 }

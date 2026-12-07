@@ -63,11 +63,6 @@ const ALLOWED: readonly { file: string; classes: string; reason: string }[] = [
     reason: 'The tinted panel of translation suggestions under a field.',
   },
   {
-    file: 'components/content/event-category-manager.tsx',
-    classes: 'rounded-lg border bg-card p-3',
-    reason: 'A draggable row of the category list.',
-  },
-  {
     file: 'components/entity/entity-management-panel.tsx',
     classes: 'border-destructive/30 bg-destructive/5 p-4',
     reason: 'A tinted warning that asks to confirm a deactivation.',
