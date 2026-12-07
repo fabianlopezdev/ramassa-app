@@ -233,4 +233,13 @@ describe('the shared Card', () => {
     expect(card.className).toContain('overflow-hidden');
     expect(card.className).not.toContain('p-5');
   });
+
+  test('a TableCard insets its first and last column like a Card', () => {
+    const { getByTestId } = render(<TableCard data-testid="table-card" />);
+    const classes = getByTestId('table-card').className.split(/\s+/);
+    for (const cell of ['td', 'th']) {
+      expect(classes).toContain(`[&_${cell}:first-child]:ps-5`);
+      expect(classes).toContain(`[&_${cell}:last-child]:pe-5`);
+    }
+  });
 });

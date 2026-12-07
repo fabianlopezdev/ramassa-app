@@ -55,16 +55,26 @@ function Card({ className, padding, tone, asChild = false, ...props }: CardProps
 }
 
 /**
+ * The inline inset of a table card's first and last column. It matches the
+ * Card's `p-5`, so a table's text lines up with every other card on the page
+ * while its row dividers and hover band still run to the card's edges
+ * (RAPP-987).
+ */
+const tableCardInset =
+  '[&_td:first-child]:ps-5 [&_th:first-child]:ps-5 [&_td:last-child]:pe-5 [&_th:last-child]:pe-5';
+
+/**
  * A table in a card. The card has no padding and clips the table to its
- * corners; `Table` keeps its own sideways scroll and the tab stop it adds only
- * when the table overflows (RAPP-438).
+ * corners; the first and last column take the card's inset instead.
+ * `Table` keeps its own sideways scroll and the tab stop it adds only when
+ * the table overflows (RAPP-438).
  */
 function TableCard({ className, ...props }: Omit<CardProps, 'padding'>) {
   return (
     <Card
       data-slot="table-card"
       padding="none"
-      className={cn('min-w-0 overflow-hidden', className)}
+      className={cn('min-w-0 overflow-hidden', tableCardInset, className)}
       {...props}
     />
   );
