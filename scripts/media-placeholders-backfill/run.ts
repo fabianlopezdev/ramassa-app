@@ -27,11 +27,9 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import {
   encodeMediaPlaceholder,
+  MEDIA_IMAGE_KEY_PATTERN,
   placeholderSampleSize,
 } from '../../packages/shared/media-placeholders';
-
-const MEDIA_KEY_PATTERN =
-  '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[a-z-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[A-Za-z0-9/_.-]+[.](?:jpe?g|png|webp)';
 
 interface Options {
   readonly bucket: string;
@@ -102,7 +100,7 @@ async function mediaKeysWithoutHash(): Promise<string[]> {
        and t.table_type = 'BASE TABLE'
        and c.table_name <> 'media_placeholders'
        and c.data_type in ('text', 'character varying', 'jsonb', 'json', 'ARRAY')`);
-  const pattern = literal(MEDIA_KEY_PATTERN);
+  const pattern = literal(MEDIA_IMAGE_KEY_PATTERN);
   const scans = columns.map(
     ({ table_name, column_name }) =>
       `select (regexp_matches(${`"${column_name}"`}::text, ${pattern}, 'g'))[1] as object_key

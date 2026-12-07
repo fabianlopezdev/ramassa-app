@@ -1,4 +1,5 @@
 import { StaffConversationDetail } from '@/components/messaging/conversation-manager';
+import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { supabase } from '@/lib/supabase';
 import { createFileRoute } from '@tanstack/react-router';
 import {
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/_staff/messages/$conversationId')({
       fetchConversationPeer(supabase, conversation.userId),
       fetchConversationAssignmentHistory(supabase, conversation.id),
     ]);
-    return { conversation, peer, history };
+    return withMediaPlaceholders({ conversation, peer, history });
   },
   component: StaffDirectConversation,
 });

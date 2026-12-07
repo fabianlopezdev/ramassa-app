@@ -6,6 +6,10 @@
  * read in one call, and every answer is kept for the session, so a page of
  * forty photos costs one request.
  *
+ * A page whose loader returns through `withMediaPlaceholders` reads the hashes
+ * of every image in its data before it draws, so the blur is there on the first
+ * paint (no grey frame while a second request runs).
+ *
  * When the dashboard downloads an image that has no hash yet, it makes one
  * from the bytes it already holds and records it (`rememberPlaceholderFromBlob`),
  * so the next person sees the blur. That covers uploads from phone builds that
@@ -16,6 +20,7 @@ import { logger } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { useEffect, useState } from 'react';
 import {
+  collectMediaImageKeys,
   decodeMediaPlaceholder,
   encodeMediaPlaceholder,
   fetchMediaPlaceholders,
@@ -27,6 +32,8 @@ import {
 
 /** Every key asked about this session: its hash, or null when it has none. */
 const known = new Map<string, Promise<MediaPlaceholder | null>>();
+/** Answers that have arrived, readable during a render. */
+const answered = new Map<string, MediaPlaceholder | null>();
 /** Keys waiting for the next batched read, with how to answer each. */
 let waiting = new Map<string, (placeholder: MediaPlaceholder | null) => void>();
 /** Decoded data URLs by hash: decoding is the expensive part. */
@@ -37,7 +44,11 @@ function readWaitingKeys(): void {
   waiting = new Map();
   void fetchMediaPlaceholders(supabase, [...batch.keys()])
     .then((found) => {
-      for (const [key, answer] of batch) answer(found.get(key) ?? null);
+      for (const [key, answer] of batch) {
+        const placeholder = found.get(key) ?? null;
+        answered.set(key, placeholder);
+        answer(placeholder);
+      }
     })
     .catch(() => {
       logger.warn('media placeholders could not be read', { code: 'DB-1' });
@@ -118,31 +129,79 @@ export async function rememberPlaceholderFromBlob(objectKey: string, blob: Blob)
     if (placeholder === null) return;
     await recordMediaPlaceholder(supabase, objectKey, placeholder);
     known.set(objectKey, Promise.resolve(placeholder));
+    answered.set(objectKey, placeholder);
   } catch {
     logger.warn('media placeholder could not be recorded', { code: 'DB-1' });
   }
 }
 
-/** The blurred stand-in for a media key, or null while unknown or when it has none. */
+/** How long a page waits for its blurhashes before it draws without them. */
+const PRIME_WAIT_MS = 400;
+
+/**
+ * Reads the hashes of these keys in one request and decodes them, waiting at
+ * most `PRIME_WAIT_MS`: a slow answer still arrives, the page just does not
+ * wait for it.
+ */
+export async function primeMediaPlaceholders(objectKeys: readonly string[]): Promise<void> {
+  if (objectKeys.length === 0) return;
+  const decoded = Promise.all(
+    objectKeys.map(async (key) => {
+      const placeholder = await loadMediaPlaceholder(key);
+      if (placeholder !== null) placeholderDataUrl(placeholder);
+    }),
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, PRIME_WAIT_MS);
+  });
+  await Promise.race([decoded, timeout]);
+  clearTimeout(timer);
+}
+
+/**
+ * A loader's data, returned once the blurhash of every image in it is known
+ * (or after `PRIME_WAIT_MS`), so the page draws with the blur in place:
+ * `return withMediaPlaceholders({ items })`.
+ */
+export async function withMediaPlaceholders<Data>(data: Data): Promise<Data> {
+  await primeMediaPlaceholders(collectMediaImageKeys(data));
+  return data;
+}
+
+/** The decoded stand-in already known for a key, without waiting. */
+function knownPlaceholderUrl(objectKey: string | null): string | null {
+  if (objectKey === null) return null;
+  const placeholder = answered.get(objectKey);
+  return placeholder === undefined || placeholder === null ? null : placeholderDataUrl(placeholder);
+}
+
+/**
+ * The blurred stand-in for a media key, or null while unknown or when it has
+ * none. A hash read beforehand (a primed page, an earlier visit) is there on
+ * the first render.
+ */
 export function useMediaPlaceholderUrl(objectKey: string | null): string | null {
-  const [url, setUrl] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<{ key: string; url: string } | null>(null);
+  const known = knownPlaceholderUrl(objectKey);
   useEffect(() => {
-    setUrl(null);
-    if (objectKey === null) return undefined;
+    if (objectKey === null || answered.has(objectKey)) return undefined;
     let active = true;
     void loadMediaPlaceholder(objectKey).then((placeholder) => {
-      if (active && placeholder !== null) setUrl(placeholderDataUrl(placeholder));
+      const url = placeholder === null ? null : placeholderDataUrl(placeholder);
+      if (active && url !== null) setLoaded({ key: objectKey, url });
     });
     return () => {
       active = false;
     };
   }, [objectKey]);
-  return url;
+  return known ?? (loaded !== null && loaded.key === objectKey ? loaded.url : null);
 }
 
-/** Test seam: forgets every remembered hash. */
-export function forgetMediaPlaceholdersForTests(): void {
+/** Forgets every remembered hash: at sign-out and in tests. */
+export function forgetMediaPlaceholders(): void {
   known.clear();
+  answered.clear();
   waiting.clear();
   dataUrls.clear();
 }

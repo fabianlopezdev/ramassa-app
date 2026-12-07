@@ -1,4 +1,5 @@
 import { StaffFeedbackInbox } from '@/components/feedback/staff-feedback-inbox';
+import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { supabase } from '@/lib/supabase';
 import { createFileRoute } from '@tanstack/react-router';
 import {
@@ -13,7 +14,7 @@ export const Route = createFileRoute('/_staff/feedback')({
       fetchStaffFeedbackSubmissions(supabase, {}, abortController.signal),
       fetchFeedbackMonthlyCounts(supabase, abortController.signal),
     ]);
-    return { submissions, monthlyCounts };
+    return withMediaPlaceholders({ submissions, monthlyCounts });
   },
   component: StaffFeedbackPage,
 });

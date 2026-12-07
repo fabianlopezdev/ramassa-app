@@ -6,6 +6,7 @@ import {
   SETTINGS_TABS,
 } from '@/components/settings/organization-settings-panel';
 import { PhotoHandoffButton } from '@/components/settings/photo-handoff-dialog';
+import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { MOVED_SETTINGS_TABS } from '@/lib/moved-settings-tabs';
 import { SETTINGS_PERMISSIONS } from '@/lib/nav-items';
 import { supabase } from '@/lib/supabase';
@@ -47,11 +48,11 @@ export const Route = createFileRoute('/_staff/settings')({
     const documents = permissions.has('settings.documents')
       ? await searchInternalDocuments(supabase, deps.documentQuery)
       : [];
-    return {
+    return withMediaPlaceholders({
       documents,
       documentQuery: deps.documentQuery,
       organization,
-    };
+    });
   },
   component: SettingsPage,
 });

@@ -20,6 +20,7 @@
 import { Page } from '@/components/layout/page';
 import { ParticipantDetail } from '@/components/participants/participant-detail';
 import { Button } from '@/components/ui/button';
+import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { supabase } from '@/lib/supabase';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -66,6 +67,8 @@ export const Route = createFileRoute('/_staff/participants/$participantId')({
     // Nobody by that id, or nobody this staff member may read. The screen tells
     // those apart from a FAILED read, which throws and reaches the router's
     // error component with its code.
+    // Her photo and banner blurhashes load while the reads below run (RAPP-991).
+    void withMediaPlaceholders(participant);
     if (participant === null) {
       return {
         participant: null,

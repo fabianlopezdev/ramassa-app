@@ -1,4 +1,5 @@
 import { ForumModeration } from '@/components/forum/forum-moderation';
+import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { supabase } from '@/lib/supabase';
 import { createFileRoute } from '@tanstack/react-router';
 import { fetchForumCategories, fetchForumModerationQueue } from '@ramassa/shared/forum';
@@ -10,7 +11,7 @@ export const Route = createFileRoute('/_staff/forum')({
       fetchForumModerationQueue(supabase),
       fetchForumCategories(supabase),
     ]);
-    return { queue, categories };
+    return withMediaPlaceholders({ queue, categories });
   },
   component: StaffForumModerationPage,
 });

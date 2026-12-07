@@ -1,6 +1,7 @@
 import { KnowledgeEditor } from '@/components/content/knowledge-editor';
 import { PreviewAsPlayer } from '@/components/content/preview-as-player';
 import { Button } from '@/components/ui/button';
+import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { supabase } from '@/lib/supabase';
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -9,11 +10,13 @@ import { fetchKnowledgeArticle, fetchKnowledgeCategories } from '@ramassa/shared
 
 export const Route = createFileRoute('/_staff/content/knowledge/$articleId')({
   ssr: false,
-  loader: ({ params }) =>
-    Promise.all([
-      fetchKnowledgeArticle(supabase, params.articleId),
-      fetchKnowledgeCategories(supabase),
-    ]),
+  loader: async ({ params }) =>
+    withMediaPlaceholders(
+      await Promise.all([
+        fetchKnowledgeArticle(supabase, params.articleId),
+        fetchKnowledgeCategories(supabase),
+      ]),
+    ),
   component: EditKnowledgePage,
 });
 

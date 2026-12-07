@@ -1,5 +1,10 @@
-import { rememberPlaceholderFromBlob, useMediaPlaceholderUrl } from '@/lib/media-placeholders';
+import {
+  forgetMediaPlaceholders,
+  rememberPlaceholderFromBlob,
+  useMediaPlaceholderUrl,
+} from '@/lib/media-placeholders';
 import { logger } from '@/lib/observability';
+import { supabase } from '@/lib/supabase';
 import { useEffect, useState } from 'react';
 import { AppError } from '@ramassa/shared/errors';
 import { buildMediaObjectUrl } from '@ramassa/shared/upload-client';
@@ -48,11 +53,73 @@ function isAbsoluteHttpUrl(value: string): boolean {
   }
 }
 
+/** How many loaded images the dashboard keeps for the session; the oldest goes first. */
+const LOADED_MEDIA_LIMIT = 400;
+/** Loaded images by object key, as local blob URLs, oldest first. */
+const loadedMedia = new Map<string, string>();
+/** Downloads in flight by object key, shared by every image showing that key. */
+const loadingMedia = new Map<string, Promise<string>>();
+
+function keepLoadedMedia(objectKey: string, objectUrl: string): void {
+  loadedMedia.delete(objectKey);
+  loadedMedia.set(objectKey, objectUrl);
+  for (const [oldKey, oldUrl] of loadedMedia) {
+    if (loadedMedia.size <= LOADED_MEDIA_LIMIT) break;
+    loadedMedia.delete(oldKey);
+    URL.revokeObjectURL(oldUrl);
+  }
+}
+
+/** One download per key at a time; the result is kept for the session. */
+function loadMediaOnce(
+  objectKey: string,
+  mediaWorkerUrl: string,
+  accessToken: string,
+): Promise<string> {
+  const inFlight = loadingMedia.get(objectKey);
+  if (inFlight !== undefined) return inFlight;
+  const loading = loadAuthenticatedMediaObjectUrl({
+    objectKey,
+    mediaWorkerUrl,
+    accessToken,
+    // The bytes are here anyway: an image without a blur gets one (RAPP-991).
+    createObjectUrl: (blob) => {
+      void rememberPlaceholderFromBlob(objectKey, blob);
+      return URL.createObjectURL(blob);
+    },
+  })
+    .then((objectUrl) => {
+      keepLoadedMedia(objectKey, objectUrl);
+      return objectUrl;
+    })
+    .finally(() => loadingMedia.delete(objectKey));
+  loadingMedia.set(objectKey, loading);
+  return loading;
+}
+
+/** Drops every kept image, at sign-out and in tests. */
+export function forgetLoadedMedia(): void {
+  for (const objectUrl of loadedMedia.values()) URL.revokeObjectURL(objectUrl);
+  loadedMedia.clear();
+  loadingMedia.clear();
+}
+
+// A signed-out tab keeps nothing it showed, so the next person signing in on
+// it never sees the last one's images (RAPP-991).
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT') {
+    forgetLoadedMedia();
+    forgetMediaPlaceholders();
+  }
+});
+
 /**
  * A displayable link for a protected media object: browser image elements
  * cannot attach an Authorization header, so the object is fetched first and
- * handed over as a short-lived local blob URL. An absolute http(s) link is
- * returned as it is; null while loading, when signed out, or on failure.
+ * handed over as a local blob URL. Loaded images are kept for the session
+ * (RAPP-991), so going back to a page, or the same avatar in two places, shows
+ * at once without a new download. An absolute http(s) link is returned as it
+ * is; null while loading, when signed out, or on failure.
  */
 export function useAuthenticatedMediaUrl(
   objectKeyOrUrl: string | null,
@@ -61,53 +128,35 @@ export function useAuthenticatedMediaUrl(
 ): string | null {
   const absoluteUrl =
     objectKeyOrUrl !== null && isAbsoluteHttpUrl(objectKeyOrUrl) ? objectKeyOrUrl : null;
-  const [resolvedUrl, setResolvedUrl] = useState<string | null>(absoluteUrl);
+  const objectKey = objectKeyOrUrl !== null && absoluteUrl === null ? objectKeyOrUrl : null;
+  const keptUrl = objectKey === null ? undefined : loadedMedia.get(objectKey);
+  const [loaded, setLoaded] = useState<{ key: string; url: string } | null>(null);
 
   useEffect(() => {
-    setResolvedUrl(absoluteUrl);
     if (
-      objectKeyOrUrl === null ||
-      absoluteUrl !== null ||
+      objectKey === null ||
+      loadedMedia.has(objectKey) ||
       mediaWorkerUrl.length === 0 ||
       accessToken === undefined
     ) {
       return undefined;
     }
-
-    const controller = new AbortController();
-    let objectUrl: string | undefined;
-    void loadAuthenticatedMediaObjectUrl({
-      objectKey: objectKeyOrUrl,
-      mediaWorkerUrl,
-      accessToken,
-      fetchImplementation: (input, init) => fetch(input, { ...init, signal: controller.signal }),
-      // The bytes are here anyway: an image without a blur gets one (RAPP-991).
-      createObjectUrl: (blob) => {
-        void rememberPlaceholderFromBlob(objectKeyOrUrl, blob);
-        return URL.createObjectURL(blob);
-      },
-    })
-      .then((loadedUrl) => {
-        objectUrl = loadedUrl;
-        if (controller.signal.aborted) {
-          URL.revokeObjectURL(objectUrl);
-          return;
-        }
-        setResolvedUrl(objectUrl);
+    let active = true;
+    void loadMediaOnce(objectKey, mediaWorkerUrl, accessToken)
+      .then((url) => {
+        if (active) setLoaded({ key: objectKey, url });
       })
       .catch(() => {
-        if (!controller.signal.aborted) {
-          logger.warn('media image could not be loaded', { code: 'UPLOAD-1' });
-        }
+        if (active) logger.warn('media image could not be loaded', { code: 'UPLOAD-1' });
       });
-
     return () => {
-      controller.abort();
-      if (objectUrl !== undefined) URL.revokeObjectURL(objectUrl);
+      active = false;
     };
-  }, [absoluteUrl, accessToken, mediaWorkerUrl, objectKeyOrUrl]);
+  }, [accessToken, mediaWorkerUrl, objectKey]);
 
-  return resolvedUrl;
+  if (absoluteUrl !== null) return absoluteUrl;
+  if (accessToken === undefined) return null;
+  return keptUrl ?? (loaded !== null && loaded.key === objectKey ? loaded.url : null);
 }
 
 /**

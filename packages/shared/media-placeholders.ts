@@ -30,6 +30,46 @@ export const MEDIA_PLACEHOLDER_DECODE_EDGE = 32;
 /** `media_placeholders_for` reads at most this many keys per call. */
 const KEYS_PER_CALL = 200;
 
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+/**
+ * The shape of an uploaded image's object key,
+ * `<orgId>/<folder>/<uploaderId>/.../<name>.<jpg|png|webp>`, written so it
+ * reads the same as a JavaScript and a Postgres regular expression (the
+ * backfill scans the database with it).
+ */
+export const MEDIA_IMAGE_KEY_PATTERN = `${UUID}/[a-z-]+/${UUID}/[A-Za-z0-9/_.-]+[.](?:jpe?g|png|webp)`;
+
+/** How deep and how many values `collectMediaImageKeys` looks through, so a huge payload stays cheap. */
+const COLLECT_MAX_DEPTH = 8;
+const COLLECT_MAX_VALUES = 20_000;
+
+/**
+ * Every image key found anywhere in loaded data (objects, arrays, maps, sets,
+ * and keys inside longer text such as rich content), without repeats. A page
+ * uses it to ask for all its blurhashes at once, before it draws.
+ */
+export function collectMediaImageKeys(data: unknown): string[] {
+  const pattern = new RegExp(MEDIA_IMAGE_KEY_PATTERN, 'g');
+  const keys = new Set<string>();
+  let seen = 0;
+  const visit = (value: unknown, depth: number): void => {
+    seen += 1;
+    if (seen > COLLECT_MAX_VALUES || depth > COLLECT_MAX_DEPTH) return;
+    if (typeof value === 'string') {
+      for (const match of value.matchAll(pattern)) keys.add(match[0]);
+    } else if (Array.isArray(value) || value instanceof Set) {
+      for (const item of value) visit(item, depth + 1);
+    } else if (value instanceof Map) {
+      for (const item of value.values()) visit(item, depth + 1);
+    } else if (typeof value === 'object' && value !== null) {
+      for (const item of Object.values(value)) visit(item, depth + 1);
+    }
+  };
+  visit(data, 0);
+  return [...keys];
+}
+
 export interface MediaPlaceholder {
   readonly blurhash: string;
   /** The original image's size, for its aspect ratio. */

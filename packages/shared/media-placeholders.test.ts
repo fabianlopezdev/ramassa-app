@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  collectMediaImageKeys,
   decodeMediaPlaceholder,
   encodeMediaPlaceholder,
   placeholderDecodeSize,
@@ -46,5 +47,23 @@ describe('media placeholders (RAPP-991)', () => {
 
   test('an invalid hash decodes to nothing', () => {
     expect(decodeMediaPlaceholder('not a hash', 32, 32)).toBeNull();
+  });
+
+  test('image keys are found anywhere in loaded data, once each', () => {
+    const org = '11111111-2222-4333-8444-555555555555';
+    const person = '66666666-7777-4888-8999-aaaaaaaaaaaa';
+    const photo = `${org}/gallery/${person}/2026/12/a1.jpg`;
+    const thumb = `${org}/gallery-thumbnails/${person}/2026/12/a1.webp`;
+    const data = {
+      items: [{ file_url: photo, thumbnail_url: thumb }, { file_url: photo }],
+      body: `<p>see <img src="${org}/knowledge/${person}/2026/12/b2.png"></p>`,
+      lookup: new Map([['x', { avatar: thumb }]]),
+      notAnImage: `${org}/documents/${person}/2026/12/c3.pdf`,
+      count: 3,
+    };
+    expect(collectMediaImageKeys(data).sort()).toEqual(
+      [photo, thumb, `${org}/knowledge/${person}/2026/12/b2.png`].sort(),
+    );
+    expect(collectMediaImageKeys(null)).toEqual([]);
   });
 });
