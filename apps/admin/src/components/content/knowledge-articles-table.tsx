@@ -1,4 +1,4 @@
-import { DataTable } from '@/components/data-table/data-table';
+import { actionsColumn, DataTable } from '@/components/data-table/data-table';
 import { DataTablePager } from '@/components/data-table/data-table-pager';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
@@ -98,51 +98,46 @@ export function KnowledgeArticlesTable({ page, search }: KnowledgeArticlesTableP
             ? t('knowledge:noAuthor')
             : t('knowledge:participantAttribution', { name: row.original.author_first_name }),
       },
-      {
-        id: 'actions',
-        header: t('knowledge:columnActions'),
-        cell: ({ row }) => (
-          <div className="flex flex-wrap gap-2">
-            {row.original.story_status === 'submitted' ? (
-              <Button
-                type="button"
-                size="sm"
-                disabled={busyId === row.original.id}
-                data-testid={`knowledge-start-review-${row.original.id}`}
-                onClick={() =>
-                  void mutateRow(row.original.id, () =>
-                    transitionParticipantStory(
-                      supabase,
-                      row.original.id,
-                      'submitted',
-                      'in_review',
-                      null,
-                    ),
-                  )
-                }
-              >
-                {t('knowledge:startReview')}
-              </Button>
-            ) : null}
+      actionsColumn<KnowledgeArticleListRow>(t('knowledge:columnActions'), ({ row }) => (
+        <>
+          {row.original.story_status === 'submitted' ? (
             <Button
               type="button"
               size="sm"
-              variant="destructive"
-              className="bg-destructive text-white hover:bg-destructive/90"
               disabled={busyId === row.original.id}
-              data-testid={`knowledge-delete-${row.original.id}`}
-              onClick={() => {
-                if (!window.confirm(t('knowledge:deleteConfirm'))) return;
+              data-testid={`knowledge-start-review-${row.original.id}`}
+              onClick={() =>
                 void mutateRow(row.original.id, () =>
-                  deleteKnowledgeArticle(supabase, row.original.id),
-                );
-              }}
+                  transitionParticipantStory(
+                    supabase,
+                    row.original.id,
+                    'submitted',
+                    'in_review',
+                    null,
+                  ),
+                )
+              }
             >
-              {t('knowledge:delete')}
+              {t('knowledge:startReview')}
             </Button>
-          </div>
-        ),
-      },
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            disabled={busyId === row.original.id}
+            data-testid={`knowledge-delete-${row.original.id}`}
+            onClick={() => {
+              if (!window.confirm(t('knowledge:deleteConfirm'))) return;
+              void mutateRow(row.original.id, () =>
+                deleteKnowledgeArticle(supabase, row.original.id),
+              );
+            }}
+          >
+            {t('knowledge:delete')}
+          </Button>
+        </>
+      )),
     ],
     [busyId, mutateRow, t],
   );

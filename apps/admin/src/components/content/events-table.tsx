@@ -1,4 +1,4 @@
-import { DataTable } from '@/components/data-table/data-table';
+import { actionsColumn, DataTable } from '@/components/data-table/data-table';
 import { DataTablePager } from '@/components/data-table/data-table-pager';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
@@ -140,25 +140,20 @@ export function EventsTable({ page, categories, search }: EventsTableProps) {
           return <LifecycleBadge lifecycle={lifecycle} />;
         },
       },
-      {
-        id: 'actions',
-        header: t('events:columnActions'),
-        enableSorting: false,
-        cell: ({ row }) => (
-          <Button
-            type="button"
-            size="sm"
-            variant="destructive"
-            disabled={busyId === row.original.id}
-            data-testid={`event-delete-${row.original.id}`}
-            onClick={() => {
-              if (window.confirm(t('events:deleteConfirm'))) void remove(row.original.id);
-            }}
-          >
-            {t('events:delete')}
-          </Button>
-        ),
-      },
+      actionsColumn<EventListRow>(t('events:columnActions'), ({ row }) => (
+        <Button
+          type="button"
+          size="sm"
+          variant="destructive"
+          disabled={busyId === row.original.id}
+          data-testid={`event-delete-${row.original.id}`}
+          onClick={() => {
+            if (window.confirm(t('events:deleteConfirm'))) void remove(row.original.id);
+          }}
+        >
+          {t('events:delete')}
+        </Button>
+      )),
     ],
     [busyId, locale, remove, t],
   );

@@ -1,9 +1,18 @@
 import { EmptyState } from '@/components/layout/empty-state';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, StableLabel } from '@/components/ui/button';
 import { TableCard } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
+import {
+  Table,
+  TableActions,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
@@ -126,96 +135,97 @@ export function ServicesTable({
         </label>
       </div>
       <TableCard>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left">
-              <tr>
-                <th className="p-3">{t('services:columnTitle')}</th>
-                <th className="p-3">{t('services:columnCategory')}</th>
-                <th className="p-3">{t('services:columnStatus')}</th>
-                <th className="p-3">{t('services:columnInterests')}</th>
-                <th className="p-3">{t('services:columnUpdated')}</th>
-                <th className="p-3">{t('services:columnActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.rows.map((row) => {
-                const lifecycle = getServiceLifecycle({
-                  status: row.status,
-                  publishedAt: row.published_at,
-                  expiresAt: row.expires_at,
-                });
-                return (
-                  <tr key={row.id} className="border-t" data-testid={`service-row-${row.id}`}>
-                    <td className="p-3">
-                      <Link
-                        className="font-medium hover:underline"
-                        data-testid={`service-link-${row.id}`}
-                        to="/content/services/$serviceId"
-                        params={{ serviceId: row.id }}
-                      >
-                        {row.title.ca}
-                      </Link>
-                    </td>
-                    <td className="p-3">
-                      {categoryById.get(row.category_id)?.name[locale] ??
-                        categoryById.get(row.category_id)?.name.ca}
-                    </td>
-                    <td className="p-3">
-                      <Badge variant="secondary">
-                        {t(`services:status${capitalize(lifecycle)}`)}
-                      </Badge>
-                    </td>
-                    <td
-                      className="p-3 tabular-nums"
-                      data-testid={`service-interest-count-${row.id}`}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('services:columnTitle')}</TableHead>
+              <TableHead>{t('services:columnCategory')}</TableHead>
+              <TableHead>{t('services:columnStatus')}</TableHead>
+              <TableHead>{t('services:columnInterests')}</TableHead>
+              <TableHead>{t('services:columnUpdated')}</TableHead>
+              <TableHead className="text-end">{t('services:columnActions')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {page.rows.map((row) => {
+              const lifecycle = getServiceLifecycle({
+                status: row.status,
+                publishedAt: row.published_at,
+                expiresAt: row.expires_at,
+              });
+              return (
+                <TableRow key={row.id} data-testid={`service-row-${row.id}`}>
+                  <TableCell>
+                    <Link
+                      className="font-medium hover:underline"
+                      data-testid={`service-link-${row.id}`}
+                      to="/content/services/$serviceId"
+                      params={{ serviceId: row.id }}
                     >
-                      {row.interest_count}
-                    </td>
-                    <td className="p-3">
-                      {new Date(row.updated_at).toLocaleString(i18n.resolvedLanguage)}
-                    </td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap gap-2">
-                        {row.status === 'draft' || row.status === 'published' ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={busyId === row.id}
-                            data-testid={`service-publish-${row.id}`}
-                            onClick={() =>
-                              void mutate(row.id, () =>
-                                setPublished(row, row.status !== 'published'),
-                              )
-                            }
-                          >
-                            {row.status === 'published'
-                              ? t('services:unpublish')
-                              : t('services:publish')}
-                          </Button>
-                        ) : null}
+                      {row.title.ca}
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    {categoryById.get(row.category_id)?.name[locale] ??
+                      categoryById.get(row.category_id)?.name.ca}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
+                      {t(`services:status${capitalize(lifecycle)}`)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell
+                    className="tabular-nums"
+                    data-testid={`service-interest-count-${row.id}`}
+                  >
+                    {row.interest_count}
+                  </TableCell>
+                  <TableCell>
+                    {new Date(row.updated_at).toLocaleString(i18n.resolvedLanguage)}
+                  </TableCell>
+                  <TableCell>
+                    <TableActions>
+                      {row.status === 'draft' || row.status === 'published' ? (
                         <Button
                           type="button"
                           size="sm"
-                          variant="destructive"
+                          variant="outline"
                           disabled={busyId === row.id}
-                          data-testid={`service-delete-${row.id}`}
-                          onClick={() => {
-                            if (window.confirm(t('services:deleteConfirm')))
-                              void mutate(row.id, () => deleteAdminService(supabase, row.id));
-                          }}
+                          data-testid={`service-publish-${row.id}`}
+                          onClick={() =>
+                            void mutate(row.id, () => setPublished(row, row.status !== 'published'))
+                          }
                         >
-                          {t('services:delete')}
+                          <StableLabel
+                            label={
+                              row.status === 'published'
+                                ? t('services:unpublish')
+                                : t('services:publish')
+                            }
+                            labels={[t('services:publish'), t('services:unpublish')]}
+                          />
                         </Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      ) : null}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={busyId === row.id}
+                        data-testid={`service-delete-${row.id}`}
+                        onClick={() => {
+                          if (window.confirm(t('services:deleteConfirm')))
+                            void mutate(row.id, () => deleteAdminService(supabase, row.id));
+                        }}
+                      >
+                        {t('services:delete')}
+                      </Button>
+                    </TableActions>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </TableCard>
       {page.rows.length === 0 ? (
         <EmptyState>

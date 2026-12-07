@@ -1,8 +1,8 @@
-import { DataTable } from '@/components/data-table/data-table';
+import { actionsColumn, DataTable } from '@/components/data-table/data-table';
 import { DataTablePager } from '@/components/data-table/data-table-pager';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, StableLabel } from '@/components/ui/button';
 import { TableCard } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
 import { safeAsync } from '@/lib/observability';
@@ -110,46 +110,41 @@ export function AnnouncementsTable({ page, search }: AnnouncementsTableProps) {
         header: t('columnExpiry'),
         cell: ({ row }) => formatDate(row.original.expires_at, locale, t('none')),
       },
-      {
-        id: 'actions',
-        header: t('columnActions'),
-        enableSorting: false,
-        cell: ({ row }) => (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busyId === row.original.id}
-              data-testid={`announcement-pin-${row.original.id}`}
-              onClick={() =>
-                void mutateRow(
-                  () => setAnnouncementPinned(supabase, row.original.id, !row.original.is_pinned),
-                  row.original.id,
-                )
-              }
-            >
-              {row.original.is_pinned ? t('unpin') : t('pin')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              disabled={busyId === row.original.id}
-              data-testid={`announcement-delete-${row.original.id}`}
-              onClick={() => {
-                if (!window.confirm(t('deleteConfirm'))) return;
-                void mutateRow(
-                  () => deleteAnnouncement(supabase, row.original.id),
-                  row.original.id,
-                );
-              }}
-            >
-              {t('delete')}
-            </Button>
-          </div>
-        ),
-      },
+      actionsColumn<AnnouncementListRow>(t('columnActions'), ({ row }) => (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busyId === row.original.id}
+            data-testid={`announcement-pin-${row.original.id}`}
+            onClick={() =>
+              void mutateRow(
+                () => setAnnouncementPinned(supabase, row.original.id, !row.original.is_pinned),
+                row.original.id,
+              )
+            }
+          >
+            <StableLabel
+              label={row.original.is_pinned ? t('unpin') : t('pin')}
+              labels={[t('pin'), t('unpin')]}
+            />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            disabled={busyId === row.original.id}
+            data-testid={`announcement-delete-${row.original.id}`}
+            onClick={() => {
+              if (!window.confirm(t('deleteConfirm'))) return;
+              void mutateRow(() => deleteAnnouncement(supabase, row.original.id), row.original.id);
+            }}
+          >
+            {t('delete')}
+          </Button>
+        </>
+      )),
     ],
     [busyId, locale, mutateRow, t],
   );

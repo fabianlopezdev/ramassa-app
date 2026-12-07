@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { TableCard } from '@/components/ui/card';
 import {
   Table,
+  TableActions,
   TableBody,
   TableCell,
   TableHead,
@@ -78,14 +79,16 @@ export function DeletionRequestsTable({ requests }: DeletionRequestsTableProps) 
                   </TableCell>
                   <TableCell>{new Date(request.created_at).toLocaleDateString(locale)}</TableCell>
                   <TableCell>
-                    <Button asChild size="lg" variant="outline">
-                      <Link
-                        to="/participants/$participantId"
-                        params={{ participantId: request.profile_id }}
-                      >
-                        {t('deletionRequestOpen')}
-                      </Link>
-                    </Button>
+                    <TableActions>
+                      <Button asChild size="lg" variant="outline">
+                        <Link
+                          to="/participants/$participantId"
+                          params={{ participantId: request.profile_id }}
+                        >
+                          {t('deletionRequestOpen')}
+                        </Link>
+                      </Button>
+                    </TableActions>
                   </TableCell>
                 </TableRow>
               ))}

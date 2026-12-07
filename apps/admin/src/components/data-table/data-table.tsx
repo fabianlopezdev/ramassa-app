@@ -18,6 +18,7 @@
 
 import {
   Table,
+  TableActions,
   TableBody,
   TableCell,
   TableHead,
@@ -28,11 +29,40 @@ import {
   flexRender,
   getCoreRowModel,
   useReactTable,
+  type CellContext,
   type ColumnDef,
+  type RowData,
   type SortingState,
 } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+
+declare module '@tanstack/react-table' {
+  // The type parameters must match TanStack's own declaration to merge with it.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData extends RowData, TValue> {
+    /** `end`: the header and the cells sit at the row's end edge (RAPP-989). */
+    readonly align?: 'end';
+  }
+}
+
+/**
+ * The actions column of a table (RAPP-989): header and buttons at the row's
+ * end edge, the buttons in `TableActions` so the destructive one, put last,
+ * lines up on every row. Never sortable.
+ */
+export function actionsColumn<TRow>(
+  header: string,
+  cell: (context: CellContext<TRow, unknown>) => ReactNode,
+): ColumnDef<TRow, unknown> {
+  return {
+    id: 'actions',
+    header,
+    enableSorting: false,
+    meta: { align: 'end' },
+    cell: (context) => <TableActions>{cell(context)}</TableActions>,
+  };
+}
 
 export interface DataTableProps<TRow> {
   readonly columns: ColumnDef<TRow, unknown>[];
@@ -82,6 +112,7 @@ export function DataTable<TRow>({
               return (
                 <TableHead
                   key={header.id}
+                  className={header.column.columnDef.meta?.align === 'end' ? 'text-end' : undefined}
                   // Announced, not just painted: an arrow glyph tells a screen
                   // reader nothing, and this is the control staff use most.
                   aria-sort={
@@ -121,7 +152,10 @@ export function DataTable<TRow>({
         {table.getRowModel().rows.map((row) => (
           <TableRow key={row.id}>
             {row.getVisibleCells().map((cell) => (
-              <TableCell key={cell.id}>
+              <TableCell
+                key={cell.id}
+                className={cell.column.columnDef.meta?.align === 'end' ? 'text-end' : undefined}
+              >
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </TableCell>
             ))}

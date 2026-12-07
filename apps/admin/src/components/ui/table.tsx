@@ -117,4 +117,30 @@ function TableCaption({ className, ...props }: React.ComponentProps<'caption'>) 
   );
 }
 
-export { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow };
+/**
+ * The ONE row actions cell content (RAPP-989). The buttons end at the row's
+ * end edge on one line, so the last one, the destructive action, lines up on
+ * every row whatever comes before it. Put the destructive action last, and
+ * wrap a switching label in `StableLabel`. Its column header is end-aligned
+ * too: `TableHead className="text-end"`, or `actionsColumn()` in a DataTable.
+ */
+function TableActions({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="table-actions"
+      className={cn('flex items-center justify-end gap-2 whitespace-nowrap', className)}
+      {...props}
+    />
+  );
+}
+
+export {
+  Table,
+  TableActions,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+};

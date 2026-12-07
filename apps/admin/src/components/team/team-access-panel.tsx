@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
+  TableActions,
   TableBody,
   TableCell,
   TableHead,
@@ -241,59 +242,61 @@ export function TeamAccessPanel({
                     <TableCell>
                       {member.is_active ? t('statusActive') : t('statusInactive')}
                     </TableCell>
-                    <TableCell className="space-x-2 whitespace-nowrap text-end">
-                      {member.is_active ? (
-                        <>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setEditingMemberId(member.profile_id)}
-                            aria-label={t('team.editAccessFor', { name: member.email })}
-                          >
-                            {t('team.editAccess')}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                              setAccountAction({
-                                kind: 'sign-out-everywhere',
-                                profileId: member.profile_id,
-                              })
-                            }
-                            aria-label={`${t('auth:signOutEverywhereAction')} ${member.email}`}
-                          >
-                            {t('auth:signOutEverywhereAction')}
-                          </Button>
-                          {member.profile_id === currentUserId ? null : (
+                    <TableCell>
+                      <TableActions>
+                        {member.is_active ? (
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setEditingMemberId(member.profile_id)}
+                              aria-label={t('team.editAccessFor', { name: member.email })}
+                            >
+                              {t('team.editAccess')}
+                            </Button>
                             <Button
                               type="button"
                               variant="ghost"
                               size="sm"
                               onClick={() =>
                                 setAccountAction({
-                                  kind: 'reset-second-factor',
+                                  kind: 'sign-out-everywhere',
                                   profileId: member.profile_id,
                                 })
                               }
-                              aria-label={`${t('auth:secondFactorResetAction')} ${member.email}`}
+                              aria-label={`${t('auth:signOutEverywhereAction')} ${member.email}`}
                             >
-                              {t('auth:secondFactorResetAction')}
+                              {t('auth:signOutEverywhereAction')}
                             </Button>
-                          )}
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => setRemoveProfileId(member.profile_id)}
-                            aria-label={t('team.removeFor', { name: member.email })}
-                          >
-                            {t('remove')}
-                          </Button>
-                        </>
-                      ) : null}
+                            {member.profile_id === currentUserId ? null : (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() =>
+                                  setAccountAction({
+                                    kind: 'reset-second-factor',
+                                    profileId: member.profile_id,
+                                  })
+                                }
+                                aria-label={`${t('auth:secondFactorResetAction')} ${member.email}`}
+                              >
+                                {t('auth:secondFactorResetAction')}
+                              </Button>
+                            )}
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => setRemoveProfileId(member.profile_id)}
+                              aria-label={t('team.removeFor', { name: member.email })}
+                            >
+                              {t('remove')}
+                            </Button>
+                          </>
+                        ) : null}
+                      </TableActions>
                     </TableCell>
                   </TableRow>
                 );

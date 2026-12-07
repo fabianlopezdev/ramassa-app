@@ -63,4 +63,35 @@ function Button({
   );
 }
 
-export { Button, buttonVariants };
+/**
+ * A button label that switches (Fixa / Desfixa, Publica / Despublica) at the
+ * width of its LONGEST wording (RAPP-989), so the same button is the same
+ * width on every row and the buttons after it line up. Every wording sits in
+ * one grid cell; the ones not shown are invisible, so they hold the width but
+ * are not read out or part of the button's name.
+ */
+function StableLabel({
+  label,
+  labels,
+}: {
+  /** The wording shown now. */
+  readonly label: string;
+  /** Every wording this button can show, `label` included. */
+  readonly labels: readonly string[];
+}) {
+  return (
+    <span data-slot="stable-label" className="inline-grid">
+      {[label, ...labels.filter((other) => other !== label)].map((wording, index) => (
+        <span
+          key={wording}
+          aria-hidden={index === 0 ? undefined : true}
+          className={cn('col-start-1 row-start-1', index > 0 && 'invisible')}
+        >
+          {wording}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export { Button, buttonVariants, StableLabel };

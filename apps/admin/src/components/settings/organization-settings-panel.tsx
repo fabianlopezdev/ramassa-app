@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
+  TableActions,
   TableBody,
   TableCell,
   TableHead,
@@ -485,15 +486,17 @@ export function OrganizationSettingsPanel({
                       </TableCell>
                       <TableCell>{document.uploader_name}</TableCell>
                       <TableCell>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => downloadDocument(document)}
-                          disabled={pending !== null}
-                        >
-                          {t('download')}
-                        </Button>
+                        <TableActions>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => downloadDocument(document)}
+                            disabled={pending !== null}
+                          >
+                            {t('download')}
+                          </Button>
+                        </TableActions>
                       </TableCell>
                     </TableRow>
                   ))}
