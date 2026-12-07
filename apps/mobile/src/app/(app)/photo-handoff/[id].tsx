@@ -14,6 +14,7 @@ import { ActionScreen } from '@/components/layout/screen-action';
 import { screenContentClassName } from '@/components/layout/screen-spacing';
 import { compressNativeStoryImage } from '@/lib/native-image-compression';
 import { mobileClientEnv, supabase } from '@/lib/supabase';
+import { uploadFile } from '@/lib/uploads';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { useQuery } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
@@ -30,7 +31,6 @@ import {
   photoHandoffState,
 } from '@ramassa/shared/photo-handoff';
 import { tokens } from '@ramassa/shared/tokens';
-import { uploadFile } from '@ramassa/shared/upload-client';
 
 export default function PhotoHandoffScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();

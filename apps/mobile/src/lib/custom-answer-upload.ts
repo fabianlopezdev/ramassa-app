@@ -18,10 +18,10 @@ import {
   uploadsAvailable,
   type FileAnswer,
 } from '@ramassa/shared/intake-builder';
-import { uploadFile } from '@ramassa/shared/upload-client';
 import { compressNativeStoryImage } from './native-image-compression';
 import { readFileBytes } from './read-file-bytes';
 import { mobileClientEnv, supabase } from './supabase';
+import { uploadFile } from './uploads';
 
 const IMAGE_PICKER_ORIGINAL_QUALITY = 1;
 

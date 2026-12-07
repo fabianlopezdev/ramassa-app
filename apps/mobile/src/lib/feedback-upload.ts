@@ -1,5 +1,5 @@
-import { uploadFile } from '@ramassa/shared/upload-client';
 import { compressNativeStoryImage } from './native-image-compression';
+import { uploadFile } from './uploads';
 
 export interface FeedbackImageDraft {
   readonly uri: string;

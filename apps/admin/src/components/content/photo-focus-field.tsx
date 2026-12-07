@@ -8,7 +8,7 @@
  * is stored. The reset goes back to it. Same rules as the phone's picker:
  * `@ramassa/shared/photo-focus`.
  */
-import { useAuthenticatedMediaUrl } from '@/components/content/authenticated-media-image';
+import { useMediaImageSource } from '@/components/content/authenticated-media-image';
 import { Button } from '@/components/ui/button';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import {
@@ -204,7 +204,7 @@ export function PhotoFocusField({
 }: PhotoFocusFieldProps) {
   const { session } = useAuth();
   const fileUrl = useFileObjectUrl(file);
-  const storedUrl = useAuthenticatedMediaUrl(
+  const storedUrl = useMediaImageSource(
     file === null ? objectKey : null,
     mediaWorkerUrl,
     session?.access_token,

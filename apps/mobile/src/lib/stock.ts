@@ -24,10 +24,10 @@ import {
   type ReturnCondition,
 } from '@ramassa/shared/equipment';
 import { AppError } from '@ramassa/shared/errors';
-import { uploadFile } from '@ramassa/shared/upload-client';
 import { itemTypesKey } from './handover';
 import { compressNativeStoryImage } from './native-image-compression';
 import { mobileClientEnv, supabase } from './supabase';
+import { uploadFile } from './uploads';
 
 const SIGNED_OUT = 'signed-out';
 const stockRoot = (userId: string) => ['stock', userId] as const;

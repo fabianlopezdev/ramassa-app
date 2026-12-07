@@ -15,7 +15,6 @@ import {
 } from '@ramassa/shared/knowledge';
 import type { LanguageCode } from '@ramassa/shared/schemas';
 import { STORY_CONSENT_VERSION } from '@ramassa/shared/story-submission';
-import { uploadFile } from '@ramassa/shared/upload-client';
 import type { CompressedNativeStoryImage } from './native-image-compression-core';
 import { isNetworkStateOnline } from './network-status';
 import { logger } from './observability';
@@ -23,6 +22,7 @@ import { playerKnowledgeArticlesQueryKey, playerKnowledgeQueryRoot } from './pla
 import { cachedListItemInitialDataOptions } from './query-persistence';
 import { requireStorySubmissionOnline } from './story-submission-policy';
 import { mobileClientEnv, supabase } from './supabase';
+import { uploadFile } from './uploads';
 
 const playerKnowledgeCategoriesQueryKey = (userId: string) =>
   [playerKnowledgeQueryRoot, 'categories', userId] as const;

@@ -1,9 +1,9 @@
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { AppError } from '@ramassa/shared/errors';
 import { setOwnProfilePhoto } from '@ramassa/shared/profile';
-import { uploadFile } from '@ramassa/shared/upload-client';
 import { compressNativeStoryImage } from './native-image-compression';
 import { mobileClientEnv, supabase } from './supabase';
+import { uploadFile } from './uploads';
 
 export async function saveProfilePhoto(
   profileId: string,

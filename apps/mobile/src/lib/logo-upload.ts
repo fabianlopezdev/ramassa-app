@@ -6,10 +6,10 @@
  */
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { AppError } from '@ramassa/shared/errors';
-import { uploadFile } from '@ramassa/shared/upload-client';
 import type { PickedPhoto } from './content-upload';
 import { readFileBytes } from './read-file-bytes';
 import { mobileClientEnv, supabase } from './supabase';
+import { uploadFile } from './uploads';
 
 const LOGO_WIDTH = 512;
 

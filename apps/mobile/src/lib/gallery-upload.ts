@@ -6,10 +6,11 @@ import type { MediaItemInput, MediaPrivacy } from '@ramassa/shared/media';
 import { MEDIA_CONSENT_VERSION } from '@ramassa/shared/media';
 import type { PhotoFocus } from '@ramassa/shared/photo-focus';
 import { tokens } from '@ramassa/shared/tokens';
-import { uploadFile, type UploadFileContent } from '@ramassa/shared/upload-client';
+import { type UploadFileContent } from '@ramassa/shared/upload-client';
 import type { MediaUploadDraft } from './media-upload-policy';
 import { compressNativeStoryImage } from './native-image-compression';
 import { prepareNativeGalleryVideo } from './native-media-upload';
+import { uploadFile } from './uploads';
 
 const VIDEO_THUMBNAIL_TIME_SECONDS = 0;
 const VIDEO_THUMBNAIL_JPEG_QUALITY = 0.72;

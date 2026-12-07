@@ -1,3 +1,4 @@
+import { rememberPlaceholderFromBlob, useMediaPlaceholderUrl } from '@/lib/media-placeholders';
 import { logger } from '@/lib/observability';
 import { useEffect, useState } from 'react';
 import { AppError } from '@ramassa/shared/errors';
@@ -80,6 +81,11 @@ export function useAuthenticatedMediaUrl(
       mediaWorkerUrl,
       accessToken,
       fetchImplementation: (input, init) => fetch(input, { ...init, signal: controller.signal }),
+      // The bytes are here anyway: an image without a blur gets one (RAPP-991).
+      createObjectUrl: (blob) => {
+        void rememberPlaceholderFromBlob(objectKeyOrUrl, blob);
+        return URL.createObjectURL(blob);
+      },
     })
       .then((loadedUrl) => {
         objectUrl = loadedUrl;
@@ -104,6 +110,23 @@ export function useAuthenticatedMediaUrl(
   return resolvedUrl;
 }
 
+/**
+ * What an image element shows (RAPP-991): the image once it has loaded, its
+ * blurhash stand-in until then, or null when neither is known yet. Every
+ * dashboard image of an uploaded file reads its source here.
+ */
+export function useMediaImageSource(
+  objectKeyOrUrl: string | null,
+  mediaWorkerUrl: string,
+  accessToken: string | undefined,
+): string | null {
+  const resolvedUrl = useAuthenticatedMediaUrl(objectKeyOrUrl, mediaWorkerUrl, accessToken);
+  const placeholderUrl = useMediaPlaceholderUrl(
+    objectKeyOrUrl !== null && !isAbsoluteHttpUrl(objectKeyOrUrl) ? objectKeyOrUrl : null,
+  );
+  return resolvedUrl ?? placeholderUrl;
+}
+
 export function AuthenticatedMediaImage({
   objectKeyOrUrl,
   mediaWorkerUrl,
@@ -111,8 +134,8 @@ export function AuthenticatedMediaImage({
   alt,
   className,
 }: AuthenticatedMediaImageProps) {
-  const resolvedUrl = useAuthenticatedMediaUrl(objectKeyOrUrl, mediaWorkerUrl, accessToken);
-  return resolvedUrl === null ? null : (
-    <img src={resolvedUrl} alt={alt} className={className} loading="lazy" />
+  const source = useMediaImageSource(objectKeyOrUrl, mediaWorkerUrl, accessToken);
+  return source === null ? null : (
+    <img src={source} alt={alt} className={className} loading="lazy" />
   );
 }

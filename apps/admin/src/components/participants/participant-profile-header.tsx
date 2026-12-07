@@ -1,4 +1,4 @@
-import { useAuthenticatedMediaUrl } from '@/components/content/authenticated-media-image';
+import { useMediaImageSource } from '@/components/content/authenticated-media-image';
 import { PlayerProfileBanner } from '@/components/participants/player-profile-banner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -22,7 +22,7 @@ export function ParticipantProfileHeader({
 }) {
   const { t, i18n } = useTranslation('participants');
   const { session } = useAuth();
-  const photoUrl = useAuthenticatedMediaUrl(
+  const photoUrl = useMediaImageSource(
     participant.avatar_url,
     mediaWorkerUrl,
     session?.access_token,

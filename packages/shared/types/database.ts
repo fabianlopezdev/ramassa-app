@@ -3790,6 +3790,44 @@ export type Database = {
           },
         ];
       };
+      media_placeholders: {
+        Row: {
+          blurhash: string;
+          created_at: string;
+          height: number;
+          object_key: string;
+          org_id: string;
+          uploader_id: string | null;
+          width: number;
+        };
+        Insert: {
+          blurhash: string;
+          created_at?: string;
+          height: number;
+          object_key: string;
+          org_id: string;
+          uploader_id?: string | null;
+          width: number;
+        };
+        Update: {
+          blurhash?: string;
+          created_at?: string;
+          height?: number;
+          object_key?: string;
+          org_id?: string;
+          uploader_id?: string | null;
+          width?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'media_placeholders_org_id_fkey';
+            columns: ['org_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       mentoring_notification_events: {
         Row: {
           created_at: string;
@@ -6960,6 +6998,24 @@ export type Database = {
       create_feedback_submission: {
         Args: { p_content: string; p_image_url: string; p_type: string };
         Returns: string;
+      };
+      media_placeholders_for: {
+        Args: { p_object_keys: string[] };
+        Returns: {
+          blurhash: string;
+          height: number;
+          object_key: string;
+          width: number;
+        }[];
+      };
+      record_media_placeholder: {
+        Args: {
+          p_blurhash: string;
+          p_height: number;
+          p_object_key: string;
+          p_width: number;
+        };
+        Returns: undefined;
       };
       send_feedback_submission: {
         Args: { p_answers?: Json; p_content: string; p_image_url: string; p_type: string };

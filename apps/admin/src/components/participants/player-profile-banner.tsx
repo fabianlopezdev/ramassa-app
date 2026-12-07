@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useMediaPlaceholderUrl } from '@/lib/media-placeholders';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -43,6 +44,8 @@ export function PlayerProfileBanner({
     mediaWorkerUrl,
     session?.access_token,
   );
+  // Its blur until the banner arrives, then the banner (RAPP-991).
+  const placeholderUrl = useMediaPlaceholderUrl(banner?.objectKey ?? null);
 
   useEffect(() => {
     let active = true;
@@ -107,7 +110,7 @@ export function PlayerProfileBanner({
   return (
     <>
       <img
-        src={imageUrl ?? DEFAULT_BANNER}
+        src={imageUrl ?? placeholderUrl ?? DEFAULT_BANNER}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 size-full object-cover"
@@ -138,7 +141,7 @@ export function PlayerProfileBanner({
           </div>
           <div className="relative aspect-[4/1] overflow-hidden rounded-lg bg-primary">
             <img
-              src={preview ?? imageUrl ?? DEFAULT_BANNER}
+              src={preview ?? imageUrl ?? placeholderUrl ?? DEFAULT_BANNER}
               alt={t('profileBanner.preview')}
               className="size-full object-cover"
               onLoad={() => {

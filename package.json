@@ -65,6 +65,7 @@
     "icons:fetch": "bun run scripts/generate-icons.ts --fetch",
     "icons:tabs": "bun run scripts/generate-tab-icons.ts",
     "db:types": "supabase gen types typescript --local > packages/shared/types/database.ts",
+    "media-placeholders:backfill": "bun run scripts/media-placeholders-backfill/run.ts",
     "push:scheduler:configure": "bun run scripts/configure-local-push-scheduler.ts",
     "push:catalog:generate": "bun run scripts/generate-push-edge-catalog.ts",
     "content:translate-french": "bun run scripts/translate-missing-french.ts",
@@ -104,6 +105,7 @@
     "playwright": "^1.62.0",
     "prettier": "^3.9.5",
     "react-i18next": "17.0.10",
+    "sharp": "0.35.5",
     "tailwindcss": "^3.4.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.64.0"

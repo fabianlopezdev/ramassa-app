@@ -26,6 +26,7 @@
         "playwright": "^1.62.0",
         "prettier": "^3.9.5",
         "react-i18next": "17.0.10",
+        "sharp": "0.35.5",
         "tailwindcss": "^3.4.0",
         "typescript": "~5.9.3",
         "typescript-eslint": "^8.64.0",
@@ -150,6 +151,7 @@
       "dependencies": {
         "@date-fns/tz": "1.5.0",
         "@supabase/supabase-js": "^2.110.7",
+        "blurhash": "^2.0.5",
         "date-fns": "4.4.0",
         "i18next": "26.3.6",
         "react-i18next": "17.0.10",
@@ -1379,6 +1381,8 @@
     "blake3-wasm": ["blake3-wasm@2.1.5", "", {}, "sha512-F1+K8EbfOZE49dtoPtmxUQrpXaBIl3ICvasLh+nJta0xkz+9kF/7uet9fLnwKqhDrmj6g+6K3Tw9yQPUg2ka5g=="],
 
     "bluebird": ["bluebird@3.4.7", "", {}, "sha512-iD3898SR7sWVRHbiQv+sHUtHnMvC1o3nW5rAcqnq3uOn07DSAppZYUkIGslDz6gXC7HfunPe7YVBgoEJASPcHA=="],
+
+    "blurhash": ["blurhash@2.0.5", "", {}, "sha512-cRygWd7kGBQO3VEhPiTgq4Wc43ctsM+o46urrmPOiuAe+07fzlSB9OJVdpgDL0jPqXUVQ9ht7aq7kxOeJHRK+w=="],
 
     "body-parser": ["body-parser@2.4.0", "", { "dependencies": { "bytes": "^3.1.2", "content-type": "^2.1.0", "debug": "^4.4.3", "http-errors": "^2.0.1", "iconv-lite": "^0.7.3", "on-finished": "^2.4.1", "qs": "^6.16.1", "raw-body": "^3.0.2", "type-is": "^2.1.0" } }, "sha512-Ifk1KcLrxaGt1occQagQNFNNOqRt1LFuehEnHHzB8Z6cRgIxRU1TBaiIsUiCdA+gy5PL7Y1IX31DNKkRmxtXjQ=="],
 

@@ -1,8 +1,9 @@
 import { AppError } from '@ramassa/shared/errors';
 import { createForumPost, type ForumPostInput } from '@ramassa/shared/forum';
 import type { PhotoFocus } from '@ramassa/shared/photo-focus';
-import { uploadFile, type UploadFileOptions } from '@ramassa/shared/upload-client';
+import { type UploadFileOptions } from '@ramassa/shared/upload-client';
 import type { CompressedNativeStoryImage } from './native-image-compression-core';
+import { uploadFile } from './uploads';
 
 export function requireForumWriteOnline(isOnline: boolean): void {
   if (!isOnline) throw new AppError('NETWORK-1');

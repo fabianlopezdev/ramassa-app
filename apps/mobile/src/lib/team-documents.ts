@@ -17,11 +17,12 @@ import {
   type InternalDocument,
 } from '@ramassa/shared/organization-settings';
 import { UPLOAD_CONTENT_TYPES, uploadContentTypeSchema } from '@ramassa/shared/schemas';
-import { buildMediaObjectUrl, uploadFile } from '@ramassa/shared/upload-client';
+import { buildMediaObjectUrl } from '@ramassa/shared/upload-client';
 import { documentFileName, documentUti } from './document-file';
 import { readFileBytes } from './read-file-bytes';
 import { shareFile } from './share-file';
 import { mobileClientEnv, supabase } from './supabase';
+import { uploadFile } from './uploads';
 
 const documentsRoot = (userId: string) => ['team', userId, 'documents'] as const;
 

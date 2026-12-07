@@ -3,7 +3,7 @@
  * authenticated media worker, or her initials on the brand colour when she has
  * none or it is still loading.
  */
-import { useAuthenticatedMediaUrl } from '@/components/content/authenticated-media-image';
+import { useMediaImageSource } from '@/components/content/authenticated-media-image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { accountInitials, type OwnAccount } from '@/lib/own-account';
@@ -20,11 +20,7 @@ export function AccountAvatar({
   readonly fallbackClassName?: string;
 }) {
   const { session } = useAuth();
-  const photoUrl = useAuthenticatedMediaUrl(
-    account.avatarUrl,
-    mediaWorkerUrl,
-    session?.access_token,
-  );
+  const photoUrl = useMediaImageSource(account.avatarUrl, mediaWorkerUrl, session?.access_token);
   return (
     <Avatar className={className} data-testid="user-avatar">
       {photoUrl === null ? null : (

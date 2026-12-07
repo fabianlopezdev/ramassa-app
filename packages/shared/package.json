@@ -46,6 +46,7 @@
     "./tab-news": "./tab-news.ts",
     "./forum": "./forum.ts",
     "./media": "./media.ts",
+    "./media-placeholders": "./media-placeholders.ts",
     "./attendance": "./attendance.ts",
     "./analytics": "./analytics.ts",
     "./data-exports": "./data-exports.ts",
@@ -76,6 +77,7 @@
   "dependencies": {
     "@date-fns/tz": "1.5.0",
     "@supabase/supabase-js": "^2.110.7",
+    "blurhash": "^2.0.5",
     "date-fns": "4.4.0",
     "i18next": "26.3.6",
     "react-i18next": "17.0.10",

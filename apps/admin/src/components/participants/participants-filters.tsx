@@ -270,10 +270,7 @@ function FilterSelect({
         value={value === allValue ? 'all' : `value:${value}`}
         onValueChange={(next) => onSelect(next === 'all' ? allValue : next.slice(6))}
       >
-        <SelectTrigger
-          id={id}
-          className="w-full min-w-0"
-        >
+        <SelectTrigger id={id} className="w-full min-w-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper">

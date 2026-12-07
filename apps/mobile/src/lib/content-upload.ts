@@ -5,9 +5,9 @@
  */
 import { AppError } from '@ramassa/shared/errors';
 import type { UploadFolder } from '@ramassa/shared/schemas';
-import { uploadFile } from '@ramassa/shared/upload-client';
 import { compressNativeStoryImage } from './native-image-compression';
 import { mobileClientEnv, supabase } from './supabase';
+import { uploadFile } from './uploads';
 
 export interface PickedPhoto {
   readonly uri: string;
