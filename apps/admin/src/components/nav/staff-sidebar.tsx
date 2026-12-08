@@ -42,7 +42,7 @@ import { useMenuAttention } from '@/lib/use-menu-attention';
 import { cn } from '@/lib/utils';
 import { Link, useLocation, useMatches } from '@tanstack/react-router';
 import { ChevronRight, Scale, type LucideIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@ramassa/shared/auth';
 import type { LayoutDirection } from '@ramassa/shared/i18n';
@@ -69,6 +69,18 @@ import { formatAttentionCount } from '@ramassa/shared/staff-attention';
  */
 const NAV_BUTTON_CLASS =
   'relative h-auto min-h-9 leading-snug [&>span:last-child]:text-clip before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-sidebar-primary before:opacity-0 data-active:font-normal data-active:before:opacity-100 data-active:[&>svg]:text-sidebar-primary group-data-[collapsible=icon]:before:inset-y-1.5';
+
+/**
+ * The scrolling body of the menu (RAPP-999). shadcn hides its overflow in the
+ * icon rail, so a menu taller than the window left the lower icons out of
+ * reach. Here the rail scrolls up and down, with no scrollbar drawn
+ * (`no-scrollbar` comes from shadcn) and no sideways scroll. `cn` inside
+ * `SidebarContent` drops shadcn's icon-mode `overflow-hidden` for this
+ * `overflow-auto` of the same variant, and Tailwind writes `overflow-x` after
+ * `overflow`, so the sideways axis stays hidden.
+ */
+export const SIDEBAR_CONTENT_CLASS =
+  'pt-2 group-data-[collapsible=icon]:overflow-auto group-data-[collapsible=icon]:overflow-x-hidden';
 
 export function sidebarSideForDirection(direction: LayoutDirection): 'left' | 'right' {
   return direction === 'rtl' ? 'right' : 'left';
@@ -146,7 +158,7 @@ export function StaffSidebar() {
           textClassName="group-data-[collapsible=icon]:hidden"
         />
       </SidebarHeader>
-      <SidebarContent className="pt-2">
+      <SidebarContent className={SIDEBAR_CONTENT_CLASS}>
         {/* One named navigation landmark around every group. */}
         <nav aria-label={t('nav:a11y.staffSidebar')} className="flex flex-col">
           {groups.map((group) => (
@@ -490,6 +502,11 @@ function NavItemRow({
       ? null
       : t(ATTENTION_LABEL_KEYS[kind], { count });
   const name = countName === null ? label : `${label}, ${countName}`;
+  // The current page's entry scrolls into sight in the open menu and in the rail (RAPP-999).
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (isActive) linkRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [isActive]);
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -503,6 +520,7 @@ function NavItemRow({
           under /participants/referrals); exact matching leaves the marking
           to the one item chosen above. */}
         <Link
+          ref={linkRef}
           to={item.to}
           activeOptions={{ exact: true, includeSearch: false }}
           aria-current={isActive ? 'page' : undefined}
