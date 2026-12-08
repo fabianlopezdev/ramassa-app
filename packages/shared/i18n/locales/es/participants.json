@@ -87,7 +87,7 @@
   "statusActionDeactivate": "Desactiva",
   "statusChangeFailed": "No hemos podido cambiar el estado. Inténtalo de nuevo.",
   "notesEmpty": "Todavía no hay ninguna nota sobre esta participante.",
-  "notesAppendOnly": "Las notas no se pueden editar ni eliminar: son el registro de lo que sabía el equipo y cuándo.",
+  "notesAppendOnly": "Las notas no se pueden editar ni eliminar.",
   "noteAddLabel": "Añade una nota",
   "noteAddPlaceholder": "¿Qué hay que recordar de esta conversación?",
   "noteAddAction": "Añade la nota",
