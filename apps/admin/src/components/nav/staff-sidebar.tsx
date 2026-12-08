@@ -442,13 +442,30 @@ function NavFold({
 }) {
   const { t } = useTranslation('admin');
   const [isOpen, setIsOpen] = useFoldState(foldKey, holdsActive);
+  // A fold opened by a click at the bottom of the menu brings its rows into
+  // sight (RAPP-999). Only a click scrolls: a fold opened by the page she is
+  // on leaves the scrolling to the active entry.
+  const contentRef = useRef<HTMLDivElement>(null);
+  const isOpenedByClick = useRef(false);
+  useEffect(() => {
+    if (!isOpen || !isOpenedByClick.current) return;
+    isOpenedByClick.current = false;
+    contentRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen]);
   const shownCount = !isOpen && count !== null ? count : 0;
   const countName =
     formatAttentionCount(shownCount) === null
       ? null
       : t(ATTENTION_FOLD_LABEL_KEY, { count: shownCount });
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} asChild>
+    <Collapsible
+      open={isOpen}
+      onOpenChange={(open) => {
+        isOpenedByClick.current = open;
+        setIsOpen(open);
+      }}
+      asChild
+    >
       <SidebarMenuItem data-testid={`staff-nav-fold-${testId}`}>
         <CollapsibleTrigger asChild>
           <SidebarMenuButton
@@ -469,7 +486,7 @@ function NavFold({
           </SidebarMenuButton>
         </CollapsibleTrigger>
         <MenuCountBadge count={shownCount} placement="fold" />
-        <CollapsibleContent>
+        <CollapsibleContent ref={contentRef}>
           <SidebarMenuSub className="me-0 pe-0">{children}</SidebarMenuSub>
         </CollapsibleContent>
       </SidebarMenuItem>

@@ -1,7 +1,7 @@
 import { DetailSection } from '@/components/detail/detail-section';
+import { BackLink } from '@/components/layout/back-link';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardTitle, TableCard } from '@/components/ui/card';
 import {
   Table,
@@ -12,7 +12,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -106,9 +105,7 @@ export function AttendanceOccurrenceReport({ sheet: loaded }: { readonly sheet: 
 
   return (
     <Page>
-      <Button asChild variant="ghost" className="w-fit">
-        <Link to="/attendance">{t('reportBack')}</Link>
-      </Button>
+      <BackLink to="/attendance">{t('reportBack')}</BackLink>
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">
           {resolveLocalizedText(sheet.event.title, language)?.text ?? sheet.event.title.ca}

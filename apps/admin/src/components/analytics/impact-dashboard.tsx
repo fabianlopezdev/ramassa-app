@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { isReversedPeriod, isUsablePeriod } from '@/lib/date-period';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ImpactReport, ImpactReportFilters } from '@ramassa/shared/analytics';
@@ -26,19 +27,6 @@ interface FilterValues {
   readonly categoryId: string;
   /** Empty string means every entity. */
   readonly collaboratingEntityId: string;
-}
-
-const COMPLETE_DATE = /^\d{4}-\d{2}-\d{2}$/;
-// While a year is typed digit by digit, the browser reports 0002, 0020, 0202 as full dates.
-// The club's data starts long after 2000, so a smaller year is one still being typed.
-const FIRST_USABLE_YEAR = 2000;
-
-function isCompleteDate(value: string): boolean {
-  return COMPLETE_DATE.test(value) && Number(value.slice(0, 4)) >= FIRST_USABLE_YEAR;
-}
-
-function isUsablePeriod(startDate: string, endDate: string): boolean {
-  return isCompleteDate(startDate) && isCompleteDate(endDate) && startDate <= endDate;
 }
 
 function sameFilterValues(a: FilterValues, b: FilterValues): boolean {
@@ -79,10 +67,7 @@ export function ImpactDashboard({
     setValues(reportValues);
   }
 
-  const periodIsReversed =
-    isCompleteDate(values.startDate) &&
-    isCompleteDate(values.endDate) &&
-    values.startDate > values.endDate;
+  const periodIsReversed = isReversedPeriod(values.startDate, values.endDate);
 
   function applyFilters(change: Partial<FilterValues>) {
     const next = { ...values, ...change };

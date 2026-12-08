@@ -18,6 +18,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { downloadExportCsv, downloadExportXlsx } from '@/lib/data-export-download';
 import type { DataExportSearch } from '@/lib/data-export-search';
+import { isReversedPeriod, isUsableOpenPeriod } from '@/lib/date-period';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
 import { Link } from '@tanstack/react-router';
@@ -311,6 +312,18 @@ export function DataExportWorkspace({
   const [actors, setActors] = useState<readonly AuditLogActor[]>([]);
   const startId = useId();
   const endId = useId();
+  // The audit dates as typed (RAPP-1003): the address takes them only once the
+  // period is usable, so a year typed digit by digit reloads nothing.
+  const searchPeriod = { start: search.start ?? '', end: search.end ?? '' };
+  const [typedPeriod, setTypedPeriod] = useState(searchPeriod);
+  const [seenPeriod, setSeenPeriod] = useState(searchPeriod);
+  // The address can change from outside (Back, a link). Follow it during render, so the
+  // field in use keeps its focus.
+  if (seenPeriod.start !== searchPeriod.start || seenPeriod.end !== searchPeriod.end) {
+    setSeenPeriod(searchPeriod);
+    setTypedPeriod(searchPeriod);
+  }
+  const periodIsReversed = isReversedPeriod(typedPeriod.start, typedPeriod.end);
 
   // The person filter's list. On failure it stays empty and the page still works.
   useEffect(() => {
@@ -393,6 +406,15 @@ export function DataExportWorkspace({
   // Every audit filter applies at once and starts again from the first page.
   function apply(next: Partial<DataExportSearch>) {
     onSearchChange({ ...search, ...next, cursorAt: undefined, cursorId: undefined });
+  }
+
+  // A date applies once the period is usable: each end empty or complete, in order.
+  function applyPeriod(change: Partial<typeof typedPeriod>) {
+    const next = { ...typedPeriod, ...change };
+    setTypedPeriod(next);
+    if (!isUsableOpenPeriod(next.start, next.end)) return;
+    if (next.start === searchPeriod.start && next.end === searchPeriod.end) return;
+    apply({ start: next.start || undefined, end: next.end || undefined });
   }
 
   return (
@@ -492,8 +514,8 @@ export function DataExportWorkspace({
             <Input
               id={startId}
               type="date"
-              value={search.start ?? ''}
-              onChange={(event) => apply({ start: event.target.value || undefined })}
+              value={typedPeriod.start}
+              onChange={(event) => applyPeriod({ start: event.target.value })}
             />
           </Field>
           <Field className="min-w-0">
@@ -501,8 +523,9 @@ export function DataExportWorkspace({
             <Input
               id={endId}
               type="date"
-              value={search.end ?? ''}
-              onChange={(event) => apply({ end: event.target.value || undefined })}
+              value={typedPeriod.end}
+              aria-invalid={periodIsReversed ? true : undefined}
+              onChange={(event) => applyPeriod({ end: event.target.value })}
             />
           </Field>
         </div>

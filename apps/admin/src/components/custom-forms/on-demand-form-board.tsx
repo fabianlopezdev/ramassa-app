@@ -13,8 +13,8 @@
 
 import { RequireAuth } from '@/components/auth/require-auth';
 import { formBoardNumbers, FormScreenPhone } from '@/components/custom-forms/custom-form-page';
-import { Page, PageHeader } from '@/components/layout/page';
-import { PageViewTabs } from '@/components/layout/page-view-tabs';
+import { Page } from '@/components/layout/page';
+import { PageViewHeader } from '@/components/layout/page-view-tabs';
 import { AddScreenCard, FormBoard, type BoardCard } from '@/components/onboarding/screen-board';
 import { customFormDeletion } from '@/components/onboarding/screen-deletion';
 import { useReload } from '@/components/settings/onboarding-design-sections';
@@ -53,8 +53,7 @@ export function OnDemandFormBoardPage({
   return (
     <RequireAuth allow={['staff', 'admin']} anyPermission={ON_DEMAND_FORM_PERMISSIONS}>
       <Page data-testid={`${definition.key}-form-page`}>
-        <PageHeader title={t(definition.titleKey)} />
-        <PageViewTabs entry={definition.listPath} />
+        <PageViewHeader title={t(definition.titleKey)} entry={definition.listPath} />
         <OnDemandFormBoard definition={definition} catalog={catalog} />
       </Page>
     </RequireAuth>
