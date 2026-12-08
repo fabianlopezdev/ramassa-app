@@ -9,7 +9,6 @@ import {
 } from '@ramassa/shared/messaging';
 import { PARTICIPANT_FIXTURES } from '@ramassa/shared/testing';
 import {
-  appAnswerSql,
   countInDatabase,
   queryDatabase,
   SEED_PASSWORD,
@@ -224,8 +223,9 @@ test('assignment, reply, push receipt and participant timeline complete one staf
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, STAFF_EMAIL);
   await page.goto(`/messages/${conversation.id}`);
-  await expect(page.getByTestId('conversation-context')).toContainText(
-    queryDatabase(`select ${appAnswerSql(sqlLiteral(conversation.userId), 'city')}`),
+  await expect(page.getByTestId('conversation-participant-link')).toHaveAttribute(
+    'href',
+    `/participants/${conversation.userId}`,
   );
 
   await page.getByTestId('conversation-assignment').selectOption({ label: 'Unassigned' });
@@ -247,7 +247,13 @@ test('assignment, reply, push receipt and participant timeline complete one staf
       ),
     )
     .toBe(martaId);
-  await expect(page.getByTestId('assignment-history').locator('li')).toHaveCount(historyBefore + 2);
+  await expect
+    .poll(() =>
+      countInDatabase(
+        `select count(*) from public.conversation_assignment_history where conversation_id = ${sqlLiteral(conversation.id)}`,
+      ),
+    )
+    .toBe(historyBefore + 2);
   expect(
     countInDatabase(
       `select count(*) from public.conversation_assignment_history
@@ -350,7 +356,7 @@ test('conversation management works at a phone viewport and denies a player in t
   await page.goto(`/messages/${firstConversation}`);
   await expect(page.getByTestId('message-thread')).toBeVisible();
   await expect(page.getByTestId('message-composer')).toBeEditable();
-  await expect(page.getByTestId('conversation-context')).toBeVisible();
+  await expect(page.getByTestId('conversation-assignment')).toBeVisible();
 
   await signOut(page);
   await page.goto('/login');
