@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useWebConversation } from '@/lib/messaging';
 import { usePersonCards } from '@/lib/person-cards';
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MESSAGE_CONTENT_MAX_LENGTH } from '@ramassa/shared/messaging';
 
@@ -74,9 +74,15 @@ const WebMessageComposer = memo(function WebMessageComposer({
 function WebMessageThread({
   conversationId,
   titleKey,
+  heading,
+  headerAction,
 }: {
   readonly conversationId?: string;
   readonly titleKey: 'entityTitle' | 'staffTitle';
+  /** Replaces the text inside the heading (the staff chat links the name to her profile). */
+  readonly heading?: ReactNode;
+  /** Sits at the end of the header row, level with the heading. */
+  readonly headerAction?: ReactNode;
 }) {
   const { t, i18n } = useTranslation('messaging');
   const { t: tErrors } = useTranslation('errors');
@@ -94,18 +100,20 @@ function WebMessageThread({
   );
 
   return (
-    // The shared Card (RAPP-992). It fills the height its screen gives it;
-    // stacked on a narrow screen it keeps room for the history.
+    // The shared Card (RAPP-992). From md up it fills the height its screen
+    // gives it; stacked on a narrow screen it keeps room for the history.
     <Card
       data-testid="message-thread"
-      className="flex min-h-[60dvh] w-full min-w-0 flex-col xl:h-full xl:min-h-0"
+      className="flex min-h-[60dvh] w-full min-w-0 flex-col md:h-full md:min-h-0"
     >
-      <header className="mb-4 border-b border-border pb-4">
-        <h1 className="text-xl font-semibold">
-          {peer === null
-            ? t(titleKey)
-            : t('conversationWith', { name: `${peer.firstName} ${peer.lastName}` })}
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <h1 className="min-w-0 text-xl font-semibold">
+          {heading ??
+            (peer === null
+              ? t(titleKey)
+              : t('conversationWith', { name: `${peer.firstName} ${peer.lastName}` }))}
         </h1>
+        {headerAction}
       </header>
       {state === 'loading' ? (
         <p className="m-auto text-sm text-muted-foreground" aria-live="polite">
@@ -185,8 +193,23 @@ function WebMessageThread({
   );
 }
 
-export function StaffWebMessageThread({ conversationId }: { readonly conversationId: string }) {
-  return <WebMessageThread conversationId={conversationId} titleKey="staffTitle" />;
+export function StaffWebMessageThread({
+  conversationId,
+  heading,
+  headerAction,
+}: {
+  readonly conversationId: string;
+  readonly heading?: ReactNode;
+  readonly headerAction?: ReactNode;
+}) {
+  return (
+    <WebMessageThread
+      conversationId={conversationId}
+      titleKey="staffTitle"
+      heading={heading}
+      headerAction={headerAction}
+    />
+  );
 }
 
 export function EntityWebMessageThread() {
