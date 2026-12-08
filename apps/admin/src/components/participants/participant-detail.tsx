@@ -16,6 +16,7 @@
 
 import { ParticipantAttendanceReport } from '@/components/attendance/attendance-report';
 import { loadAuthenticatedMediaObjectUrl } from '@/components/content/authenticated-media-image';
+import { BackLink } from '@/components/layout/back-link';
 import { Page } from '@/components/layout/page';
 import { ParticipantActivity } from '@/components/participants/participant-activity';
 import { ParticipantAuthorizationPanel } from '@/components/participants/participant-authorization-panel';
@@ -35,8 +36,7 @@ import { mediaWorkerUrl } from '@/lib/media-worker';
 import { safeAsync } from '@/lib/observability';
 import { seasonAnswersLines } from '@/lib/participant-fitxa';
 import { supabase } from '@/lib/supabase';
-import { Link, useNavigate, useRouter } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AttendanceParticipantStats, AttendanceReportRow } from '@ramassa/shared/attendance';
@@ -287,13 +287,7 @@ export function ParticipantDetail({
 
   return (
     <Page>
-      <Link
-        to="/participants"
-        className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-        {t('detailBackToList')}
-      </Link>
+      <BackLink to="/participants">{t('detailBackToList')}</BackLink>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-6" dir={i18n.dir()}>
         <Card padding="none" className="overflow-hidden">
