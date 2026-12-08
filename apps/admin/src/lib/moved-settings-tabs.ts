@@ -1,6 +1,6 @@
 /**
  * Settings tabs that became their own pages when the menu grouped by audience
- * (RAPP-654). An old link, a bookmark or a bell row written before then
+ * (RAPP-654), and Documents interns since RAPP-1004. An old link, a bookmark or a bell row written before then
  * (`/settings?tab=profile-layout`) still opens the right page.
  *
  * Settings' own search schema keeps these tab values (and `entity`), because
@@ -25,6 +25,7 @@ export const MOVED_SETTINGS_TABS = [
   'staff',
   'entities',
   'authorization',
+  'documents',
 ] as const;
 
 export type MovedSettingsTab =
@@ -32,7 +33,8 @@ export type MovedSettingsTab =
   | { readonly to: '/entities/referral-form' }
   | { readonly to: '/team' }
   | { readonly to: '/forms/authorization' }
-  | { readonly to: '/entities'; readonly search: { readonly entity?: string } };
+  | { readonly to: '/entities'; readonly search: { readonly entity?: string } }
+  | { readonly to: '/documents'; readonly search: { readonly q?: string } };
 
 function isSettingsPath(pathname: string): boolean {
   return pathname === '/settings' || pathname === '/settings/';
@@ -58,6 +60,11 @@ export function movedSettingsTab(
     case 'entities': {
       const entity = search['entity'];
       return { to: '/entities', search: typeof entity === 'string' ? { entity } : {} };
+    }
+    // Documents interns has its own page (RAPP-1004).
+    case 'documents': {
+      const q = search['q'];
+      return { to: '/documents', search: typeof q === 'string' ? { q } : {} };
     }
     default:
       return null;

@@ -1,8 +1,7 @@
 {
   "title": "Configuració de l'organització",
-  "intro": "Gestiona la identitat visual, els idiomes, l'equip i els documents interns.",
+  "intro": "Gestiona la identitat visual i els idiomes.",
   "tabOrganization": "Organització",
-  "tabDocuments": "Documents",
   "organizationName": "Nom de l'organització",
   "contactEmail": "Correu de contacte",
   "contactPhone": "Telèfon de contacte",

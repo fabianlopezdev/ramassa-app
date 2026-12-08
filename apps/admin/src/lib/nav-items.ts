@@ -23,6 +23,7 @@ import {
   Database,
   Files,
   FileSignature,
+  FolderLock,
   Handshake,
   HeartHandshake,
   House,
@@ -190,13 +191,17 @@ export const DATA_PERMISSIONS = [
 ] as const satisfies readonly PermissionCode[];
 
 /**
- * The Settings area: one tab per permission (organization and branding,
- * documents). The team, the partner entities and Dades de les jugadores have
- * their own pages since RAPP-654.
+ * Configuració: the organization's details, logo, colours and languages.
+ * Documents interns has its own page since RAPP-1004. The team, the partner
+ * entities and Dades de les jugadores have their own pages since RAPP-654.
  */
 export const SETTINGS_PERMISSIONS = [
   'settings.organization',
   'settings.branding',
+] as const satisfies readonly PermissionCode[];
+
+/** Documents interns (RAPP-64), its own page since RAPP-1004. */
+export const INTERNAL_DOCUMENTS_PERMISSIONS = [
   'settings.documents',
 ] as const satisfies readonly PermissionCode[];
 
@@ -485,6 +490,14 @@ export const STAFF_NAV_ITEMS = [
     labelKey: 'nav:staff.seasons',
     group: 'organisation',
     anyPermission: ['participants.view_personal'],
+  },
+  {
+    // The club's internal files, out of Configuració (RAPP-1004).
+    to: '/documents',
+    icon: FolderLock,
+    labelKey: 'settings:documentsTitle',
+    group: 'organisation',
+    anyPermission: INTERNAL_DOCUMENTS_PERMISSIONS,
   },
   {
     to: '/data',

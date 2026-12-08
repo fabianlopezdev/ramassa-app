@@ -1,8 +1,7 @@
 {
   "title": "Configuración de la organización",
-  "intro": "Gestiona la identidad visual, los idiomas, el equipo y los documentos internos.",
+  "intro": "Gestiona la identidad visual y los idiomas.",
   "tabOrganization": "Organización",
-  "tabDocuments": "Documentos",
   "organizationName": "Nombre de la organización",
   "contactEmail": "Correo de contacto",
   "contactPhone": "Teléfono de contacto",

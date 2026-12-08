@@ -194,7 +194,7 @@ test('the menu groups by audience, and the app group mirrors the five tabs (RAPP
       '/feedback',
     ],
     entities: ['/participants/referrals', '/entities'],
-    organisation: ['/team', '/participants/season', '/data', '/settings'],
+    organisation: ['/team', '/participants/season', '/documents', '/data', '/settings'],
   });
 });
 
@@ -248,6 +248,15 @@ test('Notificacions push sits in the top block for whoever sends pushes (RAPP-10
   expect(items.map((item) => item.to)).toEqual(['/dashboard', '/notifications']);
   expect(items.every((item) => item.group === 'top')).toBe(true);
   expect(visibleStaffNavGroups(sender).map((group) => group.id)).toEqual(['top']);
+});
+
+test('Documents interns is its own entry, apart from Configuració (RAPP-1004)', () => {
+  expect(
+    visibleStaffNavItems(new Set<PermissionCode>(['settings.documents'])).map((item) => item.to),
+  ).toEqual(['/dashboard', '/documents']);
+  expect(
+    visibleStaffNavItems(new Set<PermissionCode>(['settings.organization'])).map((item) => item.to),
+  ).toContain('/settings');
 });
 
 test('a group with nothing she may open is left out', () => {

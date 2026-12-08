@@ -1,8 +1,7 @@
 {
   "title": "Organization settings",
-  "intro": "Manage visual identity, languages, staff, and internal documents.",
+  "intro": "Manage visual identity and languages.",
   "tabOrganization": "Organization",
-  "tabDocuments": "Documents",
   "organizationName": "Organization name",
   "contactEmail": "Contact email",
   "contactPhone": "Contact phone",

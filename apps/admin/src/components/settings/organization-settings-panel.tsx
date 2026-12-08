@@ -1,24 +1,12 @@
-import {
-  AuthenticatedMediaImage,
-  loadAuthenticatedMediaObjectUrl,
-} from '@/components/content/authenticated-media-image';
+import { AuthenticatedMediaImage } from '@/components/content/authenticated-media-image';
 import { ImageUploadField, type ImageUploadState } from '@/components/content/image-upload-field';
 import { MessageToast } from '@/components/layout/message-toast';
 import { Page, PageHeader } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
-import { Card, TableCard } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import {
-  Table,
-  TableActions,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { fileContentType } from '@/lib/file-content-type';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,62 +18,20 @@ import {
 } from '@ramassa/shared/i18n/languages';
 import {
   organizationSettingsSchema,
-  type InternalDocument,
   type OrganizationRow,
   type OrganizationSettingsInput,
 } from '@ramassa/shared/organization-settings';
 import type { PermissionCode } from '@ramassa/shared/permissions';
-import { uploadContentTypeSchema, type UploadContentType } from '@ramassa/shared/schemas';
 import { uploadFile } from '@ramassa/shared/upload-client';
 
 interface OrganizationSettingsPanelProps {
   readonly organization: OrganizationRow;
-  /** Which tabs and fields the caller may use (RAPP-231); the database enforces them again. */
+  /** Which fields the caller may edit (RAPP-231); the database enforces them again. */
   readonly permissions: ReadonlySet<PermissionCode>;
-  /** "Take photo with phone" for a document (RAPP-254). */
-  readonly photoHandoff: ReactNode;
-  /** The note under the wizard's document step (RAPP-302), for settings.organization. */
-  readonly documents: readonly InternalDocument[];
-  readonly documentQuery: string;
   readonly accessToken: string | undefined;
-  readonly initialTab?: SettingsTab;
-  readonly onTabChange?: (tab: SettingsTab) => void;
   readonly onSaveOrganization: (
     input: OrganizationSettingsInput & { readonly logoUrl: string | null },
   ) => Promise<void>;
-  readonly onRegisterDocument: (input: {
-    readonly objectKey: string;
-    readonly name: string;
-    readonly contentType: string;
-    readonly fileSize: number;
-  }) => Promise<void>;
-  readonly onSearchDocuments: (query: string) => Promise<void>;
-}
-
-type PendingAction = 'organization' | 'document' | 'download';
-
-export const SETTINGS_TABS = ['organization', 'documents'] as const;
-
-export type SettingsTab = (typeof SETTINGS_TABS)[number];
-
-export function isSettingsTab(value: string | undefined): value is SettingsTab {
-  return SETTINGS_TABS.some((tab) => tab === value);
-}
-
-/**
- * The tabs a person may open, in display order (RAPP-231). The Fitxa, the
- * referral form, the team and the entities have their own menu items and
- * pages since RAPP-654, so each is reachable from one place. Her screens and
- * the fields they ask are on the Onboarding board and the Fitxa (RAPP-656);
- * the season authorization and the app terms are forms of their own (RAPP-696).
- */
-function visibleSettingsTabs(permissions: ReadonlySet<PermissionCode>): readonly SettingsTab[] {
-  const tabs: SettingsTab[] = [];
-  if (permissions.has('settings.organization') || permissions.has('settings.branding')) {
-    tabs.push('organization');
-  }
-  if (permissions.has('settings.documents')) tabs.push('documents');
-  return tabs;
 }
 
 function Field({ label, children }: { readonly label: string; readonly children: ReactNode }) {
@@ -97,39 +43,16 @@ function Field({ label, children }: { readonly label: string; readonly children:
   );
 }
 
-function SectionHeader({ title, intro }: { readonly title: string; readonly intro?: string }) {
-  return (
-    <header className="space-y-2">
-      <h2 className="text-xl font-semibold text-foreground">{title}</h2>
-      {intro !== undefined ? (
-        <p className="text-sm leading-6 text-muted-foreground">{intro}</p>
-      ) : null}
-    </header>
-  );
-}
-
-function fileContentType(file: File): UploadContentType {
-  return uploadContentTypeSchema.parse(file.type);
-}
-
 export function OrganizationSettingsPanel({
   organization,
   permissions,
-  photoHandoff,
-  documents,
-  documentQuery,
   accessToken,
-  initialTab = 'organization',
-  onTabChange,
   onSaveOrganization,
-  onRegisterDocument,
-  onSearchDocuments,
 }: OrganizationSettingsPanelProps) {
   const { t } = useTranslation('settings');
-  const [pending, setPending] = useState<PendingAction | null>(null);
+  const [pending, setPending] = useState<'organization' | null>(null);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [query, setQuery] = useState(documentQuery);
   const [name, setName] = useState(organization.name);
   const [contactEmail, setContactEmail] = useState(organization.contact_email ?? '');
   const [contactPhone, setContactPhone] = useState(organization.contact_phone ?? '');
@@ -142,8 +65,6 @@ export function OrganizationSettingsPanel({
     organization.default_language,
   );
 
-  const tabs = visibleSettingsTabs(permissions);
-  const openTab = tabs.includes(initialTab) ? initialTab : (tabs[0] ?? 'organization');
   const canEditOrganization = permissions.has('settings.organization');
   const canEditBranding = permissions.has('settings.branding');
   const logoState: ImageUploadState =
@@ -155,7 +76,6 @@ export function OrganizationSettingsPanel({
           ? 'stored'
           : 'empty';
 
-  useEffect(() => setQuery(documentQuery), [documentQuery]);
   useEffect(() => {
     setName(organization.name);
     setContactEmail(organization.contact_email ?? '');
@@ -166,7 +86,7 @@ export function OrganizationSettingsPanel({
     setDefaultLanguage(organization.default_language);
   }, [organization]);
 
-  async function run(action: PendingAction, operation: () => Promise<void>, success?: string) {
+  async function run(action: 'organization', operation: () => Promise<void>, success?: string) {
     setPending(action);
     setMessage(null);
     try {
@@ -238,294 +158,150 @@ export function OrganizationSettingsPanel({
     );
   }
 
-  function submitDocument(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const file = new FormData(form).get('document');
-    if (!(file instanceof File) || file.size === 0) return;
-    void run(
-      'document',
-      async () => {
-        if (accessToken === undefined || mediaWorkerUrl.length === 0) throw new AppError('AUTH-2');
-        const contentType = fileContentType(file);
-        const uploaded = await uploadFile({
-          mediaWorkerUrl,
-          accessToken,
-          folder: 'documents',
-          file: { data: file, contentType, byteLength: file.size },
-        });
-        if (!uploaded.ok) throw uploaded.error;
-        await onRegisterDocument({
-          objectKey: uploaded.value.objectKey,
-          name: file.name,
-          contentType,
-          fileSize: file.size,
-        });
-        form.reset();
-      },
-      t('documentUploaded'),
-    );
-  }
-
-  function downloadDocument(document: InternalDocument) {
-    void run('download', async () => {
-      if (accessToken === undefined || mediaWorkerUrl.length === 0) throw new AppError('AUTH-2');
-      const objectUrl = await loadAuthenticatedMediaObjectUrl({
-        objectKey: document.object_key,
-        mediaWorkerUrl,
-        accessToken,
-      });
-      const anchor = window.document.createElement('a');
-      anchor.href = objectUrl;
-      anchor.download = document.name;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
-    });
-  }
-
   return (
     <Page data-testid="organization-settings">
       <PageHeader title={t('title')} />
 
       <MessageToast message={message} onClose={() => setMessage(null)} />
 
-      <Tabs
-        defaultValue={openTab}
-        className="gap-6"
-        onValueChange={(value) => onTabChange?.(value as SettingsTab)}
-      >
-        <TabsList className="max-w-full overflow-x-auto" variant="line">
-          {tabs.includes('organization') ? (
-            <TabsTrigger value="organization">{t('tabOrganization')}</TabsTrigger>
-          ) : null}
-          {tabs.includes('documents') ? (
-            <TabsTrigger value="documents">{t('tabDocuments')}</TabsTrigger>
-          ) : null}
-        </TabsList>
-
-        <TabsContent value="organization" className="space-y-6">
-          <SectionHeader title={t('tabOrganization')} />
-          <Card asChild className="grid gap-5">
-            <form
-              onSubmit={submitOrganization}
-              onChange={() => setMessage(null)}
-              data-testid="organization-settings-form"
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t('organizationName')}>
-                  <Input
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                    disabled={!canEditOrganization}
-                  />
-                </Field>
-                <Field label={t('contactEmail')}>
-                  <Input
-                    type="email"
-                    value={contactEmail}
-                    onChange={(event) => setContactEmail(event.target.value)}
-                    disabled={!canEditOrganization}
-                  />
-                </Field>
-                <Field label={t('contactPhone')}>
-                  <Input
-                    value={contactPhone}
-                    onChange={(event) => setContactPhone(event.target.value)}
-                    disabled={!canEditOrganization}
-                  />
-                </Field>
-              </div>
-              <ImageUploadField
-                fieldId="organization-logo"
-                translationNamespace="settings"
-                labelKeys={{
-                  legend: 'logo',
-                  choose: 'chooseLogo',
-                  uploading: 'working',
-                  ready: 'logoReady',
-                  stored: 'logoStored',
-                  remove: 'logoDiscard',
-                }}
-                state={logoState}
-                disabled={!canEditBranding}
-                preview={
-                  organization.logo_url !== null && accessToken !== undefined ? (
-                    <AuthenticatedMediaImage
-                      objectKeyOrUrl={organization.logo_url}
-                      mediaWorkerUrl={mediaWorkerUrl}
-                      accessToken={accessToken}
-                      alt={organization.name}
-                      className="max-h-20 max-w-48 object-contain"
-                    />
-                  ) : undefined
-                }
-                onSelect={setLogoFile}
-                onRemove={logoFile === null ? undefined : () => setLogoFile(null)}
+      <Card asChild className="grid gap-5">
+        <form
+          onSubmit={submitOrganization}
+          onChange={() => setMessage(null)}
+          data-testid="organization-settings-form"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('organizationName')}>
+              <Input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+                disabled={!canEditOrganization}
               />
-              <p className="text-xs text-muted-foreground">{t('logoHelp')}</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t('primaryColor')}>
-                  <div className="flex gap-2">
-                    <Input
-                      aria-label={`${t('primaryColor')} picker`}
-                      type="color"
-                      className="w-14 p-1"
-                      value={primaryColor}
-                      onChange={(event) => setPrimaryColor(event.target.value.toUpperCase())}
-                      disabled={!canEditBranding}
-                    />
-                    <Input
-                      aria-label={`${t('primaryColor')} hex`}
-                      value={primaryColor}
-                      onChange={(event) => setPrimaryColor(event.target.value)}
-                      disabled={!canEditBranding}
-                    />
-                  </div>
-                </Field>
-                <Field label={t('secondaryColor')}>
-                  <div className="flex gap-2">
-                    <Input
-                      aria-label={`${t('secondaryColor')} picker`}
-                      type="color"
-                      className="w-14 p-1"
-                      value={secondaryColor}
-                      onChange={(event) => setSecondaryColor(event.target.value.toUpperCase())}
-                      disabled={!canEditBranding}
-                    />
-                    <Input
-                      aria-label={`${t('secondaryColor')} hex`}
-                      value={secondaryColor}
-                      onChange={(event) => setSecondaryColor(event.target.value)}
-                      disabled={!canEditBranding}
-                    />
-                  </div>
-                </Field>
-              </div>
-              <p className="text-xs text-muted-foreground">{t('contrastHelp')}</p>
-              <fieldset className="space-y-3">
-                <legend className="text-sm font-medium">{t('languages')}</legend>
-                <div className="flex flex-wrap gap-4">
-                  {SUPPORTED_LANGUAGES.map((language) => (
-                    <label key={language} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={availableLanguages.includes(language)}
-                        disabled={
-                          !canEditOrganization || organization.locked_default_language === language
-                        }
-                        onChange={() => toggleLanguage(language)}
-                      />
-                      <span lang={language}>{LANGUAGE_NATIVE_NAMES[language]}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <Field label={t('defaultLanguage')}>
-                <NativeSelect
-                  value={defaultLanguage}
-                  disabled={!canEditOrganization || organization.locked_default_language !== null}
-                  onChange={(event) => setDefaultLanguage(event.target.value as SupportedLanguage)}
-                >
-                  {availableLanguages.map((language) => (
-                    <option key={language} value={language}>
-                      {LANGUAGE_NATIVE_NAMES[language]}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
-              {organization.locked_default_language !== null ? (
-                <p className="rounded-lg bg-muted p-3 text-sm">{t('languageLocked')}</p>
-              ) : null}
-              <p className="text-xs text-muted-foreground">{t('fundingNotice')}</p>
-              <Button type="submit" className="w-fit" disabled={pending !== null}>
-                {pending === 'organization' ? t('working') : t('save')}
-              </Button>
-            </form>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="documents" className="space-y-6">
-          <SectionHeader title={t('documentsTitle')} intro={t('documentsIntro')} />
-          <form
-            className="flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void onSearchDocuments(query);
+            </Field>
+            <Field label={t('contactEmail')}>
+              <Input
+                type="email"
+                value={contactEmail}
+                onChange={(event) => setContactEmail(event.target.value)}
+                disabled={!canEditOrganization}
+              />
+            </Field>
+            <Field label={t('contactPhone')}>
+              <Input
+                value={contactPhone}
+                onChange={(event) => setContactPhone(event.target.value)}
+                disabled={!canEditOrganization}
+              />
+            </Field>
+          </div>
+          <ImageUploadField
+            fieldId="organization-logo"
+            translationNamespace="settings"
+            labelKeys={{
+              legend: 'logo',
+              choose: 'chooseLogo',
+              uploading: 'working',
+              ready: 'logoReady',
+              stored: 'logoStored',
+              remove: 'logoDiscard',
             }}
-          >
-            <Input
-              aria-label={t('documentSearch')}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <Button type="submit" variant="outline">
-              {t('documentSearch')}
-            </Button>
-          </form>
-          <Card asChild className="grid gap-3">
-            <form onSubmit={submitDocument} data-testid="document-upload-form">
-              <Field label={t('documentUpload')}>
-                <Input
-                  name="document"
-                  type="file"
-                  required
-                  accept="application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            state={logoState}
+            disabled={!canEditBranding}
+            preview={
+              organization.logo_url !== null && accessToken !== undefined ? (
+                <AuthenticatedMediaImage
+                  objectKeyOrUrl={organization.logo_url}
+                  mediaWorkerUrl={mediaWorkerUrl}
+                  accessToken={accessToken}
+                  alt={organization.name}
+                  className="max-h-20 max-w-48 object-contain"
                 />
-              </Field>
-              <p className="text-xs text-muted-foreground">{t('documentHelp')}</p>
-              <Button type="submit" className="w-fit" disabled={pending !== null}>
-                {pending === 'document' ? t('working') : t('documentUpload')}
-              </Button>
-            </form>
-          </Card>
-          {photoHandoff}
-          {documents.length === 0 ? (
-            <Card asChild className="text-sm text-muted-foreground">
-              <p>{t('documentsEmpty')}</p>
-            </Card>
-          ) : (
-            <TableCard>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('documentUpload')}</TableHead>
-                    <TableHead>{t('email')}</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {documents.map((document) => (
-                    <TableRow key={document.id}>
-                      <TableCell>
-                        <span className="font-medium">{document.name}</span>
-                        <br />
-                        <span className="text-xs text-muted-foreground">
-                          {document.content_type} · {Math.ceil(document.file_size / 1024)} KB
-                        </span>
-                      </TableCell>
-                      <TableCell>{document.uploader_name}</TableCell>
-                      <TableCell>
-                        <TableActions>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => downloadDocument(document)}
-                            disabled={pending !== null}
-                          >
-                            {t('download')}
-                          </Button>
-                        </TableActions>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableCard>
-          )}
-        </TabsContent>
-      </Tabs>
+              ) : undefined
+            }
+            onSelect={setLogoFile}
+            onRemove={logoFile === null ? undefined : () => setLogoFile(null)}
+          />
+          <p className="text-xs text-muted-foreground">{t('logoHelp')}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('primaryColor')}>
+              <div className="flex gap-2">
+                <Input
+                  aria-label={`${t('primaryColor')} picker`}
+                  type="color"
+                  className="w-14 p-1"
+                  value={primaryColor}
+                  onChange={(event) => setPrimaryColor(event.target.value.toUpperCase())}
+                  disabled={!canEditBranding}
+                />
+                <Input
+                  aria-label={`${t('primaryColor')} hex`}
+                  value={primaryColor}
+                  onChange={(event) => setPrimaryColor(event.target.value)}
+                  disabled={!canEditBranding}
+                />
+              </div>
+            </Field>
+            <Field label={t('secondaryColor')}>
+              <div className="flex gap-2">
+                <Input
+                  aria-label={`${t('secondaryColor')} picker`}
+                  type="color"
+                  className="w-14 p-1"
+                  value={secondaryColor}
+                  onChange={(event) => setSecondaryColor(event.target.value.toUpperCase())}
+                  disabled={!canEditBranding}
+                />
+                <Input
+                  aria-label={`${t('secondaryColor')} hex`}
+                  value={secondaryColor}
+                  onChange={(event) => setSecondaryColor(event.target.value)}
+                  disabled={!canEditBranding}
+                />
+              </div>
+            </Field>
+          </div>
+          <p className="text-xs text-muted-foreground">{t('contrastHelp')}</p>
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-medium">{t('languages')}</legend>
+            <div className="flex flex-wrap gap-4">
+              {SUPPORTED_LANGUAGES.map((language) => (
+                <label key={language} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={availableLanguages.includes(language)}
+                    disabled={
+                      !canEditOrganization || organization.locked_default_language === language
+                    }
+                    onChange={() => toggleLanguage(language)}
+                  />
+                  <span lang={language}>{LANGUAGE_NATIVE_NAMES[language]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <Field label={t('defaultLanguage')}>
+            <NativeSelect
+              value={defaultLanguage}
+              disabled={!canEditOrganization || organization.locked_default_language !== null}
+              onChange={(event) => setDefaultLanguage(event.target.value as SupportedLanguage)}
+            >
+              {availableLanguages.map((language) => (
+                <option key={language} value={language}>
+                  {LANGUAGE_NATIVE_NAMES[language]}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          {organization.locked_default_language !== null ? (
+            <p className="rounded-lg bg-muted p-3 text-sm">{t('languageLocked')}</p>
+          ) : null}
+          <p className="text-xs text-muted-foreground">{t('fundingNotice')}</p>
+          <Button type="submit" className="w-fit" disabled={pending !== null}>
+            {pending === 'organization' ? t('working') : t('save')}
+          </Button>
+        </form>
+      </Card>
     </Page>
   );
 }

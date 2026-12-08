@@ -1,11 +1,6 @@
 import { RequireAuth } from '@/components/auth/require-auth';
 import { ORGANIZATION_BRANDING_CHANGED_EVENT } from '@/components/branding/organization-branding-provider';
-import {
-  isSettingsTab,
-  OrganizationSettingsPanel,
-  SETTINGS_TABS,
-} from '@/components/settings/organization-settings-panel';
-import { PhotoHandoffButton } from '@/components/settings/photo-handoff-dialog';
+import { OrganizationSettingsPanel } from '@/components/settings/organization-settings-panel';
 import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { MOVED_SETTINGS_TABS } from '@/lib/moved-settings-tabs';
 import { SETTINGS_PERMISSIONS } from '@/lib/nav-items';
@@ -15,45 +10,26 @@ import { z } from 'zod';
 import { useAuth } from '@ramassa/shared/auth';
 import {
   fetchOrganizationSettings,
-  registerInternalDocument,
   saveOrganizationSettings,
-  searchInternalDocuments,
 } from '@ramassa/shared/organization-settings';
-import { fetchMyPermissions } from '@ramassa/shared/permissions';
 
 export const Route = createFileRoute('/_staff/settings')({
   ssr: false,
   // The tabs that became pages (Fitxa, the old Questions tab, referral form,
-  // team, entities, the authorization since RAPP-694) stay valid here, with the entity, so the staff layout can
-  // forward their old links before this page loads (RAPP-654, RAPP-656).
+  // team, entities, the authorization since RAPP-694, the internal documents
+  // since RAPP-1004) stay valid here, with the entity and the document search,
+  // so the staff layout can forward their old links before this page loads
+  // (RAPP-654, RAPP-656).
   validateSearch: z.object({
     q: z.string().max(120).optional().catch(undefined),
-    tab: z
-      .enum([...SETTINGS_TABS, ...MOVED_SETTINGS_TABS])
-      .optional()
-      .catch(undefined),
+    tab: z.enum(MOVED_SETTINGS_TABS).optional().catch(undefined),
     entity: z.uuid().optional().catch(undefined),
   }),
-  loaderDeps: ({ search }) => ({ documentQuery: search.q ?? '' }),
-  loader: async ({ deps }) => {
-    // Each tab loads only for a person who may open it (RAPP-231): a call
-    // without its permission is refused by the database. Two round trips, as
-    // before permissions existed: a slower page widens the window in which a
-    // click lands on the list from before the reload.
-    const [permissions, organization] = await Promise.all([
-      fetchMyPermissions(supabase),
-      fetchOrganizationSettings(supabase),
-    ]);
-    // The identity document note is edited on its Onboarding screen only (RAPP-714).
-    const documents = permissions.has('settings.documents')
-      ? await searchInternalDocuments(supabase, deps.documentQuery)
-      : [];
-    return withMediaPlaceholders({
-      documents,
-      documentQuery: deps.documentQuery,
-      organization,
-    });
-  },
+  // The panel reads her permissions from the session for its field rules
+  // (RAPP-231); the database refuses a change without them.
+  // The identity document note is edited on its Onboarding screen only (RAPP-714).
+  loader: async () =>
+    withMediaPlaceholders({ organization: await fetchOrganizationSettings(supabase) }),
   component: SettingsPage,
 });
 
@@ -67,7 +43,6 @@ function SettingsPage() {
 
 function OrganizationSettingsScreen() {
   const data = Route.useLoaderData();
-  const navigate = Route.useNavigate();
   const router = useRouter();
   const { session, permissions } = useAuth();
 
@@ -75,34 +50,15 @@ function OrganizationSettingsScreen() {
     await router.invalidate({ sync: true });
   }
 
-  const search = Route.useSearch();
-
   return (
     <OrganizationSettingsPanel
       organization={data.organization}
       permissions={permissions}
-      photoHandoff={<PhotoHandoffButton onDone={refresh} />}
       accessToken={session?.access_token}
-      documents={data.documents}
-      documentQuery={data.documentQuery}
-      initialTab={isSettingsTab(search.tab) ? search.tab : undefined}
-      onTabChange={(tab) => void navigate({ search: { q: search.q, tab }, replace: true })}
       onSaveOrganization={async (input) => {
         await saveOrganizationSettings(supabase, input);
         window.dispatchEvent(new Event(ORGANIZATION_BRANDING_CHANGED_EVENT));
         await refresh();
-      }}
-      onRegisterDocument={async (input) => {
-        await registerInternalDocument(supabase, input);
-        await refresh();
-      }}
-      onSearchDocuments={async (query) => {
-        await navigate({
-          search: {
-            q: query.trim().length === 0 ? undefined : query.trim(),
-            tab: 'documents',
-          },
-        });
       }}
     />
   );
