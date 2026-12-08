@@ -7,6 +7,7 @@ export {
 } from './participant-actions';
 export {
   activityDetailKey,
+  activityTitleKey,
   filterParticipantActivity,
   hasJoined,
   noteAuthorName,

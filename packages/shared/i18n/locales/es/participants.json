@@ -101,6 +101,8 @@
   "activityMessage": "Chat",
   "activityForumPost": "Foro",
   "activityFeedback": "Sugerencias",
+  "activityMentoring": "Mentoría",
+  "activityIncident": "Incidentes",
   "activityEquipment": "Material",
   "activityServiceInterest": "Interés en servicios",
   "activityReferralUpdate": "Actualización de derivación",
