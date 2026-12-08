@@ -13,7 +13,7 @@ import {
   MESSAGE_CONTENT_MAX_LENGTH,
   sendConversationMessage,
   subscribeToConversationMessages,
-  subscribeToMessageActivity,
+  subscribeToConversationQueue,
   syncReadReceiptWithRetry,
   type ChatMessage,
   type Conversation,
@@ -50,7 +50,8 @@ export function isCurrentWebConversationRequest(
 }
 
 /**
- * Her unread messages, kept live by the message activity channel. `enabled`
+ * Her unread messages, read again when a message arrives or a read receipt
+ * changes, so opening a chat lowers the number (RAPP-1014). `enabled`
  * false skips the query and the channel, for a team member without the inbox
  * (RAPP-635).
  */
@@ -76,7 +77,7 @@ export function useUnreadMessageCount(enabled = true) {
         .catch(() => undefined);
     };
     refresh();
-    const unsubscribe = subscribeToMessageActivity(supabase, userId, refresh, (status) => {
+    const unsubscribe = subscribeToConversationQueue(supabase, userId, refresh, (status) => {
       if (status === 'SUBSCRIBED') refresh();
     });
     return () => {

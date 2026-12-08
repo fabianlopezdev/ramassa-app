@@ -174,5 +174,21 @@
   "pageViews": {
     "list": "Listado",
     "form": "Formulario"
+  },
+  "menuBadge": {
+    "incidents_one": "{{count}} incidente abierto",
+    "incidents_other": "{{count}} incidentes abiertos",
+    "mentoring_one": "{{count}} petición de mentoría nueva",
+    "mentoring_other": "{{count}} peticiones de mentoría nuevas",
+    "feedback_one": "{{count}} sugerencia nueva",
+    "feedback_other": "{{count}} sugerencias nuevas",
+    "forumReports_one": "{{count}} contenido del foro denunciado",
+    "forumReports_other": "{{count}} contenidos del foro denunciados",
+    "galleryReports_one": "{{count}} elemento de la galería denunciado",
+    "galleryReports_other": "{{count}} elementos de la galería denunciados",
+    "stories_one": "{{count}} historia por revisar",
+    "stories_other": "{{count}} historias por revisar",
+    "waiting_one": "{{count}} pendiente",
+    "waiting_other": "{{count}} pendientes"
   }
 }

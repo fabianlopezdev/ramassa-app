@@ -28,10 +28,7 @@ import { Bell, Trash2, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-function unreadBadge(count: number): string {
-  return count > 99 ? '99+' : String(count);
-}
+import { formatAttentionCount } from '@ramassa/shared/staff-attention';
 
 export function NotificationBell() {
   const { t, i18n } = useTranslation('admin');
@@ -96,7 +93,7 @@ export function NotificationBell() {
               data-testid="notification-bell-count"
               className="absolute -end-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] leading-5 font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
             >
-              {unreadBadge(unread)}
+              {formatAttentionCount(unread)}
             </span>
           ) : null}
         </Button>

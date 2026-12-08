@@ -171,5 +171,21 @@
   "pageViews": {
     "list": "قائمة",
     "form": "نموذج"
+  },
+  "menuBadge": {
+    "incidents_one": "{{count}} حادثة مفتوحة",
+    "incidents_other": "{{count}} حوادث مفتوحة",
+    "mentoring_one": "{{count}} طلب إرشاد جديد",
+    "mentoring_other": "{{count}} طلبات إرشاد جديدة",
+    "feedback_one": "{{count}} اقتراح جديد",
+    "feedback_other": "{{count}} اقتراحات جديدة",
+    "forumReports_one": "{{count}} محتوى مُبلَّغ عنه في المنتدى",
+    "forumReports_other": "{{count}} محتويات مُبلَّغ عنها في المنتدى",
+    "galleryReports_one": "{{count}} عنصر مُبلَّغ عنه في المعرض",
+    "galleryReports_other": "{{count}} عناصر مُبلَّغ عنها في المعرض",
+    "stories_one": "{{count}} قصة للمراجعة",
+    "stories_other": "{{count}} قصص للمراجعة",
+    "waiting_one": "{{count}} بانتظار المعالجة",
+    "waiting_other": "{{count}} بانتظار المعالجة"
   }
 }
