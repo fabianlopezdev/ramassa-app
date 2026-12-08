@@ -56,7 +56,7 @@ export interface ForumModerationProps {
  * report queue. The category manager stays under both views.
  */
 export function ForumModeration({ queue, categories, posts, thread, view }: ForumModerationProps) {
-  const { t, i18n } = useTranslation(['forum', 'nav']);
+  const { t, i18n } = useTranslation('forum');
   const { permissions } = useAuth();
   const authorIds = useMemo(() => queue.map((row) => row.author_id), [queue]);
   const cards = usePersonCards(authorIds);
@@ -122,7 +122,7 @@ export function ForumModeration({ queue, categories, posts, thread, view }: Foru
   return (
     <Page>
       <PageHeader
-        title={t('nav:staff.forum')}
+        title={t('forum:segmentForum')}
         actions={
           permissions.has('forum.moderate') ? (
             <ForumPostComposer categories={categories} />

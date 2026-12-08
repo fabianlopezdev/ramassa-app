@@ -37,7 +37,7 @@ const actionClass =
   'min-h-11 rounded-lg border border-neutral-300 px-3 text-sm font-semibold text-neutral-800 disabled:opacity-50';
 
 export function GalleryModeration({ items }: { readonly items: readonly MediaItemRow[] }) {
-  const { t, i18n } = useTranslation(['gallery', 'nav']);
+  const { t, i18n } = useTranslation(['gallery', 'forum']);
   const { session } = useAuth();
   const router = useRouter();
   const [filter, setFilter] = useState<GalleryFilter>('all');
@@ -83,7 +83,7 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
 
   return (
     <Page className="gap-8">
-      <PageHeader title={t('nav:staff.gallery')} actions={<GalleryUploadDialog />} />
+      <PageHeader title={t('forum:segmentGallery')} actions={<GalleryUploadDialog />} />
 
       <section aria-label={t('moderationTitle')} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
