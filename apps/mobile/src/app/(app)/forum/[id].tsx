@@ -7,6 +7,7 @@ import { ForumOwnPostActions, ForumOwnPostIcons } from '@/components/forum/forum
 import { ForumPlainText } from '@/components/forum/forum-plain-text';
 import { ForumReplyComposer } from '@/components/forum/forum-reply-composer';
 import { ForumThreadMessage } from '@/components/forum/forum-thread-message';
+import { Badge } from '@/components/layout/badge';
 import { PageWidth } from '@/components/layout/content-width';
 import { NativeScreenHeader } from '@/components/layout/native-screen-header';
 import { PhotoHero } from '@/components/layout/photo-hero';
@@ -23,6 +24,7 @@ import {
   useForumReplies,
   useOwnForumPostingStatus,
 } from '@/lib/player-forum';
+import { useStaffCards } from '@/lib/staff-cards';
 import { mobileClientEnv } from '@/lib/supabase';
 import { useForumPostWash } from '@/lib/use-forum-post-wash';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
@@ -95,6 +97,24 @@ export default function ForumPostDetailScreen() {
     [postQuery.data?.author_id, repliesQuery.data],
   );
   const personCards = usePersonCards(authorIds);
+  // Which authors are on the staff, for the "Equip tècnic" badge (RAPP-1008).
+  const staffCards = useStaffCards(authorIds);
+  const staffBadge = useCallback(
+    (authorId: string, testID: string) =>
+      staffCards.has(authorId) ? (
+        <Badge
+          label={t('forum:staffBadge')}
+          tone="brandSoft"
+          languageFontClass={languageFontClass}
+          testID={testID}
+        />
+      ) : undefined,
+    [languageFontClass, staffCards, t],
+  );
+  const staffSuffix = useCallback(
+    (authorId: string) => (staffCards.has(authorId) ? `. ${t('forum:staffBadge')}` : ''),
+    [staffCards, t],
+  );
   // The answers as one thread, one row per message (RAPP-884).
   const rows = useMemo(
     () => threadRows(buildReplyThread(repliesQuery.data ?? EMPTY_REPLIES)),
@@ -313,7 +333,7 @@ export default function ForumPostDetailScreen() {
     ({ item }: ListRenderItemInfo<ForumThreadRow>) => {
       const { reply } = item;
       const canReply = canReplyHere && reply.visibility === 'visible' && reply.content !== null;
-      const postBy = t('forum:postBy', { name: reply.author_first_name });
+      const postBy = `${t('forum:postBy', { name: reply.author_first_name })}${staffSuffix(reply.author_id)}`;
       return (
         <PageWidth>
           <ForumThreadMessage
@@ -341,6 +361,7 @@ export default function ForumPostDetailScreen() {
             replyLabel={t('forum:reply')}
             isReplyDisabled={isReplyDisabled}
             onReply={canReply ? openReply : null}
+            nameBadge={staffBadge(reply.author_id, `forum-thread-reply-${reply.id}-staff`)}
           />
         </PageWidth>
       );
@@ -355,6 +376,8 @@ export default function ForumPostDetailScreen() {
       openLinkLabel,
       openReply,
       personCards,
+      staffBadge,
+      staffSuffix,
       t,
       user?.id,
     ],
@@ -424,7 +447,8 @@ export default function ForumPostDetailScreen() {
         testID="forum-thread-post"
         name={post.author_first_name}
         avatarKey={personCards.get(post.author_id)?.avatarKey ?? null}
-        authorAccessibilityLabel={t('forum:postBy', { name: post.author_first_name })}
+        authorAccessibilityLabel={`${t('forum:postBy', { name: post.author_first_name })}${staffSuffix(post.author_id)}`}
+        nameBadge={staffBadge(post.author_id, 'forum-thread-post-staff')}
         content={post.content}
         tombstone={t('forum:deletedTombstone')}
         rails={NO_RAILS}

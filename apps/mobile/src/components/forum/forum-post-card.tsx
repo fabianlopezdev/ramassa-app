@@ -1,4 +1,5 @@
 import { ForumPlainText } from '@/components/forum/forum-plain-text';
+import { Badge } from '@/components/layout/badge';
 import { RaisedCard, type RaisedCardBadge } from '@/components/layout/raised-card';
 import {
   RaisedCardFooterAuthor,
@@ -11,7 +12,7 @@ import { PersonAvatar } from '@/components/people/person-avatar';
 import { splitForumPostTitle } from '@/lib/forum-post-title';
 import type { Href } from 'expo-router';
 import { memo, useMemo } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import type { ForumPostRow } from '@ramassa/shared/forum';
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
 
@@ -52,6 +53,8 @@ export const ForumPostCard = memo(function ForumPostCard({
   href,
   unseenLabel = null,
   newRepliesCount = null,
+  authorIsStaff,
+  staffLabel,
 }: {
   readonly post: ForumPostRow;
   /** The colour of the post's category, as a wash on the card. */
@@ -72,6 +75,10 @@ export const ForumPostCard = memo(function ForumPostCard({
   readonly unseenLabel?: string | null;
   /** The replies she has not read, already formatted, in the circle on the edge. */
   readonly newRepliesCount?: string | null;
+  /** The author is on the staff (RAPP-1008): her name carries the staff badge. */
+  readonly authorIsStaff: boolean;
+  /** The staff badge's word, "Equip tècnic". */
+  readonly staffLabel: string;
 }) {
   const imageSource = useRaisedCardPhotoSource(post.image_url, accessToken);
   const hasPhoto = imageSource !== null;
@@ -80,8 +87,11 @@ export const ForumPostCard = memo(function ForumPostCard({
     if (unseenLabel !== null) return { label: unseenLabel, tone: 'brand' };
     return post.is_pinned ? { label: pinnedLabel, tone: 'accent' } : null;
   }, [pinnedLabel, post.is_pinned, unseenLabel]);
+  const panelInk = raisedCardPanelInk(tone);
+  const staffBadgeTestID = `forum-post-${post.id}-staff`;
   const cardAccessibilityLabel = [
     accessibilityLabel,
+    authorIsStaff ? staffLabel : null,
     post.is_pinned ? pinnedLabel : null,
     repliesLabel,
   ]
@@ -119,6 +129,17 @@ export const ForumPostCard = memo(function ForumPostCard({
           key="author"
           name={post.author_first_name}
           avatarKey={authorAvatarKey}
+          badge={
+            authorIsStaff ? (
+              <Badge
+                label={staffLabel}
+                // The light word reads on the brand panel; a category wash takes the dark one.
+                tone={panelInk === 'onWash' ? 'brandSoft' : 'onBrand'}
+                languageFontClass={languageFontClass}
+                testID={staffBadgeTestID}
+              />
+            ) : undefined
+          }
         />,
         repliesLabel === null ? null : (
           <RaisedCardFooterReplies key="replies" label={repliesLabel} />
@@ -137,9 +158,19 @@ export const ForumPostCard = memo(function ForumPostCard({
         )
       ) : (
         <>
-          <Text className={`text-start text-md font-bold text-primary-dark ${languageFontClass}`}>
-            {post.author_first_name}
-          </Text>
+          <View className="flex-row flex-wrap items-center gap-sm">
+            <Text className={`text-start text-md font-bold text-primary-dark ${languageFontClass}`}>
+              {post.author_first_name}
+            </Text>
+            {authorIsStaff ? (
+              <Badge
+                label={staffLabel}
+                tone="brandSoft"
+                languageFontClass={languageFontClass}
+                testID={staffBadgeTestID}
+              />
+            ) : null}
+          </View>
           {post.content === null ? null : (
             <ForumPlainText
               content={post.content}
