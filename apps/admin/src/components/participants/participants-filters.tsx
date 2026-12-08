@@ -1,14 +1,8 @@
 /** Participants filtering stays in the URL; only uncommitted search keystrokes are local. */
+import { FilterSelect } from '@/components/ui-patterns/filter-select';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { ParticipantListColumns } from '@/lib/participant-list';
 import { Info, Search, X } from 'lucide-react';
@@ -235,53 +229,5 @@ export function ParticipantsFilters({
         </div>
       )}
     </div>
-  );
-}
-
-type SelectOption = string | { value: string; label: string };
-
-function FilterSelect({
-  label,
-  value,
-  options,
-  allLabel,
-  allValue = '',
-  onSelect,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly options: readonly SelectOption[];
-  readonly allLabel: string;
-  readonly allValue?: string;
-  readonly onSelect: (value: string) => void;
-}) {
-  const id = useId();
-  const { i18n } = useTranslation();
-  const entries = options.map((option) =>
-    typeof option === 'string' ? { value: option, label: option } : option,
-  );
-  if (value !== allValue && !entries.some((entry) => entry.value === value))
-    entries.unshift({ value, label: value });
-  return (
-    <Field className="min-w-0">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select
-        dir={i18n.dir()}
-        value={value === allValue ? 'all' : `value:${value}`}
-        onValueChange={(next) => onSelect(next === 'all' ? allValue : next.slice(6))}
-      >
-        <SelectTrigger id={id} className="w-full min-w-0">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent position="popper">
-          <SelectItem value="all">{allLabel}</SelectItem>
-          {entries.map((option) => (
-            <SelectItem key={option.value} value={`value:${option.value}`}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </Field>
   );
 }
