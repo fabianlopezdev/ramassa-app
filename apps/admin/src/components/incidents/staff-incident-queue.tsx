@@ -10,6 +10,7 @@
 import { FormAnswerList } from '@/components/custom-forms/form-answer-list';
 import { ErrorNotice } from '@/components/layout/error-notice';
 import { Page } from '@/components/layout/page';
+import { PageViewTabs } from '@/components/layout/page-view-tabs';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/lib/supabase';
@@ -63,6 +64,7 @@ export function StaffIncidentQueue({
         <h1 className="text-3xl font-semibold tracking-tight">{t('adminTitle')}</h1>
         <p className="text-sm font-medium">{t('adminCount', { count: reports.length })}</p>
       </header>
+      <PageViewTabs entry="/incidents" />
 
       {errorCode === null ? null : (
         <ErrorNotice>

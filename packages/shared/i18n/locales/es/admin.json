@@ -170,5 +170,9 @@
       "field_created": "Campo nuevo en Datos de las jugadoras: {{name}}",
       "form_renewal": "Este formulario se renueva pronto: {{name}}. Revisa que esté listo para cuando lo tengas que publicar."
     }
+  },
+  "pageViews": {
+    "list": "Listado",
+    "form": "Formulario"
   }
 }

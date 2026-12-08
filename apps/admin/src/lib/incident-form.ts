@@ -67,6 +67,8 @@ export const INCIDENT_FORM: OnDemandFormDefinition = {
   boardPath: '/forms/incidents',
   screenPath: '/forms/incidents/screens/$screenId',
   nameKey: 'nav:staff.incidentForm',
+  listPath: '/incidents',
+  titleKey: 'incidents:adminTitle',
   namespace: 'incidents',
   fixedPhoneQuestions: incidentFixedPhoneQuestions,
 };

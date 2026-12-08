@@ -170,5 +170,9 @@
       "field_created": "New field in Player data: {{name}}",
       "form_renewal": "This form renews soon: {{name}}. Check it is ready for when you need to publish it."
     }
+  },
+  "pageViews": {
+    "list": "List",
+    "form": "Form"
   }
 }

@@ -170,5 +170,9 @@
       "field_created": "Camp nou a Dades de les jugadores: {{name}}",
       "form_renewal": "Aquest formulari es renova aviat: {{name}}. Revisa que estigui a punt per quan l'hagis de publicar."
     }
+  },
+  "pageViews": {
+    "list": "Llistat",
+    "form": "Formulari"
   }
 }
