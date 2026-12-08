@@ -29,6 +29,7 @@ import { MADRID_TIME_ZONE } from '@ramassa/shared/events';
 import { DEFAULT_LANGUAGE } from '@ramassa/shared/i18n';
 import {
   activityDetailKey,
+  activityTitleKey,
   filterParticipantActivity,
   PARTICIPANT_ACTIVITY_KINDS,
   type ParticipantActivityFilter,
@@ -44,6 +45,8 @@ const ACTIVITY_LABEL_KEYS = {
   message: 'activityMessage',
   forum_post: 'activityForumPost',
   feedback: 'activityFeedback',
+  mentoring: 'activityMentoring',
+  incident: 'activityIncident',
   equipment: 'activityEquipment',
   service_interest: 'activityServiceInterest',
   referral_update: 'activityReferralUpdate',
@@ -55,7 +58,15 @@ const ACTIVITY_FILTERS: readonly ParticipantActivityFilter[] = [
 ];
 
 export function ParticipantActivity({ participantId }: { readonly participantId: string }) {
-  const { t, i18n } = useTranslation(['participants', 'attendance', 'errors']);
+  const { t, i18n } = useTranslation([
+    'participants',
+    'attendance',
+    'errors',
+    'mentoring',
+    'incidents',
+    'forum',
+    'equipment',
+  ]);
   const fontClass = useLanguageFontClass();
   const activity = useParticipantActivity(participantId);
   const [filter, setFilter] = useState<ParticipantActivityFilter>('all');
@@ -134,6 +145,8 @@ export function ParticipantActivity({ participantId }: { readonly participantId:
       ) : (
         <View className="gap-sm">
           {shown.map((entry) => {
+            const titleKey = activityTitleKey(entry);
+            const title = titleKey === null ? entry.title : t(titleKey);
             const key = activityDetailKey(entry);
             const detail = key === null ? entry.detail : t(key);
             const meta = `${t(ACTIVITY_LABEL_KEYS[entry.kind])} · ${format.format(
@@ -144,12 +157,12 @@ export function ParticipantActivity({ participantId }: { readonly participantId:
               <OpenableCard
                 key={`${entry.kind}-${entry.id}`}
                 testID={`participant-activity-${entry.kind}`}
-                accessibilityLabel={[entry.title, detail, meta].filter(Boolean).join('. ')}
+                accessibilityLabel={[title, detail, meta].filter(Boolean).join('. ')}
                 onOpen={target === null ? undefined : () => void openTarget(target, entry.id)}
                 className="border-s-2 border-neutral-300 ps-md"
               >
                 <Text className={`text-start text-md font-semibold text-neutral-900 ${fontClass}`}>
-                  {entry.title}
+                  {title}
                 </Text>
                 {detail === null ? null : (
                   <Text className={`text-start text-sm text-neutral-800 ${fontClass}`}>

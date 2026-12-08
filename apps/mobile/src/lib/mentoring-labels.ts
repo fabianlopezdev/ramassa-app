@@ -4,24 +4,11 @@
  * status, and the player's preferred slot as she chose it.
  */
 import { MADRID_TIME_ZONE } from '@ramassa/shared/events';
-import type { MentoringRequest, MentoringStatus, MentoringTopic } from '@ramassa/shared/mentoring';
+import type { MentoringRequest } from '@ramassa/shared/mentoring';
 
-export const MENTORING_TOPIC_KEYS: Readonly<Record<MentoringTopic, string>> = {
-  personal_development: 'topicPersonalDevelopment',
-  labor_orientation: 'topicLaborOrientation',
-  asylum_rights: 'topicAsylumRights',
-  gender_violence: 'topicGenderViolence',
-  empowerment: 'topicEmpowerment',
-  digital_skills: 'topicDigitalSkills',
-  other: 'topicOther',
-};
-
-export const MENTORING_STATUS_KEYS: Readonly<Record<MentoringStatus, string>> = {
-  requested: 'statusRequested',
-  scheduled: 'statusScheduled',
-  completed: 'statusCompleted',
-  cancelled: 'statusCancelled',
-};
+// The keys live in the shared module, so the participant timeline names a
+// topic and a status with the same words as the queue (RAPP-998).
+export { MENTORING_STATUS_KEYS, MENTORING_TOPIC_KEYS } from '@ramassa/shared/mentoring';
 
 /**
  * Her preferred day and time, or null without a preferred day. Both are wall
