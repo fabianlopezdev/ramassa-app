@@ -36,7 +36,7 @@
   "columnProgress": "Progreso",
   "columnStatus": "Estado",
   "emptyTitle": "No hay sesiones de asistencia que coincidan",
-  "emptyBody": "Cambia la búsqueda o el filtro de finalización.",
+  "emptyBody": "Cambia la búsqueda o el filtro.",
   "reportRate": "Tasa de asistencia",
   "reportBack": "Volver al resumen de asistencia",
   "reportParticipant": "Participante",

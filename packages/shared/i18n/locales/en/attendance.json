@@ -36,7 +36,7 @@
   "columnProgress": "Progress",
   "columnStatus": "Status",
   "emptyTitle": "No attendance sessions match",
-  "emptyBody": "Change the search or completion filter.",
+  "emptyBody": "Change the search or the filter.",
   "reportRate": "Attendance rate",
   "reportBack": "Back to attendance overview",
   "reportParticipant": "Participant",
