@@ -2,13 +2,13 @@ import { pageClassName } from '@/components/layout/page';
 import { StaffWebMessageThread } from '@/components/messaging/web-message-thread';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import { getRouteApi, Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
-import type { TFunction } from 'i18next';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@ramassa/shared/auth';
 import {
@@ -16,7 +16,6 @@ import {
   subscribeToConversationQueue,
   type AdminConversationSearch,
   type Conversation,
-  type ConversationAssignmentHistoryEntry,
   type ConversationPeer,
   type ConversationStaffMember,
 } from '@ramassa/shared/messaging';
@@ -218,26 +217,16 @@ export function StaffConversationDetail({
   conversationId,
   conversation,
   peer,
-  history,
 }: {
   readonly conversationId: string;
   readonly conversation: Conversation;
   readonly peer: ConversationPeer;
-  readonly history: readonly ConversationAssignmentHistoryEntry[];
 }) {
-  const { t, i18n } = useTranslation('messaging');
+  const { t } = useTranslation('messaging');
   const router = useRouter();
   const { staff } = messagesRoute.useLoaderData();
   const [isSaving, setIsSaving] = useState(false);
-  const staffById = useMemo(() => new Map(staff.map((member) => [member.id, member])), [staff]);
-  const formatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'ca', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }),
-    [i18n.resolvedLanguage],
-  );
+  const assignmentId = useId();
 
   const assign = async (staffId: string | null) => {
     setIsSaving(true);
@@ -249,105 +238,57 @@ export function StaffConversationDetail({
     }
   };
 
+  const peerName = `${peer.firstName} ${peer.lastName}`;
+  // A player's name opens her profile (RAPP-1007). Any other counterpart
+  // stays plain text, because only players have a profile page.
+  const peerHeading =
+    peer.role === 'player' ? (
+      <Link
+        to="/participants/$participantId"
+        params={{ participantId: peer.id }}
+        data-testid="conversation-participant-link"
+        className="underline-offset-4 hover:underline"
+      >
+        {peerName}
+      </Link>
+    ) : (
+      peerName
+    );
+
+  const assignment = (
+    <Field orientation="horizontal" className="w-auto">
+      <FieldLabel htmlFor={assignmentId} className="whitespace-nowrap">
+        {t('assignmentLabel')}
+      </FieldLabel>
+      <NativeSelect
+        id={assignmentId}
+        data-testid="conversation-assignment"
+        value={conversation.assignedStaffId ?? ''}
+        disabled={isSaving}
+        onChange={(event) => void assign(event.target.value === '' ? null : event.target.value)}
+        className="w-56"
+      >
+        <option value="">{t('unassigned')}</option>
+        {staff.map((member) => (
+          <option key={member.id} value={member.id}>
+            {staffName(member)}
+          </option>
+        ))}
+      </NativeSelect>
+    </Field>
+  );
+
   return (
-    <div className="grid gap-4 md:h-full md:min-h-0 md:overflow-y-auto xl:grid-cols-[minmax(0,1fr)_18rem] xl:grid-rows-[minmax(0,1fr)] xl:overflow-visible">
-      <StaffWebMessageThread conversationId={conversationId} />
-      <Card asChild>
-        <aside data-testid="conversation-context" className="min-h-0 space-y-6 overflow-y-auto">
-          <section className="space-y-2">
-            <h2 className="font-semibold">{t('participantContext')}</h2>
-            <p className="text-lg font-medium">{`${peer.firstName} ${peer.lastName}`}</p>
-            <p className="text-sm text-muted-foreground">
-              {t(`participant${capitalize(peer.role)}`)}
-            </p>
-            {peer.city === null ? null : (
-              <p
-                data-testid="conversation-participant-city"
-                className="text-sm text-muted-foreground"
-              >
-                {peer.city}
-              </p>
-            )}
-            <p
-              data-testid="conversation-participant-language"
-              className="text-sm text-muted-foreground"
-            >
-              {peer.preferredLanguage.toUpperCase()}
-            </p>
-            {peer.role === 'player' ? (
-              <Link
-                data-testid="conversation-participant-link"
-                to="/participants/$participantId"
-                params={{ participantId: peer.id }}
-                className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {t('openParticipant')}
-              </Link>
-            ) : null}
-          </section>
-
-          <section className="space-y-2">
-            <label className="block space-y-1">
-              <span className="text-sm font-semibold">{t('assignmentLabel')}</span>
-              <NativeSelect
-                data-testid="conversation-assignment"
-                value={conversation.assignedStaffId ?? ''}
-                disabled={isSaving}
-                onChange={(event) =>
-                  void assign(event.target.value === '' ? null : event.target.value)
-                }
-                className="w-full"
-              >
-                <option value="">{t('unassigned')}</option>
-                {staff.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {staffName(member)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="text-sm font-semibold">{t('assignmentHistory')}</h2>
-            {history.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('assignmentHistoryEmpty')}</p>
-            ) : (
-              <ol data-testid="assignment-history" className="space-y-3">
-                {history.map((entry) => (
-                  <li key={entry.id} className="text-sm">
-                    <p>{assignmentDescription(entry, staffById, t)}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatter.format(new Date(entry.createdAt))}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        </aside>
-      </Card>
-    </div>
+    <StaffWebMessageThread
+      conversationId={conversationId}
+      heading={peerHeading}
+      headerAction={assignment}
+    />
   );
 }
 
 function staffName(member: ConversationStaffMember): string {
   return `${member.firstName} ${member.lastName}`;
-}
-
-function assignmentDescription(
-  entry: ConversationAssignmentHistoryEntry,
-  staffById: ReadonlyMap<string, ConversationStaffMember>,
-  t: TFunction<'messaging'>,
-): string {
-  const actor = staffById.get(entry.changedBy);
-  const assigned = entry.assignedStaffId === null ? null : staffById.get(entry.assignedStaffId);
-  return assigned === null || assigned === undefined
-    ? t('historyUnassigned', { actor: actor === undefined ? t('unknownStaff') : staffName(actor) })
-    : t('historyAssigned', {
-        actor: actor === undefined ? t('unknownStaff') : staffName(actor),
-        assignee: staffName(assigned),
-      });
 }
 
 function capitalize(value: string): string {
