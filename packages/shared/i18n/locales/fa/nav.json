@@ -17,7 +17,7 @@
     "attendance": "حضور و غیاب",
     "messages": "گفت‌وگوها",
     "incidents": "حادثه‌ها",
-    "notifications": "اعلان‌ها",
+    "notifications": "اعلان‌های پوش",
     "surveys": "نظرسنجی‌ها",
     "data": "خروجی‌ها و ممیزی",
     "settings": "تنظیمات",
@@ -29,7 +29,7 @@
     "entities": "نهادهای همکار",
     "profileLayout": "داده‌های بازیکنان",
     "legalData": "داده‌های حقوقی",
-    "team": "تیم",
+    "team": "کادر فنی",
     "seasons": "فصل‌ها",
     "groups": {
       "forms": "فرم‌ها",

@@ -25,10 +25,19 @@ test('the Settings tabs that became pages forward to them (RAPP-654)', () => {
   expect(movedSettingsTab('/settings', { tab: 'authorization' })).toEqual({
     to: '/forms/authorization',
   });
+  // Documents interns has its own page, and keeps the search (RAPP-1004).
+  expect(movedSettingsTab('/settings', { tab: 'documents', q: 'asse' })).toEqual({
+    to: '/documents',
+    search: { q: 'asse' },
+  });
+  expect(movedSettingsTab('/settings', { tab: 'documents' })).toEqual({
+    to: '/documents',
+    search: {},
+  });
 });
 
 test('the tabs that stay in Settings, and every other URL, are left alone', () => {
-  for (const tab of [undefined, 'organization', 'documents']) {
+  for (const tab of [undefined, 'organization']) {
     expect(movedSettingsTab('/settings', { tab })).toBeNull();
   }
   expect(movedSettingsTab('/participants', { tab: 'staff' })).toBeNull();

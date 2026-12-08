@@ -18,6 +18,7 @@ import { Route as StaffAttendanceRouteImport } from './routes/_staff.attendance'
 import { Route as StaffContentRouteImport } from './routes/_staff.content'
 import { Route as StaffDashboardRouteImport } from './routes/_staff.dashboard'
 import { Route as StaffDataRouteImport } from './routes/_staff.data'
+import { Route as StaffDocumentsRouteImport } from './routes/_staff.documents'
 import { Route as StaffFeedbackRouteImport } from './routes/_staff.feedback'
 import { Route as StaffForumRouteImport } from './routes/_staff.forum'
 import { Route as StaffGalleryRouteImport } from './routes/_staff.gallery'
@@ -139,6 +140,11 @@ const StaffDashboardRoute = StaffDashboardRouteImport.update({
 const StaffDataRoute = StaffDataRouteImport.update({
   id: '/data',
   path: '/data',
+  getParentRoute: () => StaffRoute,
+} as any)
+const StaffDocumentsRoute = StaffDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
   getParentRoute: () => StaffRoute,
 } as any)
 const StaffFeedbackRoute = StaffFeedbackRouteImport.update({
@@ -588,6 +594,7 @@ export interface FileRoutesByFullPath {
   '/content': typeof StaffContentRouteWithChildren
   '/dashboard': typeof StaffDashboardRoute
   '/data': typeof StaffDataRoute
+  '/documents': typeof StaffDocumentsRoute
   '/feedback': typeof StaffFeedbackRoute
   '/forum': typeof StaffForumRoute
   '/gallery': typeof StaffGalleryRoute
@@ -674,6 +681,7 @@ export interface FileRoutesByTo {
   '/account': typeof StaffAccountRoute
   '/dashboard': typeof StaffDashboardRoute
   '/data': typeof StaffDataRoute
+  '/documents': typeof StaffDocumentsRoute
   '/feedback': typeof StaffFeedbackRoute
   '/forum': typeof StaffForumRoute
   '/gallery': typeof StaffGalleryRoute
@@ -762,6 +770,7 @@ export interface FileRoutesById {
   '/_staff/content': typeof StaffContentRouteWithChildren
   '/_staff/dashboard': typeof StaffDashboardRoute
   '/_staff/data': typeof StaffDataRoute
+  '/_staff/documents': typeof StaffDocumentsRoute
   '/_staff/feedback': typeof StaffFeedbackRoute
   '/_staff/forum': typeof StaffForumRoute
   '/_staff/gallery': typeof StaffGalleryRoute
@@ -852,6 +861,7 @@ export interface FileRouteTypes {
     | '/content'
     | '/dashboard'
     | '/data'
+    | '/documents'
     | '/feedback'
     | '/forum'
     | '/gallery'
@@ -938,6 +948,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/dashboard'
     | '/data'
+    | '/documents'
     | '/feedback'
     | '/forum'
     | '/gallery'
@@ -1025,6 +1036,7 @@ export interface FileRouteTypes {
     | '/_staff/content'
     | '/_staff/dashboard'
     | '/_staff/data'
+    | '/_staff/documents'
     | '/_staff/feedback'
     | '/_staff/forum'
     | '/_staff/gallery'
@@ -1176,6 +1188,13 @@ declare module '@tanstack/react-router' {
       path: '/data'
       fullPath: '/data'
       preLoaderRoute: typeof StaffDataRouteImport
+      parentRoute: typeof StaffRoute
+    }
+    '/_staff/documents': {
+      id: '/_staff/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof StaffDocumentsRouteImport
       parentRoute: typeof StaffRoute
     }
     '/_staff/feedback': {
@@ -1871,6 +1890,7 @@ interface StaffRouteChildren {
   StaffContentRoute: typeof StaffContentRouteWithChildren
   StaffDashboardRoute: typeof StaffDashboardRoute
   StaffDataRoute: typeof StaffDataRoute
+  StaffDocumentsRoute: typeof StaffDocumentsRoute
   StaffFeedbackRoute: typeof StaffFeedbackRoute
   StaffForumRoute: typeof StaffForumRoute
   StaffGalleryRoute: typeof StaffGalleryRoute
@@ -1923,6 +1943,7 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffContentRoute: StaffContentRouteWithChildren,
   StaffDashboardRoute: StaffDashboardRoute,
   StaffDataRoute: StaffDataRoute,
+  StaffDocumentsRoute: StaffDocumentsRoute,
   StaffFeedbackRoute: StaffFeedbackRoute,
   StaffForumRoute: StaffForumRoute,
   StaffGalleryRoute: StaffGalleryRoute,

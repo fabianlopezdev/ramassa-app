@@ -17,7 +17,7 @@
     "attendance": "Attendance",
     "messages": "Chats",
     "incidents": "Incidents",
-    "notifications": "Notifications",
+    "notifications": "Push notifications",
     "surveys": "Surveys",
     "data": "Exports and audit",
     "settings": "Settings",
@@ -29,7 +29,7 @@
     "entities": "Collaborating entities",
     "profileLayout": "Player data",
     "legalData": "Legal data",
-    "team": "Team",
+    "team": "Staff",
     "seasons": "Seasons",
     "groups": {
       "forms": "Forms",

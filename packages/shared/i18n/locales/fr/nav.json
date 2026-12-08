@@ -17,7 +17,7 @@
     "attendance": "Présences",
     "messages": "Discussions",
     "incidents": "Incidents",
-    "notifications": "Notifications",
+    "notifications": "Notifications push",
     "surveys": "Enquêtes",
     "data": "Exports et audit",
     "settings": "Paramètres",
@@ -29,7 +29,7 @@
     "entities": "Associations partenaires",
     "profileLayout": "Données des joueuses",
     "legalData": "Données légales",
-    "team": "Équipe",
+    "team": "Équipe technique",
     "seasons": "Saisons",
     "groups": {
       "forms": "Formulaires",

@@ -1,8 +1,7 @@
 {
   "title": "Organization settings",
-  "intro": "Manage visual identity, languages, staff, and internal documents.",
+  "intro": "Manage visual identity and languages.",
   "tabOrganization": "Organization",
-  "tabDocuments": "Documents",
   "organizationName": "Organization name",
   "contactEmail": "Contact email",
   "contactPhone": "Contact phone",
@@ -42,7 +41,7 @@
   "download": "Download",
   "fundingNotice": "The Generalitat funding acknowledgment is mandatory and cannot be removed in these settings.",
   "team": {
-    "title": "Team",
+    "title": "Staff",
     "intro": "Invite people, choose what each person may do, and remove access. The organization always keeps at least one person with Team management.",
     "presetLabel": "Preset",
     "accessColumn": "Access",

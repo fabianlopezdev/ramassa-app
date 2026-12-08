@@ -17,7 +17,7 @@
     "attendance": "Assistència",
     "messages": "Xats",
     "incidents": "Incidents",
-    "notifications": "Notificacions",
+    "notifications": "Notificacions push",
     "surveys": "Enquestes",
     "data": "Exportacions i auditoria",
     "settings": "Configuració",
@@ -29,7 +29,7 @@
     "entities": "Entitats col·laboradores",
     "profileLayout": "Dades de les jugadores",
     "legalData": "Dades legals",
-    "team": "Equip",
+    "team": "Equip tècnic",
     "seasons": "Temporades",
     "groups": {
       "forms": "Formularis",

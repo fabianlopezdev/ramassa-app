@@ -17,7 +17,7 @@
     "attendance": "Asistencia",
     "messages": "Chats",
     "incidents": "Incidentes",
-    "notifications": "Notificaciones",
+    "notifications": "Notificaciones push",
     "surveys": "Encuestas",
     "data": "Exportaciones y auditoría",
     "settings": "Configuración",
@@ -29,7 +29,7 @@
     "entities": "Entidades colaboradoras",
     "profileLayout": "Datos de las jugadoras",
     "legalData": "Datos legales",
-    "team": "Equipo",
+    "team": "Equipo técnico",
     "seasons": "Temporadas",
     "groups": {
       "forms": "Formularios",

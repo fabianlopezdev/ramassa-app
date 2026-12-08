@@ -70,6 +70,8 @@ describe('the onboarding design role reaches its two areas only (RAPP-615)', () 
       // Nor the incidents players report (RAPP-973).
       '/incidents',
       '/team',
+      // Nor the internal documents (RAPP-1004).
+      '/documents',
       '/data',
       '/content',
       '/messages',

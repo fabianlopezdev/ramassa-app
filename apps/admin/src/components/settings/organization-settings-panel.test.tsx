@@ -21,7 +21,6 @@ const organization: OrganizationRow = {
 const ALL_SETTINGS: ReadonlySet<PermissionCode> = new Set([
   'settings.organization',
   'settings.branding',
-  'settings.documents',
   'entities.manage',
   'team.manage',
 ]);
@@ -32,13 +31,8 @@ function renderPanel(
   const props: React.ComponentProps<typeof OrganizationSettingsPanel> = {
     organization,
     permissions: ALL_SETTINGS,
-    photoHandoff: null,
-    documents: [],
-    documentQuery: '',
     accessToken: undefined,
     onSaveOrganization: mock(async () => undefined),
-    onRegisterDocument: mock(async () => undefined),
-    onSearchDocuments: mock(async () => undefined),
     ...overrides,
   };
   return { props, view: render(<OrganizationSettingsPanel {...props} />) };
@@ -89,24 +83,10 @@ test('failed save announces a dismissible error without claiming success', async
   expect(view.queryByText('Save failed')).toBeNull();
 });
 
-test('document search delegates the typed query', async () => {
-  const documentsPanel = renderPanel({ documentQuery: 'asse', initialTab: 'documents' });
-  const documentsView = documentsPanel.view;
-  const search = documentsView.getByLabelText(/Search documents|documentSearch/);
-  expect((search as HTMLInputElement).value).toBe('asse');
-  fireEvent.submit(search.closest('form')!);
-  await waitFor(() => expect(documentsPanel.props.onSearchDocuments).toHaveBeenCalledWith('asse'));
-});
-
-test('a tab shows only to a holder of its permission (RAPP-231)', () => {
-  const { view } = renderPanel({
-    permissions: new Set(['settings.documents']),
-    initialTab: 'organization',
-  });
-  expect(view.queryByRole('tab', { name: /tabOrganization|Organization/ })).toBeNull();
-  expect(
-    view.getByRole('tab', { name: /tabDocuments|Documents/ }).getAttribute('aria-selected'),
-  ).toBe('true');
+test('Configuració shows no tab bar: Documents interns has its own page (RAPP-1004)', () => {
+  const { view } = renderPanel();
+  expect(view.queryByRole('tablist')).toBeNull();
+  expect(view.getByTestId('organization-settings-form')).not.toBeNull();
 });
 
 test('the pages with their own menu item are no longer Settings tabs (RAPP-654, RAPP-656)', () => {
