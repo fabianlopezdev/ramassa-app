@@ -123,5 +123,8 @@
   "segmentsLabel": "أقسام المجتمع",
   "segmentForum": "المنتدى",
   "segmentGallery": "المعرض",
-  "segmentStories": "القصص"
+  "segmentStories": "القصص",
+  "staffViewPosts": "المنشورات",
+  "staffViewReports": "البلاغات",
+  "staffPostText": "نص المنشور"
 }

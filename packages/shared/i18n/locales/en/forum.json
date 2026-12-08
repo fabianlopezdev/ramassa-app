@@ -123,5 +123,8 @@
   "segmentsLabel": "Community sections",
   "segmentForum": "Forum",
   "segmentGallery": "Gallery",
-  "segmentStories": "Stories"
+  "segmentStories": "Stories",
+  "staffViewPosts": "Posts",
+  "staffViewReports": "Reports",
+  "staffPostText": "Post text"
 }

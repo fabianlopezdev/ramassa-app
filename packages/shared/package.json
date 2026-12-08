@@ -45,6 +45,7 @@
     "./home-seen": "./home-seen.ts",
     "./tab-news": "./tab-news.ts",
     "./forum": "./forum.ts",
+    "./forum-thread": "./forum-thread.ts",
     "./media": "./media.ts",
     "./media-placeholders": "./media-placeholders.ts",
     "./attendance": "./attendance.ts",

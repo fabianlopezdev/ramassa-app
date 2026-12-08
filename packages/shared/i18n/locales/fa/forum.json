@@ -123,5 +123,8 @@
   "segmentsLabel": "بخش‌های جامعه",
   "segmentForum": "انجمن",
   "segmentGallery": "گالری",
-  "segmentStories": "داستان‌ها"
+  "segmentStories": "داستان‌ها",
+  "staffViewPosts": "پست‌ها",
+  "staffViewReports": "گزارش‌ها",
+  "staffPostText": "متن پست"
 }

@@ -2,21 +2,56 @@ import { ForumModeration } from '@/components/forum/forum-moderation';
 import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { supabase } from '@/lib/supabase';
 import { createFileRoute } from '@tanstack/react-router';
-import { fetchForumCategories, fetchForumModerationQueue } from '@ramassa/shared/forum';
+import { z } from 'zod';
+import {
+  fetchForumCategories,
+  fetchForumModerationQueue,
+  fetchForumPost,
+  fetchForumPosts,
+  fetchForumReplies,
+} from '@ramassa/shared/forum';
+
+/**
+ * The forum page has two views (RAPP-1008): every post players see, and the
+ * reports waiting for a moderator. `post` keeps an open thread in the address,
+ * so a reload or a shared link opens it again.
+ */
+const forumSearchSchema = z.object({
+  view: z.enum(['posts', 'reports']).optional().catch(undefined),
+  post: z.uuid().optional().catch(undefined),
+});
 
 export const Route = createFileRoute('/_staff/forum')({
   ssr: false,
-  loader: async () => {
-    const [queue, categories] = await Promise.all([
+  validateSearch: forumSearchSchema,
+  loaderDeps: ({ search }) => ({ post: search.post }),
+  loader: async ({ deps }) => {
+    const [queue, categories, posts, thread] = await Promise.all([
       fetchForumModerationQueue(supabase),
       fetchForumCategories(supabase),
+      fetchForumPosts(supabase),
+      deps.post === undefined
+        ? Promise.resolve(null)
+        : Promise.all([fetchForumPost(supabase, deps.post), fetchForumReplies(supabase, deps.post)])
+            .then(([post, replies]) => ({ post, replies }))
+            // A post that is gone or out of reach opens nothing.
+            .catch(() => null),
     ]);
-    return withMediaPlaceholders({ queue, categories });
+    return withMediaPlaceholders({ queue, categories, posts, thread });
   },
-  component: StaffForumModerationPage,
+  component: StaffForumPage,
 });
 
-function StaffForumModerationPage() {
-  const { queue, categories } = Route.useLoaderData();
-  return <ForumModeration queue={queue} categories={categories} />;
+function StaffForumPage() {
+  const { queue, categories, posts, thread } = Route.useLoaderData();
+  const search = Route.useSearch();
+  return (
+    <ForumModeration
+      queue={queue}
+      categories={categories}
+      posts={posts}
+      thread={thread}
+      view={search.view ?? 'posts'}
+    />
+  );
 }

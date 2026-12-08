@@ -40,3 +40,16 @@ test('participant detail exposes the forum posting toggle', async () => {
   expect(source).toContain('forumPostingDisableAction');
   expect(source).toContain('forumPostingEnableAction');
 });
+
+test('the staff forum route keeps the view and the open thread in the address (RAPP-1008)', async () => {
+  const source = await readAdminSource('routes/_staff.forum.tsx');
+  expect(source).toContain('validateSearch');
+  expect(source).toContain('fetchForumPosts');
+  expect(source).toContain('loaderDeps: ({ search }) => ({ post: search.post })');
+});
+
+test('the forum page switches between the posts and the reports (RAPP-1008)', async () => {
+  const source = await readAdminSource('components/forum/forum-moderation.tsx');
+  expect(source).toContain('TabsList');
+  expect(source).toContain('ForumPostList');
+});
