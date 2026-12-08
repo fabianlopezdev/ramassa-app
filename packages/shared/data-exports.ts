@@ -160,6 +160,13 @@ const auditLogPageSchema = z.object({
       target_id: z.uuid(),
       changes: z.record(z.string(), z.unknown()).nullable(),
       created_at: z.iso.datetime({ offset: true }),
+      // Names and labels (RAPP-1003). `nullish` keeps a page from before the
+      // migration parsing, so the dashboard may deploy first.
+      target_name: z.string().nullish(),
+      target_title: z.record(z.string(), z.string()).nullish(),
+      target_is_participant: z.boolean().nullish(),
+      target_missing: z.boolean().nullish(),
+      field_labels: z.record(z.string(), z.record(z.string(), z.string())).nullish(),
     }),
   ),
   has_more: z.boolean(),
@@ -188,4 +195,16 @@ export async function fetchAuditLogPage(
   });
   if (error !== null) throw new AppError('DB-1', { message: error.message });
   return auditLogPageSchema.parse(data);
+}
+
+const auditLogActorsSchema = z.array(z.object({ id: z.uuid(), name: z.string() }));
+
+export type AuditLogActor = z.infer<typeof auditLogActorsSchema>[number];
+
+/** The people who appear as actors in the audit log, for the person filter (RAPP-1003). */
+export async function fetchAuditLogActors(client: RpcClient): Promise<readonly AuditLogActor[]> {
+  const rpc = client.rpc.bind(client) as unknown as UntypedRpc;
+  const { data, error } = await rpc('get_audit_log_actors', {});
+  if (error !== null) throw new AppError('DB-1', { message: error.message });
+  return auditLogActorsSchema.parse(data);
 }
