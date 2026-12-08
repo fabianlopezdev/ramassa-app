@@ -27,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ImpactReport } from '@ramassa/shared/analytics';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import {
   DEFAULT_LANGUAGE,
   resolveLocalizedText,
@@ -288,7 +289,8 @@ export default function TeamImpactScreen() {
                   })),
                   setCategoryId,
                 )}
-                {data.availableFilters.entities.length === 0 ? null : (
+                {/* The entity filter waits for the entities (RAPP-997). */}
+                {!ENTITIES_ENABLED || data.availableFilters.entities.length === 0 ? null : (
                   <>
                     <FieldLabel>{t('filterEntity')}</FieldLabel>
                     {filterRow(
@@ -401,20 +403,25 @@ export default function TeamImpactScreen() {
                         ? suppressed
                         : count(data.forumActivity.replyCount),
                     },
-                    {
-                      key: 'referrals',
-                      label: t('impactReferrals'),
-                      value: data.referrals.suppressed
-                        ? suppressed
-                        : count(data.referrals.referralCount),
-                    },
-                    {
-                      key: 'conversion',
-                      label: t('impactReferralConversion'),
-                      value: data.referrals.suppressed
-                        ? suppressed
-                        : percent(data.referrals.conversionRate),
-                    },
+                    // The referral numbers wait for the entities (RAPP-997).
+                    ...(ENTITIES_ENABLED
+                      ? [
+                          {
+                            key: 'referrals',
+                            label: t('impactReferrals'),
+                            value: data.referrals.suppressed
+                              ? suppressed
+                              : count(data.referrals.referralCount),
+                          },
+                          {
+                            key: 'conversion',
+                            label: t('impactReferralConversion'),
+                            value: data.referrals.suppressed
+                              ? suppressed
+                              : percent(data.referrals.conversionRate),
+                          },
+                        ]
+                      : []),
                   ].map((item) => (
                     <View
                       key={item.key}
@@ -461,7 +468,7 @@ export default function TeamImpactScreen() {
                 );
               })}
 
-              {data.entities.length === 0 ? null : (
+              {!ENTITIES_ENABLED || data.entities.length === 0 ? null : (
                 <ScreenSection testID="impact-entities" title={t('impactEntitiesTitle')}>
                   {data.entities.map((entity) => (
                     <BarRow

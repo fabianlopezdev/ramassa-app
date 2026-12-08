@@ -31,7 +31,7 @@ import {
   activityDetailKey,
   activityTitleKey,
   filterParticipantActivity,
-  PARTICIPANT_ACTIVITY_KINDS,
+  SHOWN_PARTICIPANT_ACTIVITY_KINDS,
   type ParticipantActivityFilter,
 } from '@ramassa/shared/participants';
 import { tokens } from '@ramassa/shared/tokens';
@@ -52,9 +52,10 @@ const ACTIVITY_LABEL_KEYS = {
   referral_update: 'activityReferralUpdate',
 } as const satisfies Record<ParticipantActivityFilter, string>;
 
+/** The chips drawn: referral updates wait for the entities (RAPP-997). */
 const ACTIVITY_FILTERS: readonly ParticipantActivityFilter[] = [
   'all',
-  ...PARTICIPANT_ACTIVITY_KINDS,
+  ...SHOWN_PARTICIPANT_ACTIVITY_KINDS,
 ];
 
 export function ParticipantActivity({ participantId }: { readonly participantId: string }) {

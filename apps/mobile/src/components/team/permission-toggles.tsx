@@ -8,7 +8,7 @@ import { SwitchCard } from '@/components/forms/switch-card';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
-import { permissionsByArea, type PermissionCode } from '@ramassa/shared/permissions';
+import { shownPermissionsByArea, type PermissionCode } from '@ramassa/shared/permissions';
 
 /** i18next reads `.` as nesting, so a permission code is keyed with `_`. */
 const permissionKey = (code: PermissionCode) => code.replace('.', '_');
@@ -24,7 +24,8 @@ export function PermissionToggles({
 }) {
   const { t } = useTranslation('settings');
   const fontClass = useLanguageFontClass();
-  const areas = permissionsByArea();
+  // The entities area waits for the entities (RAPP-997).
+  const areas = shownPermissionsByArea();
   const lockedAny = areas.some(({ codes }) => codes.some((code) => !holds(code)));
 
   const setCodes = (codes: readonly PermissionCode[], on: boolean) => {
