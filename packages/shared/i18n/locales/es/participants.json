@@ -17,9 +17,7 @@
   },
   "profileDesign": {
     "invited": "Invitada",
-    "edit": "Edita el perfil",
     "invitedOn": "Invitación creada el {{date}}",
-    "actions": "Opciones del perfil",
     "registration": "Inscripción",
     "material": "Material",
     "presets": "Configuraciones de inscripción"
@@ -135,7 +133,13 @@
   "inviteStatusAccepted": "Aceptada",
   "inviteStatusExpired": "Caducada",
   "rgpdSectionTitle": "Datos personales (RGPD)",
-  "rgpdSectionHint": "Dos acciones que no se pueden deshacer. Para quitarla temporalmente de las listas, usa «Desactiva» arriba.",
+  "statusSection": {
+    "title": "Estado",
+    "profile": "Perfil",
+    "forum": "Foro",
+    "forumAllowed": "Puede publicar"
+  },
+  "rgpdSectionHint": "Dos acciones que no se pueden deshacer. Para quitarla temporalmente de las listas, usa \"Desactiva\" en la Ficha.",
   "rgpdOpenRequest": "Ha pedido que se borren sus datos.",
   "irreversibleWarning": "Esto no se puede deshacer.",
   "confirmTypeLabel": "Escribe esta palabra para confirmar:",

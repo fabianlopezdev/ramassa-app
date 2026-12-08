@@ -17,9 +17,7 @@
   },
   "profileDesign": {
     "invited": "Convidada",
-    "edit": "Edita el perfil",
     "invitedOn": "Invitació creada el {{date}}",
-    "actions": "Opcions del perfil",
     "registration": "Inscripció",
     "material": "Material",
     "presets": "Configuracions d'inscripció"
@@ -135,7 +133,13 @@
   "inviteStatusAccepted": "Acceptada",
   "inviteStatusExpired": "Caducada",
   "rgpdSectionTitle": "Dades personals (RGPD)",
-  "rgpdSectionHint": "Dues accions que no es poden desfer. Per treure-la temporalment de les llistes, fes servir «Desactiva» a dalt.",
+  "statusSection": {
+    "title": "Estat",
+    "profile": "Perfil",
+    "forum": "Fòrum",
+    "forumAllowed": "Pot publicar"
+  },
+  "rgpdSectionHint": "Dues accions que no es poden desfer. Per treure-la temporalment de les llistes, fes servir \"Desactiva\" a la Fitxa.",
   "rgpdOpenRequest": "Ha demanat que s'esborrin les seves dades.",
   "irreversibleWarning": "Això no es pot desfer.",
   "confirmTypeLabel": "Escriu aquesta paraula per confirmar:",

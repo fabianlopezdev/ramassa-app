@@ -26,23 +26,17 @@ import { ParticipantNotes } from '@/components/participants/participant-notes';
 import { ParticipantProfileHeader } from '@/components/participants/participant-profile-header';
 import { ParticipantRgpd } from '@/components/participants/participant-rgpd';
 import { ParticipantSignatures } from '@/components/participants/participant-signatures';
+import { ParticipantStatusSection } from '@/components/participants/participant-status-section';
 import { TestPlayerDelete } from '@/components/participants/test-player-delete';
 import { TestPlayerScenarioPanel } from '@/components/participants/test-player-scenario';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { safeAsync } from '@/lib/observability';
-import { missingLevel, seasonAnswersLines } from '@/lib/participant-fitxa';
+import { seasonAnswersLines } from '@/lib/participant-fitxa';
 import { supabase } from '@/lib/supabase';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
-import { ArrowLeft, MoreHorizontal } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AttendanceParticipantStats, AttendanceReportRow } from '@ramassa/shared/attendance';
@@ -70,7 +64,6 @@ import {
   deleteIntakePreset,
   EMPTY_INTAKE_CATALOG,
   EMPTY_PROFILE_LAYOUT,
-  isStaffWritable,
   saveIntakePreset,
   uploadsAvailable,
   type CustomQuestionStates,
@@ -205,13 +198,7 @@ export function ParticipantDetail({
   const [questionStatesErrorMessage, setQuestionStatesErrorMessage] = useState<string | undefined>(
     undefined,
   );
-  const [statusErrorMessage, setStatusErrorMessage] = useState<string | undefined>(undefined);
-  const [isChangingStatus, setIsChangingStatus] = useState(false);
   const [deliveryErrorMessage, setDeliveryErrorMessage] = useState<string | undefined>(undefined);
-  const [forumStatusErrorMessage, setForumStatusErrorMessage] = useState<string | undefined>(
-    undefined,
-  );
-  const [isChangingForumStatus, setIsChangingForumStatus] = useState(false);
 
   /**
    * Deleting a test player (RAPP-617) is the RGPD erasure's two halves, in the
@@ -293,42 +280,6 @@ export function ParticipantDetail({
     await router.invalidate();
   }
 
-  async function toggleStatus() {
-    setStatusErrorMessage(undefined);
-    setIsChangingStatus(true);
-    const result = await safeAsync(() =>
-      setParticipantActive(supabase, participant.id, !participant.is_active),
-    );
-    setIsChangingStatus(false);
-    if (!result.ok) {
-      setStatusErrorMessage(t('statusChangeFailed'));
-      return;
-    }
-    await router.invalidate();
-  }
-
-  async function toggleForumPosting() {
-    setForumStatusErrorMessage(undefined);
-    setIsChangingForumStatus(true);
-    const result = await safeAsync(() =>
-      setForumPostingDisabled(supabase, participant.id, !participant.is_forum_banned),
-    );
-    setIsChangingForumStatus(false);
-    if (!result.ok) {
-      setForumStatusErrorMessage(t('forumPostingStatusChangeFailed'));
-      return;
-    }
-    await router.invalidate();
-  }
-
-  function editProfile() {
-    const field = intakeCatalog.layout?.fields.find(
-      (field) => !field.isArchived && isStaffWritable(field) && missingLevel(field, sees) === null,
-    );
-    setActiveTab('profile');
-    setEditingId(field?.id ?? 'preferred_language');
-  }
-
   const canChangeStatus = teamTools && joined && permissions.has('participants.deactivate');
   const canChangeForum = teamTools && permissions.has('forum.moderate');
   const canReadRegistration = sees('participants.view_personal');
@@ -346,48 +297,7 @@ export function ParticipantDetail({
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-6" dir={i18n.dir()}>
         <Card padding="none" className="overflow-hidden">
-          <ParticipantProfileHeader
-            participant={participant}
-            onEdit={canReadRegistration ? editProfile : undefined}
-            actions={
-              canChangeStatus || canChangeForum ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label={t('profileDesign.actions')}
-                      className="size-10 border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
-                    >
-                      <MoreHorizontal aria-hidden />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-72">
-                    {canChangeStatus ? (
-                      <DropdownMenuItem
-                        disabled={isChangingStatus}
-                        onSelect={() => void toggleStatus()}
-                      >
-                        {participant.is_active
-                          ? t('statusActionDeactivate')
-                          : t('statusActionActivate')}
-                      </DropdownMenuItem>
-                    ) : null}
-                    {canChangeForum ? (
-                      <DropdownMenuItem
-                        disabled={isChangingForumStatus}
-                        onSelect={() => void toggleForumPosting()}
-                      >
-                        {participant.is_forum_banned
-                          ? t('forumPostingEnableAction')
-                          : t('forumPostingDisableAction')}
-                      </DropdownMenuItem>
-                    ) : null}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : undefined
-            }
-          />
+          <ParticipantProfileHeader participant={participant} />
         </Card>
         {showRegistrationTab || teamTools ? (
           <div className="overflow-x-auto border-b">
@@ -437,17 +347,6 @@ export function ParticipantDetail({
           </div>
         ) : null}
 
-        {statusErrorMessage === undefined ? null : (
-          <p role="alert" className="text-sm text-destructive">
-            {statusErrorMessage}
-          </p>
-        )}
-        {forumStatusErrorMessage === undefined ? null : (
-          <p role="alert" className="text-sm text-destructive">
-            {forumStatusErrorMessage}
-          </p>
-        )}
-
         <TabsContent
           value="profile"
           forceMount
@@ -494,6 +393,19 @@ export function ParticipantDetail({
               }}
             />
           ) : null}
+          <ParticipantStatusSection
+            participant={participant}
+            canChangeStatus={canChangeStatus}
+            canChangeForum={canChangeForum}
+            onSetActive={async (active) => {
+              await setParticipantActive(supabase, participant.id, active);
+              await router.invalidate();
+            }}
+            onSetForumPostingDisabled={async (disabled) => {
+              await setForumPostingDisabled(supabase, participant.id, disabled);
+              await router.invalidate();
+            }}
+          />
           {isTestPlayer && canDeleteTestPlayer(permissions) ? (
             <TestPlayerDelete
               name={`${participant.first_name} ${participant.last_name}`.trim()}

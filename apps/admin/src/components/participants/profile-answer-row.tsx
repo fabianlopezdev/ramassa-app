@@ -44,6 +44,8 @@ export interface ProfileAnswerRowProps {
   readonly onToggleEdit: () => void;
   /** The input, under the row while editing. */
   readonly editor?: ReactNode;
+  /** A control at the end of the row in place of Edit, such as Desactiva (RAPP-995). */
+  readonly action?: ReactNode;
   readonly testId: string;
 }
 
@@ -61,6 +63,7 @@ export function ProfileAnswerRow({
   isEditing,
   onToggleEdit,
   editor,
+  action,
   testId,
 }: ProfileAnswerRowProps) {
   const { t } = useTranslation(['participants', 'profile']);
@@ -142,7 +145,9 @@ export function ProfileAnswerRow({
             )}
           </span>
         ) : null}
-        {canEdit && showEditAction ? (
+        {action !== undefined ? (
+          <span className="flex shrink-0 justify-end">{action}</span>
+        ) : canEdit && showEditAction ? (
           <span className="flex shrink-0 justify-end">
             <Button
               type="button"

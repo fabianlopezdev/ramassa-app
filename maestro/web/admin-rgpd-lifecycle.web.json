@@ -43,9 +43,14 @@
       "waitFor": "text={{participants:rgpdSectionTitle}} >> visible=true"
     },
     {
+      "label": "deactivate-confirm",
+      "click": "[data-testid=\"participant-status-active-action\"]",
+      "waitFor": "[role=\"alertdialog\"] >> visible=true"
+    },
+    {
       "label": "deactivated",
-      "click": "button:has-text(\"{{participants:statusActionDeactivate}}\")",
-      "waitFor": "button:has-text(\"{{participants:statusActionActivate}}\") >> visible=true"
+      "click": "[role=\"alertdialog\"] button:has-text(\"{{participants:statusActionDeactivate}}\")",
+      "waitFor": "[data-testid=\"participant-status-active-action\"]:has-text(\"{{participants:statusActionActivate}}\") >> visible=true"
     },
     {
       "label": "anonymize-confirm",
