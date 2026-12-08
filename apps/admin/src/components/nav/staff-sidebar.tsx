@@ -1,7 +1,7 @@
 import { FundingCredit } from '@/components/branding/funding-credit';
 import { OrganizationBrand } from '@/components/branding/organization-brand';
 import { PreviewAsPlayer } from '@/components/content/preview-as-player';
-import { Badge } from '@/components/ui/badge';
+import { MenuCountBadge } from '@/components/nav/menu-count-badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Sidebar,
@@ -19,7 +19,13 @@ import {
 } from '@/components/ui/sidebar';
 import { fetchSystemFormId } from '@/lib/custom-forms';
 import { knowledgeScopePath } from '@/lib/knowledge-scope';
-import { useUnreadMessageCount } from '@/lib/messaging';
+import {
+  ATTENTION_FOLD_LABEL_KEY,
+  ATTENTION_LABEL_KEYS,
+  attentionKindOf,
+  foldCount,
+  type MenuAttention,
+} from '@/lib/menu-attention';
 import {
   activeStaffNavPath,
   CUSTOM_FORMS_PERMISSIONS,
@@ -32,10 +38,11 @@ import {
   type VisibleStaffNavItem,
 } from '@/lib/nav-items';
 import { supabase } from '@/lib/supabase';
+import { useMenuAttention } from '@/lib/use-menu-attention';
 import { cn } from '@/lib/utils';
 import { Link, useLocation, useMatches } from '@tanstack/react-router';
 import { ChevronRight, Scale, type LucideIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@ramassa/shared/auth';
 import type { LayoutDirection } from '@ramassa/shared/i18n';
@@ -48,6 +55,7 @@ import {
 } from '@ramassa/shared/intake-builder';
 import { knowledgeScopeOf, type KnowledgeArticleListRow } from '@ramassa/shared/knowledge';
 import type { LanguageCode } from '@ramassa/shared/schemas';
+import { formatAttentionCount } from '@ramassa/shared/staff-attention';
 
 /**
  * A menu row on the navy sidebar (RAPP-631): white text, a lighter row on
@@ -61,6 +69,18 @@ import type { LanguageCode } from '@ramassa/shared/schemas';
  */
 const NAV_BUTTON_CLASS =
   'relative h-auto min-h-9 leading-snug [&>span:last-child]:text-clip before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-sidebar-primary before:opacity-0 data-active:font-normal data-active:before:opacity-100 data-active:[&>svg]:text-sidebar-primary group-data-[collapsible=icon]:before:inset-y-1.5';
+
+/**
+ * The scrolling body of the menu (RAPP-999). shadcn hides its overflow in the
+ * icon rail, so a menu taller than the window left the lower icons out of
+ * reach. Here the rail scrolls up and down, with no scrollbar drawn
+ * (`no-scrollbar` comes from shadcn) and no sideways scroll. `cn` inside
+ * `SidebarContent` drops shadcn's icon-mode `overflow-hidden` for this
+ * `overflow-auto` of the same variant, and Tailwind writes `overflow-x` after
+ * `overflow`, so the sideways axis stays hidden.
+ */
+export const SIDEBAR_CONTENT_CLASS =
+  'pt-2 group-data-[collapsible=icon]:overflow-auto group-data-[collapsible=icon]:overflow-x-hidden';
 
 export function sidebarSideForDirection(direction: LayoutDirection): 'left' | 'right' {
   return direction === 'rtl' ? 'right' : 'left';
@@ -84,8 +104,8 @@ export function StaffSidebar() {
   const { t, i18n } = useTranslation(['nav', 'common', 'admin']);
   const pathname = useLocation({ select: (location) => location.pathname });
   const { permissions } = useAuth();
-  // Only for someone with the inbox, so the design role asks nothing.
-  const unread = useUnreadMessageCount(permissions.has('messages.inbox'));
+  // What waits for her in each queue she may open (RAPP-1014).
+  const attention = useMenuAttention();
   const hasLegalRows = visibleStaffNavGroups(permissions).some((group) =>
     group.items.some((item) => item.parent === 'legal'),
   );
@@ -138,7 +158,7 @@ export function StaffSidebar() {
           textClassName="group-data-[collapsible=icon]:hidden"
         />
       </SidebarHeader>
-      <SidebarContent className="pt-2">
+      <SidebarContent className={SIDEBAR_CONTENT_CLASS}>
         {/* One named navigation landmark around every group. */}
         <nav aria-label={t('nav:a11y.staffSidebar')} className="flex flex-col">
           {groups.map((group) => (
@@ -146,7 +166,7 @@ export function StaffSidebar() {
               key={group.id}
               group={group}
               activePath={activePath}
-              unread={unread}
+              attention={attention}
               legalForms={legalForms}
             />
           ))}
@@ -273,12 +293,12 @@ function useLegalFormEntries(enabled: boolean, pathname: string): readonly Legal
 function StaffNavGroupSection({
   group,
   activePath,
-  unread,
+  attention,
   legalForms,
 }: {
   readonly group: StaffNavGroup;
   readonly activePath: string | null;
-  readonly unread: number;
+  readonly attention: MenuAttention;
   readonly legalForms: readonly LegalFormEntry[];
 }) {
   const { t } = useTranslation('nav');
@@ -292,7 +312,7 @@ function StaffNavGroupSection({
         <SidebarGroupContent>
           <SidebarMenu>
             {group.items.map((item) => (
-              <NavItemRow key={item.to} item={item} activePath={activePath} unread={unread} />
+              <NavItemRow key={item.to} item={item} activePath={activePath} attention={attention} />
             ))}
           </SidebarMenu>
         </SidebarGroupContent>
@@ -308,13 +328,19 @@ function StaffNavGroupSection({
             testId={group.id}
             label={t(group.labelKey)}
             icon={group.icon}
+            count={foldCount(group.items, attention)}
             holdsActive={
               group.items.some((item) => item.to === activePath) ||
               (group.id === 'forms' &&
                 legalForms.some((form) => legalFormPath(form.id) === activePath))
             }
           >
-            <NavRows rows={rows} activePath={activePath} unread={unread} legalForms={legalForms} />
+            <NavRows
+              rows={rows}
+              activePath={activePath}
+              attention={attention}
+              legalForms={legalForms}
+            />
           </NavFold>
         </SidebarMenu>
       </SidebarGroupContent>
@@ -326,12 +352,12 @@ function StaffNavGroupSection({
 function NavRows({
   rows,
   activePath,
-  unread,
+  attention,
   legalForms,
 }: {
   readonly rows: readonly StaffNavRow[];
   readonly activePath: string | null;
-  readonly unread: number;
+  readonly attention: MenuAttention;
   readonly legalForms: readonly LegalFormEntry[];
 }) {
   const { t, i18n } = useTranslation('nav');
@@ -341,7 +367,12 @@ function NavRows({
       {rows.map((row) => {
         if (row.kind === 'item') {
           return (
-            <NavItemRow key={row.item.to} item={row.item} activePath={activePath} unread={unread} />
+            <NavItemRow
+              key={row.item.to}
+              item={row.item}
+              activePath={activePath}
+              attention={attention}
+            />
           );
         }
         const parent = STAFF_NAV_PARENTS[row.parent];
@@ -353,13 +384,14 @@ function NavRows({
             testId={row.parent}
             label={t(parent.labelKey)}
             icon={parent.icon}
+            count={foldCount(row.items, attention)}
             holdsActive={
               row.items.some((item) => item.to === activePath) ||
               created.some((form) => legalFormPath(form.id) === activePath)
             }
           >
             {row.items.map((item) => (
-              <NavItemRow key={item.to} item={item} activePath={activePath} unread={unread} />
+              <NavItemRow key={item.to} item={item} activePath={activePath} attention={attention} />
             ))}
             {created.map((form) => (
               <NavItemRow
@@ -370,7 +402,7 @@ function NavRows({
                   label: textIn(form.name, language),
                 }}
                 activePath={activePath}
-                unread={unread}
+                attention={attention}
               />
             ))}
           </NavFold>
@@ -385,12 +417,18 @@ function NavRows({
  * the app's five tabs: a row drawn like any page, with its icon and a chevron,
  * that opens and closes on a click anywhere on it (RAPP-999); what it holds
  * sits indented under it. No fold has a page of its own.
+ *
+ * `count` is the sum of what waits under it (RAPP-1014), or null for a fold
+ * that holds nothing that counts. Folded, the sum shows before the chevron;
+ * open, the numbers show on its entries. The label keeps the number's room
+ * either way, so nothing moves when it appears.
  */
 function NavFold({
   foldKey,
   testId,
   label,
   icon: Icon,
+  count,
   holdsActive,
   children,
 }: {
@@ -398,10 +436,17 @@ function NavFold({
   readonly testId: string;
   readonly label: string;
   readonly icon: LucideIcon | null;
+  readonly count: number | null;
   readonly holdsActive: boolean;
   readonly children: ReactNode;
 }) {
+  const { t } = useTranslation('admin');
   const [isOpen, setIsOpen] = useFoldState(foldKey, holdsActive);
+  const shownCount = !isOpen && count !== null ? count : 0;
+  const countName =
+    formatAttentionCount(shownCount) === null
+      ? null
+      : t(ATTENTION_FOLD_LABEL_KEY, { count: shownCount });
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} asChild>
       <SidebarMenuItem data-testid={`staff-nav-fold-${testId}`}>
@@ -410,9 +455,10 @@ function NavFold({
             tooltip={label}
             className={NAV_BUTTON_CLASS}
             data-testid={`staff-nav-fold-${testId}-toggle`}
+            aria-label={countName === null ? undefined : `${label}, ${countName}`}
           >
             {Icon === null ? null : <Icon aria-hidden="true" />}
-            <span>{label}</span>
+            <span className={count === null ? undefined : 'me-9'}>{label}</span>
             <ChevronRight
               aria-hidden="true"
               className={cn(
@@ -422,6 +468,7 @@ function NavFold({
             />
           </SidebarMenuButton>
         </CollapsibleTrigger>
+        <MenuCountBadge count={shownCount} placement="fold" />
         <CollapsibleContent>
           <SidebarMenuSub className="me-0 pe-0">{children}</SidebarMenuSub>
         </CollapsibleContent>
@@ -434,44 +481,60 @@ function NavFold({
 function NavItemRow({
   item,
   activePath,
-  unread,
+  attention,
 }: {
   /** A page of the menu, or a legal form the team created, named as typed (RAPP-771). */
   readonly item:
     | VisibleStaffNavItem
     | { readonly to: string; readonly icon: LucideIcon; readonly label: string };
   readonly activePath: string | null;
-  readonly unread: number;
+  readonly attention: MenuAttention;
 }) {
-  const { t } = useTranslation(['nav', 'messaging']);
+  const { t } = useTranslation(['nav', 'messaging', 'admin']);
   const label = 'label' in item ? item.label : t(item.labelKey);
   const isActive = item.to === activePath;
   const Icon = item.icon;
+  // The number of what waits behind this entry (RAPP-1014); a created legal form has none.
+  const kind = attentionKindOf(item);
+  const count = kind === null ? 0 : attention[kind];
+  const countName =
+    kind === null || formatAttentionCount(count) === null
+      ? null
+      : t(ATTENTION_LABEL_KEYS[kind], { count });
+  const name = countName === null ? label : `${label}, ${countName}`;
+  // The current page's entry scrolls into sight in the open menu and in the rail (RAPP-999).
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (isActive) linkRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [isActive]);
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={isActive} tooltip={label} className={NAV_BUTTON_CLASS}>
+      <SidebarMenuButton
+        asChild
+        isActive={isActive}
+        tooltip={name}
+        // An entry that can count keeps the number's room always, so nothing moves.
+        className={cn(NAV_BUTTON_CLASS, kind !== null && 'pe-9')}
+      >
         {/* The router would mark every link the path sits in (Participants
           under /participants/referrals); exact matching leaves the marking
           to the one item chosen above. */}
         <Link
+          ref={linkRef}
           to={item.to}
           activeOptions={{ exact: true, includeSearch: false }}
           aria-current={isActive ? 'page' : undefined}
+          aria-label={countName === null ? undefined : name}
         >
           <Icon aria-hidden="true" />
           <span>{label}</span>
-          {item.to === '/messages' && unread > 0 ? (
-            <Badge
-              variant="secondary"
-              className="ms-auto"
-              data-testid="staff-message-badge"
-              aria-label={t('messaging:unread', { count: unread })}
-            >
-              {Math.min(unread, 99)}
-            </Badge>
-          ) : null}
         </Link>
       </SidebarMenuButton>
+      <MenuCountBadge
+        count={count}
+        placement="row"
+        testId={kind === 'messages' ? 'staff-message-badge' : undefined}
+      />
     </SidebarMenuItem>
   );
 }

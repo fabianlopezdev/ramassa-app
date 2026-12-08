@@ -414,5 +414,21 @@
     "end_date": "Data de fi",
     "recipient_count": "Destinatàries",
     "hidden": "Amagada"
+  },
+  "menuBadge": {
+    "incidents_one": "{{count}} incident obert",
+    "incidents_other": "{{count}} incidents oberts",
+    "mentoring_one": "{{count}} petició de mentoria nova",
+    "mentoring_other": "{{count}} peticions de mentoria noves",
+    "feedback_one": "{{count}} suggeriment nou",
+    "feedback_other": "{{count}} suggeriments nous",
+    "forumReports_one": "{{count}} contingut del fòrum denunciat",
+    "forumReports_other": "{{count}} continguts del fòrum denunciats",
+    "galleryReports_one": "{{count}} element de la galeria denunciat",
+    "galleryReports_other": "{{count}} elements de la galeria denunciats",
+    "stories_one": "{{count}} història per revisar",
+    "stories_other": "{{count}} històries per revisar",
+    "waiting_one": "{{count}} pendent",
+    "waiting_other": "{{count}} pendents"
   }
 }

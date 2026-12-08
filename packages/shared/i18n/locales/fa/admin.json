@@ -170,5 +170,21 @@
   "pageViews": {
     "list": "فهرست",
     "form": "فرم"
+  },
+  "menuBadge": {
+    "incidents_one": "{{count}} حادثه باز",
+    "incidents_other": "{{count}} حادثه باز",
+    "mentoring_one": "{{count}} درخواست راهنمایی جدید",
+    "mentoring_other": "{{count}} درخواست راهنمایی جدید",
+    "feedback_one": "{{count}} پیشنهاد جدید",
+    "feedback_other": "{{count}} پیشنهاد جدید",
+    "forumReports_one": "{{count}} محتوای گزارش‌شده در انجمن",
+    "forumReports_other": "{{count}} محتوای گزارش‌شده در انجمن",
+    "galleryReports_one": "{{count}} مورد گزارش‌شده در گالری",
+    "galleryReports_other": "{{count}} مورد گزارش‌شده در گالری",
+    "stories_one": "{{count}} داستان برای بررسی",
+    "stories_other": "{{count}} داستان برای بررسی",
+    "waiting_one": "{{count}} در انتظار",
+    "waiting_other": "{{count}} در انتظار"
   }
 }
