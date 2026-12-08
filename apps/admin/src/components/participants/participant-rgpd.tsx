@@ -2,9 +2,9 @@
  * The two irreversible RGPD gestures on a participant's record (RAPP-26):
  * anonymize, and erase.
  *
- * Deactivation is NOT here. It lives in the header next to her status badge,
- * where it always has, because it is reversible and ordinary and does not belong
- * behind the same door as the two acts that cannot be undone. Keeping the three
+ * Deactivation lives in the Estat section at the bottom of the Fitxa tab
+ * (RAPP-995), because it is reversible and ordinary and does not belong behind
+ * the same door as the two acts that cannot be undone. Keeping the three
  * together would make the safe option feel as dangerous as the terminal one, and
  * the predictable result of that is a team that deactivates nobody.
  *

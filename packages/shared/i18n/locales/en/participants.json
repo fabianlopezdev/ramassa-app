@@ -17,9 +17,7 @@
   },
   "profileDesign": {
     "invited": "Invited",
-    "edit": "Edit profile",
     "invitedOn": "Invitation created on {{date}}",
-    "actions": "Profile options",
     "registration": "Registration",
     "material": "Material",
     "presets": "Registration presets"
@@ -135,7 +133,13 @@
   "inviteStatusAccepted": "Accepted",
   "inviteStatusExpired": "Expired",
   "rgpdSectionTitle": "Personal data (GDPR)",
-  "rgpdSectionHint": "Two actions that cannot be undone. To take her off the lists for now, use Deactivate above.",
+  "statusSection": {
+    "title": "Status",
+    "profile": "Profile",
+    "forum": "Forum",
+    "forumAllowed": "Can post"
+  },
+  "rgpdSectionHint": "Two actions that cannot be undone. To take her off the lists for now, use Deactivate on the Record tab.",
   "rgpdOpenRequest": "She has asked for her data to be deleted.",
   "irreversibleWarning": "This cannot be undone.",
   "confirmTypeLabel": "Type this word to confirm:",

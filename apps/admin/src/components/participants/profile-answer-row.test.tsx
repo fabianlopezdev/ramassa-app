@@ -53,3 +53,11 @@ test('Edit opens the editor under the row', () => {
   expect(onToggleEdit).toHaveBeenCalledTimes(1);
   expect(view.getByTestId('fitxa-field-city-editor').textContent).toBe('input');
 });
+
+test('an action replaces Edit', () => {
+  const view = render(
+    <ProfileAnswerRow {...props({ canEdit: true, action: <button type="button">X</button> })} />,
+  );
+  expect(view.getByRole('button', { name: 'X' })).toBeTruthy();
+  expect(view.container.querySelector('[data-testid$="-edit"]')).toBeNull();
+});
