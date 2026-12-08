@@ -101,6 +101,21 @@ test('a toggle the reader does not hold is shown but locked', () => {
   expect(dialog.getByText(/lockedHint|only change/)).not.toBeNull();
 });
 
+test('the access editor draws no entities area while the entities wait (RAPP-997)', () => {
+  const allButEntities = new Set(
+    BUILTIN_PRESET_DEFAULTS.admin.filter(
+      (code) => code !== 'entities.manage' && code !== 'referrals.manage',
+    ),
+  );
+  const { view } = renderPanel({ myPermissions: allButEntities });
+  fireEvent.click(view.getByRole('button', { name: /editAccessFor|Edit access/ }));
+  const dialog = within(view.getByRole('dialog'));
+  expect(dialog.queryByTestId('permission-area-entities')).toBeNull();
+  expect(dialog.queryByTestId('permission-entities.manage')).toBeNull();
+  expect(dialog.queryByTestId('permission-referrals.manage')).toBeNull();
+  expect(dialog.queryByText(/lockedHint|only change/)).toBeNull();
+});
+
 test('an area switch turns on every permission in the area', () => {
   const { view } = renderPanel();
   fireEvent.click(view.getByRole('button', { name: /editAccessFor|Edit access/ }));

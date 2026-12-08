@@ -28,6 +28,7 @@ import { Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import { customStepKey } from '@ramassa/shared/intake';
 import {
   flowStepName,
@@ -164,6 +165,8 @@ export function LegalDataPanel({
       .filter(
         (block) =>
           block.surface !== 'custom_form' &&
+          // The entity form's rows wait for the entities (RAPP-997).
+          (ENTITIES_ENABLED || block.surface !== 'entity_form') &&
           (block.screenKey === null ||
             !UUID_PATTERN.test(block.screenKey) ||
             live.has(block.screenKey)),

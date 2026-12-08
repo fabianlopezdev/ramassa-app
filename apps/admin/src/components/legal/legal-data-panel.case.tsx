@@ -80,12 +80,9 @@ test('consents in use first, each with where it is asked; archived ones last', (
 
 test('signatures and documents open their forms, read only', () => {
   const view = render(<LegalDataPanel catalog={catalog} canEdit={false} />);
-  const signatures = view.getByTestId('legal-data-signatures');
-  expect(signatures.textContent).toContain("L'entitat signa.");
   const links = [...view.container.querySelectorAll('a')].map((link) => link.getAttribute('href'));
   expect(links).toEqual(
     expect.arrayContaining([
-      '/entities/referral-form',
       '/forms/authorization/consents',
       '/forms/terms',
       '/forms/authorization',
@@ -93,6 +90,14 @@ test('signatures and documents open their forms, read only', () => {
   );
   expect(view.queryByTestId('legal-consent-add')).toBeNull();
   expect(view.queryByTestId('legal-consent-edit-image_rights')).toBeNull();
+});
+
+test('the entity form signs nothing on the page while the entities wait (RAPP-997)', () => {
+  const view = render(<LegalDataPanel catalog={catalog} canEdit={false} />);
+  expect(view.queryByTestId('legal-signature-00000000-0000-4000-8002-000000000001')).toBeNull();
+  expect(view.getByTestId('legal-data-signatures').textContent).not.toContain("L'entitat signa.");
+  const links = [...view.container.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+  expect(links).not.toContain('/entities/referral-form');
 });
 
 test('staff add a consent from the page', () => {

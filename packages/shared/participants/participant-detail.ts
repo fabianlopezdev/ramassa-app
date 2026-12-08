@@ -4,6 +4,7 @@
  * (`participant-detail-actions.ts`): her account and her answers by field.
  */
 
+import { ENTITIES_ENABLED } from '../entities-rollout';
 import {
   MENTORING_STATUS_KEYS,
   MENTORING_STATUSES,
@@ -49,6 +50,10 @@ export const PARTICIPANT_ACTIVITY_KINDS = [
 
 export type ParticipantActivityKind = (typeof PARTICIPANT_ACTIVITY_KINDS)[number];
 
+/** The kinds the screens offer: referral updates wait for the entities (RAPP-997). */
+export const SHOWN_PARTICIPANT_ACTIVITY_KINDS: readonly ParticipantActivityKind[] =
+  PARTICIPANT_ACTIVITY_KINDS.filter((kind) => ENTITIES_ENABLED || kind !== 'referral_update');
+
 /** The one row shape every activity source resolves to. */
 export interface ParticipantActivityEntry {
   readonly id: string;
@@ -69,7 +74,8 @@ export function filterParticipantActivity(
   entries: readonly ParticipantActivityEntry[],
   filter: ParticipantActivityFilter,
 ): readonly ParticipantActivityEntry[] {
-  return filter === 'all' ? entries : entries.filter((entry) => entry.kind === filter);
+  const shown = entries.filter((entry) => SHOWN_PARTICIPANT_ACTIVITY_KINDS.includes(entry.kind));
+  return filter === 'all' ? shown : shown.filter((entry) => entry.kind === filter);
 }
 
 const ACTIVITY_DETAIL_KEYS: Partial<Record<ParticipantActivityKind, Record<string, string>>> = {

@@ -4,7 +4,7 @@ import {
   createInMemoryLanguageStorage,
   SUPPORTED_LANGUAGES,
 } from '@ramassa/shared/i18n';
-import type { PermissionCode } from '@ramassa/shared/permissions';
+import { PERMISSION_CATALOG, type PermissionCode } from '@ramassa/shared/permissions';
 import {
   activeStaffNavPath,
   ENTITY_NAV_ITEMS,
@@ -157,6 +157,13 @@ test('Settings holds the organization tabs only; the team, entities and Fitxa ha
   ]);
 });
 
+test('Formulari de les entitats stays hidden for every permission while the entities wait (RAPP-997)', () => {
+  const everyPermission = new Set<PermissionCode>(PERMISSION_CATALOG.map(({ code }) => code));
+  expect(
+    visibleStaffNavItems(everyPermission).some((item) => item.to === '/entities/referral-form'),
+  ).toBe(false);
+});
+
 test('the menu groups by audience, and the app group mirrors the five tabs (RAPP-654, RAPP-999)', () => {
   const byGroup = Object.fromEntries(
     STAFF_NAV_GROUPS.map((group) => [
@@ -168,7 +175,7 @@ test('the menu groups by audience, and the app group mirrors the five tabs (RAPP
     // Notificacions push sits next to the people it goes to (RAPP-1000).
     top: ['/dashboard', '/participants', '/notifications'],
     // How players are asked, then what is collected (RAPP-696). Formulari de
-    // les entitats waits for the entities (RAPP-970).
+    // les entitats is listed, and the entities switch hides it (RAPP-997).
     forms: [
       '/onboarding',
       '/forms/legal',
@@ -176,6 +183,7 @@ test('the menu groups by audience, and the app group mirrors the five tabs (RAPP
       '/forms/terms',
       '/forms/custom',
       '/surveys',
+      '/entities/referral-form',
     ],
     data: ['/profile-layout', '/legal-data'],
     app: [

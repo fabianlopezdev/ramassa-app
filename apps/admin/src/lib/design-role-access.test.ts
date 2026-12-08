@@ -58,7 +58,7 @@ describe('the onboarding design role reaches its two areas only (RAPP-615)', () 
       // The entities and the referrals they sent are not hers (RAPP-965).
       '/entities',
       '/entities/referral-forms',
-      // Formulari de les entitats waits for the entities (RAPP-970).
+      // Formulari de les entitats, while the entities wait (RAPP-997).
       '/entities/referral-form',
       '/entities/referral-form/screens/5eed0000-0000-4000-8101-000000000001',
       // The suggestions themselves are not hers (RAPP-939).

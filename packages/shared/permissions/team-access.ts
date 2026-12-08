@@ -7,6 +7,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { ENTITIES_ENABLED } from '../entities-rollout';
 import { AppError, databaseErrorCode } from '../errors';
 import type { Database } from '../types/database';
 import {
@@ -224,6 +225,11 @@ export function permissionsByArea(): readonly {
       ({ code }) => code,
     ),
   }));
+}
+
+/** The areas the toggle lists draw; the entities area waits for the entities (RAPP-997). */
+export function shownPermissionsByArea(): ReturnType<typeof permissionsByArea> {
+  return permissionsByArea().filter(({ area }) => ENTITIES_ENABLED || area !== 'entities');
 }
 
 export type AccessSummary =

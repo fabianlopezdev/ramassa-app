@@ -20,6 +20,7 @@ export {
   sameCodes,
   savePermissionPreset,
   setTeamMemberPermissions,
+  shownPermissionsByArea,
   summarizeAccess,
   teamAccessErrorKey,
   type AccessSummary,

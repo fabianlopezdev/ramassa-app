@@ -8,6 +8,7 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import type { ProfileSurface } from '@ramassa/shared/intake-builder';
 
 /** A form that asks something: a surface of the Fitxa, or the app terms (RAPP-699). */
@@ -21,14 +22,16 @@ export function SurfaceChips({
   readonly className?: string;
 }) {
   const { t } = useTranslation('settings');
+  // The entity form waits for the entities, so its chip does too (RAPP-997).
+  const shown = surfaces.filter((surface) => ENTITIES_ENABLED || surface !== 'entity_form');
   return (
     <span className={cn('flex min-w-0 items-center gap-1', className)}>
-      {surfaces.length === 0 ? (
+      {shown.length === 0 ? (
         <Badge variant="outline" className="border-dashed text-muted-foreground">
           {t('profileLayout.surface.teamOnly')}
         </Badge>
       ) : (
-        surfaces.map((surface) => (
+        shown.map((surface) => (
           <Badge key={surface} variant="outline" className="text-muted-foreground">
             {t(`profileLayout.surface.${surface}`)}
           </Badge>
