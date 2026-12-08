@@ -122,3 +122,16 @@ test('a refusal stays on screen', async () => {
   await waitFor(() => expect(view.getByRole('alert').textContent).toContain('statusChangeFailed'));
   expect(view.getByRole('alertdialog')).toBeTruthy();
 });
+
+test('both rows split name and value like every Fitxa row, the action at the end of the value', () => {
+  const view = render(section());
+  for (const row of ['participant-status-active', 'participant-status-forum']) {
+    const columns = view.getByTestId(`${row}-columns`);
+    // Two columns, shares of the whole row: the button never narrows the name column.
+    expect(columns.children).toHaveLength(2);
+    expect(columns.className).toContain('sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]');
+    const valueColumn = columns.children[1] as HTMLElement;
+    expect(valueColumn.contains(view.getByTestId(`${row}-value`))).toBe(true);
+    expect(valueColumn.lastElementChild?.contains(view.getByTestId(`${row}-action`))).toBe(true);
+  }
+});

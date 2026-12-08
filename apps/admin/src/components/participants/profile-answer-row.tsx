@@ -69,10 +69,18 @@ export function ProfileAnswerRow({
   const { t } = useTranslation(['participants', 'profile']);
   return (
     <li data-testid={testId} data-locked={lockedLevel ?? undefined}>
-      <div className={cn('flex min-h-11 items-center gap-3 py-2.5', !inset && 'px-5')}>
-        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:grid sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:items-center sm:gap-5">
-          <p className="text-start text-sm break-words text-muted-foreground">{name}</p>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+      {/* The columns are shares of the whole row, so the value column starts at
+          the same place in every row and every card, whatever sits at the end. */}
+      <div
+        className={cn(
+          'flex min-h-11 flex-col gap-1 py-2.5 sm:grid sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:items-center sm:gap-5',
+          !inset && 'px-5',
+        )}
+        data-testid={`${testId}-columns`}
+      >
+        <p className="text-start text-sm break-words text-muted-foreground">{name}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
             <Tooltip>
               <TooltipTrigger asChild>
                 <div
@@ -131,37 +139,37 @@ export function ProfileAnswerRow({
               )}
             </p>
           </div>
+          {hasChoiceColumn ? (
+            <span className="flex w-28 shrink-0 sm:w-36">
+              {choice === null ? null : (
+                <ChoiceMenu
+                  question={choice.question}
+                  name={name}
+                  isBusy={choice.isBusy}
+                  onChange={choice.onChange}
+                  testId={`${testId}-choice`}
+                />
+              )}
+            </span>
+          ) : null}
+          {action !== undefined ? (
+            <span className="flex shrink-0 justify-end">{action}</span>
+          ) : canEdit && showEditAction ? (
+            <span className="flex shrink-0 justify-end">
+              <Button
+                type="button"
+                variant={isEditing ? 'secondary' : 'ghost'}
+                size="icon-sm"
+                onClick={onToggleEdit}
+                aria-expanded={isEditing}
+                aria-label={t('participants:fitxa.editNamed', { field: name })}
+                data-testid={`${testId}-edit`}
+              >
+                <Pencil aria-hidden className="size-4" />
+              </Button>
+            </span>
+          ) : null}
         </div>
-        {hasChoiceColumn ? (
-          <span className="flex w-28 shrink-0 sm:w-36">
-            {choice === null ? null : (
-              <ChoiceMenu
-                question={choice.question}
-                name={name}
-                isBusy={choice.isBusy}
-                onChange={choice.onChange}
-                testId={`${testId}-choice`}
-              />
-            )}
-          </span>
-        ) : null}
-        {action !== undefined ? (
-          <span className="flex shrink-0 justify-end">{action}</span>
-        ) : canEdit && showEditAction ? (
-          <span className="flex shrink-0 justify-end">
-            <Button
-              type="button"
-              variant={isEditing ? 'secondary' : 'ghost'}
-              size="icon-sm"
-              onClick={onToggleEdit}
-              aria-expanded={isEditing}
-              aria-label={t('participants:fitxa.editNamed', { field: name })}
-              data-testid={`${testId}-edit`}
-            >
-              <Pencil aria-hidden className="size-4" />
-            </Button>
-          </span>
-        ) : null}
       </div>
       {isEditing && editor !== undefined ? (
         <div className="border-t bg-muted/30 px-4 py-4 sm:px-5" data-testid={`${testId}-editor`}>
