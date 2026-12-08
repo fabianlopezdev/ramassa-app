@@ -9,6 +9,7 @@ import { CustomFormResponsesPage } from '@/components/custom-forms/form-response
 import { loadCustomForm } from '@/lib/custom-forms';
 import { CUSTOM_FORMS_PERMISSIONS } from '@/lib/nav-items';
 import { supabase } from '@/lib/supabase';
+import { useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
 import { customFormById, fetchSurveyResults } from '@ramassa/shared/intake-builder';
 
@@ -26,6 +27,7 @@ export const Route = createFileRoute('/_staff/forms/custom/$formId/responses')({
 });
 
 function CustomFormResponsesRoute() {
+  useLiveRoute(Route.id);
   return (
     <RequireAuth allow={['staff', 'admin']} anyPermission={CUSTOM_FORMS_PERMISSIONS}>
       <Responses />

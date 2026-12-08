@@ -20,6 +20,7 @@ import { selectBaseDocuments } from '@/lib/player-guides';
 import { usePlayerKnowledgeArticles } from '@/lib/player-knowledge';
 import { usePlayerServiceCategories } from '@/lib/player-services';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
 import { usePlayerTabContentInsets } from '@/lib/use-player-tab-content-insets';
 import { useTabNews } from '@/lib/use-tab-news';
 import { useRouter, type Href } from 'expo-router';
@@ -48,7 +49,10 @@ function ServicesScreen() {
   const languageFontClass = useLanguageFontClass();
   const { push } = useRouter();
   const categoriesQuery = usePlayerServiceCategories();
-  const { refresh, isRefreshing } = useAjudaRefresh();
+  const { refresh, isRefreshing, quietRefresh } = useAjudaRefresh();
+  // A guide, document or service l'equip tècnic publishes appears on the open
+  // tab by itself (RAPP-1013).
+  useLiveRefresh(quietRefresh);
   // Ajuda opens on the club's documents; with none published yet, on Serveis.
   const [chosenSegment, setSegment] = useState<AjudaSegment>('documents');
   const hasBaseDocuments = selectBaseDocuments(usePlayerKnowledgeArticles().data).length > 0;

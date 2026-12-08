@@ -44,6 +44,17 @@ export function pushDetailQueryRoot(contentType: unknown): PushDetailQueryRoot |
   return null;
 }
 
+/**
+ * The query roots a notification refreshes the moment it arrives, so the open
+ * screen behind the banner shows the new item without a tap (RAPP-1013). A
+ * form asked of her can be a survey, which lives under its own root.
+ */
+export function pushRefreshQueryRoots(contentType: unknown): readonly string[] {
+  if (contentType === 'custom_form') return ['player-forms', 'player-survey-forms'];
+  const root = pushDetailQueryRoot(contentType);
+  return root === null ? [] : [root];
+}
+
 export function resolvePushDetailRoute(data: unknown, access: PushRouteAccess): Href | null {
   if (data === null || typeof data !== 'object') return null;
 

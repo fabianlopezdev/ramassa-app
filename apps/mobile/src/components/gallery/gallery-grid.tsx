@@ -10,6 +10,8 @@ import { formatGalleryDate } from '@/lib/gallery-date';
 import { isNetworkStateOnline } from '@/lib/network-status';
 import { galleryItemHref, useGalleryItems } from '@/lib/player-gallery';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useListSeen, useTabNews } from '@/lib/use-tab-news';
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import { useNetworkState } from 'expo-network';
@@ -59,9 +61,15 @@ export function useGalleryList({
   const refetchTabNews = useTabNews().refetch;
   const accessToken = session?.access_token;
   const locale = i18n.resolvedLanguage ?? DEFAULT_LANGUAGE;
-  const refresh = useCallback(() => {
-    void Promise.all([refetchGallery(), refetchTabNews()]);
-  }, [refetchGallery, refetchTabNews]);
+  const refresh = useCallback(
+    () => Promise.all([refetchGallery(), refetchTabNews()]),
+    [refetchGallery, refetchTabNews],
+  );
+  // The spinner is for her pull. While the photos are on show they ask again by
+  // themselves, so a photo l'equip tècnic hides leaves the open screen (RAPP-1013).
+  const { isPulling, onRefresh } = usePullRefresh(refresh);
+  const refreshOnShow = useCallback(() => (isOnShow ? refresh() : undefined), [isOnShow, refresh]);
+  useLiveRefresh(refreshOnShow);
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<MediaItemRow>) => {
       const unseenLabel = unopenedItemIds.has(item.id) ? t('home:unseen') : null;
@@ -106,7 +114,7 @@ export function useGalleryList({
         retryLabel={t('retry')}
         code={toAppError(query.error).code}
         languageFontClass={languageFontClass}
-        onRetry={refresh}
+        onRetry={onRefresh}
         isLoading={query.isRefetching}
       />
     );
@@ -121,7 +129,7 @@ export function useGalleryList({
   }
 
   const data = query.data ?? EMPTY_GALLERY_ITEMS;
-  const refreshing = query.isRefetching && isOnline;
+  const refreshing = isPulling && isOnline;
   return useMemo(
     () => ({
       testID: 'gallery-grid',
@@ -133,9 +141,9 @@ export function useGalleryList({
       numColumns: GALLERY_COLUMN_COUNT,
       ListEmptyComponent: emptyState,
       refreshing,
-      onRefresh: refresh,
+      onRefresh,
     }),
-    [data, emptyState, refresh, refreshing, renderItem, unopenedItemIds],
+    [data, emptyState, onRefresh, refreshing, renderItem, unopenedItemIds],
   );
 }
 

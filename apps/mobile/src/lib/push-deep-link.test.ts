@@ -4,6 +4,7 @@ import type { PermissionCode } from '@ramassa/shared/permissions';
 import {
   pushDetailQueryRoot,
   pushReferralUpdateId,
+  pushRefreshQueryRoots,
   referralParticipantRoute,
   resolvePushDetailRoute,
   shouldOpenPushDetail,
@@ -189,5 +190,19 @@ describe('referral update pushes (X4)', () => {
 
   test('refresh the participant reads before her card opens', () => {
     expect(pushDetailQueryRoot('referral_update')).toBe('participants');
+  });
+});
+
+describe('a notification that arrives refreshes the screen behind it (RAPP-1013)', () => {
+  test('each published kind refreshes the lists that show it', () => {
+    expect(pushRefreshQueryRoots('announcement')).toEqual(['player-announcements']);
+    expect(pushRefreshQueryRoots('event')).toEqual(['player-events']);
+    expect(pushRefreshQueryRoots('custom_form')).toEqual(['player-forms', 'player-survey-forms']);
+    expect(pushRefreshQueryRoots('mentoring_update')).toEqual(['player-mentoring']);
+  });
+
+  test('a notification with no screen to refresh refreshes nothing', () => {
+    expect(pushRefreshQueryRoots('targeted_notification')).toEqual([]);
+    expect(pushRefreshQueryRoots(undefined)).toEqual([]);
   });
 });

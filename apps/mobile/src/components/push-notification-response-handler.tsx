@@ -2,6 +2,7 @@ import { areaHome } from '@/lib/account-area';
 import {
   pushDetailQueryRoot,
   pushReferralUpdateId,
+  pushRefreshQueryRoots,
   referralParticipantRoute,
   resolvePushDetailRoute,
   shouldOpenPushDetail,
@@ -43,6 +44,24 @@ async function referralTarget(
   }
 }
 
+/**
+ * Asks again for what the arrived notification is about. Only mounted screens
+ * fetch (the default `refetchType: 'active'`); the rest are marked stale.
+ */
+function refreshForNotification(notification: Notifications.Notification): void {
+  const data: unknown = notification.request.content.data;
+  const contentType =
+    data === null || typeof data !== 'object'
+      ? undefined
+      : (data as { readonly contentType?: unknown }).contentType;
+  for (const root of pushRefreshQueryRoots(contentType)) {
+    // A root is the first segment of a player key and a later one of a team key.
+    void queryClient.invalidateQueries({
+      predicate: (query) => query.queryKey.includes(root),
+    });
+  }
+}
+
 export function PushNotificationResponseHandler() {
   const { session, needsOnboarding } = useAuth();
   const { area, permissions } = useAccountAccess();
@@ -81,9 +100,13 @@ export function PushNotificationResponseHandler() {
     });
 
     const subscription = Notifications.addNotificationResponseReceivedListener(receiveResponse);
+    // A notification that arrives while the app is open refreshes the screen
+    // behind its banner (RAPP-1013). It opens nothing: a tap keeps its own path.
+    const received = Notifications.addNotificationReceivedListener(refreshForNotification);
     return () => {
       active = false;
       subscription.remove();
+      received.remove();
     };
   }, [receiveResponse]);
 
