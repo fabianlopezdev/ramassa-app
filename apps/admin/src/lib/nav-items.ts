@@ -19,7 +19,7 @@ import {
   CalendarDays,
   CalendarRange,
   ClipboardList,
-  // ClipboardPen, the entity form's icon, comes back with it (RAPP-970).
+  ClipboardPen,
   Database,
   Files,
   FileSignature,
@@ -51,6 +51,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import type { PermissionCode } from '@ramassa/shared/permissions';
 import { designRoleRedirect } from './design-role-access';
 
@@ -94,6 +95,8 @@ export interface StaffNavItem extends NavItem {
   readonly viewLabelKey?: string;
   /** The entry's other views (RAPP-999): the form beside the list. */
   readonly siblingViews?: readonly StaffNavView[];
+  /** Hidden while the entities wait for production (RAPP-970, RAPP-997). */
+  readonly waitsForEntities?: true;
 }
 
 /**
@@ -285,16 +288,15 @@ export const STAFF_NAV_ITEMS = [
     group: 'forms',
     anyPermission: [...CUSTOM_FORMS_PERMISSIONS, 'surveys.manage', 'surveys.results'],
   },
-  // Formulari de les entitats waits for the entities, which roll out after
-  // the app runs in production (RAPP-970). Its page and board stay built.
-  // {
-  //   // The entity referral form keeps its URL under the entities (RAPP-696).
-  //   to: '/entities/referral-form',
-  //   icon: ClipboardPen,
-  //   labelKey: 'nav:staff.referralForm',
-  //   group: 'forms',
-  //   anyPermission: REFERRAL_FORM_PERMISSIONS,
-  // },
+  {
+    // The entity referral form keeps its URL under the entities (RAPP-696).
+    to: '/entities/referral-form',
+    icon: ClipboardPen,
+    labelKey: 'nav:staff.referralForm',
+    group: 'forms',
+    anyPermission: REFERRAL_FORM_PERMISSIONS,
+    waitsForEntities: true,
+  },
   {
     to: '/profile-layout',
     icon: IdCard,
@@ -543,6 +545,7 @@ export function visibleStaffNavItems(
   permissions: ReadonlySet<PermissionCode>,
 ): readonly VisibleStaffNavItem[] {
   return STAFF_NAV_ITEMS.flatMap((item: StaffNavItem) => {
+    if (!ENTITIES_ENABLED && item.waitsForEntities === true) return [];
     const views = openStaffNavViews(item, permissions);
     const first = views[0];
     return first === undefined

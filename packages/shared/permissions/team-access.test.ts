@@ -5,6 +5,7 @@ import {
   membersUsingPreset,
   permissionsByArea,
   presetWithinReach,
+  shownPermissionsByArea,
   summarizeAccess,
   teamAccessErrorKey,
   type PermissionPreset,
@@ -57,6 +58,25 @@ describe('summarizeAccess', () => {
 test('membersUsingPreset finds the people whose last applied preset it is', () => {
   const users = membersUsingPreset(coach.id, [member(coach.id, []), member(null, [])]);
   expect(users).toHaveLength(1);
+});
+
+test('the toggle lists draw no entities area while the entities wait (RAPP-997)', () => {
+  expect(shownPermissionsByArea().map(({ area }) => area)).not.toContain('entities');
+});
+
+test('a preset keeps the entity permissions the toggle lists do not draw (RAPP-997)', () => {
+  const keptUnheld = presetWithinReach(
+    new Set<PermissionCode>(['entities.manage']),
+    { permissions: new Set<PermissionCode>() },
+    () => false,
+  );
+  expect(keptUnheld.has('entities.manage')).toBe(true);
+  const appliedByAdmin = presetWithinReach(
+    new Set<PermissionCode>(),
+    { permissions: new Set<PermissionCode>(['entities.manage', 'referrals.manage']) },
+    () => true,
+  );
+  expect([...appliedByAdmin].sort()).toEqual(['entities.manage', 'referrals.manage']);
 });
 
 test('permissionsByArea lists every permission once, in catalog order', () => {

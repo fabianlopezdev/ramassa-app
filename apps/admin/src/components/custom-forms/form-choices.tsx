@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import { getLanguageDirection } from '@ramassa/shared/i18n/languages';
 import {
   CUSTOM_FORM_AUDIENCES,
@@ -208,7 +209,10 @@ export function FormChoicesFields({
         legend={t('customForms.filledBy')}
         name={`${idPrefix}-filled-by`}
         value={choices.filledBy}
-        options={CUSTOM_FORM_FILLERS.map((filler) => ({
+        // The entity filler waits for the entities (RAPP-997).
+        options={CUSTOM_FORM_FILLERS.filter(
+          (filler) => ENTITIES_ENABLED || filler !== 'entity',
+        ).map((filler) => ({
           value: filler,
           title:
             filler === 'entity'

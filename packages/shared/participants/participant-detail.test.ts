@@ -18,6 +18,7 @@ import {
   hasJoined,
   noteAuthorName,
   PARTICIPANT_ACTIVITY_KINDS,
+  SHOWN_PARTICIPANT_ACTIVITY_KINDS,
   type ParticipantActivityEntry,
 } from './participant-detail';
 
@@ -114,6 +115,21 @@ describe('the activity timeline contract', () => {
 
   test('a kind with nothing in it yet is empty, not everything', () => {
     expect(filterParticipantActivity(entries, 'equipment')).toHaveLength(0);
+  });
+
+  test('referral updates wait for the entities on every tab (RAPP-997)', () => {
+    const referral: ParticipantActivityEntry = {
+      id: '3',
+      kind: 'referral_update',
+      occurred_at: '2026-07-03T18:00:00Z',
+      title: 'Derivació',
+      detail: null,
+    };
+    expect(SHOWN_PARTICIPANT_ACTIVITY_KINDS).not.toContain('referral_update');
+    expect(
+      filterParticipantActivity([...entries, referral], 'all').map((entry) => entry.id),
+    ).toEqual(['1', '2']);
+    expect(filterParticipantActivity([referral], 'referral_update')).toHaveLength(0);
   });
 });
 

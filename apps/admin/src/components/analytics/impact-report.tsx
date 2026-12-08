@@ -1,6 +1,7 @@
 import { Card, CardTitle } from '@/components/ui/card';
 import { useTranslation } from 'react-i18next';
 import type { ImpactReport } from '@ramassa/shared/analytics';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import { resolveLocalizedText, type SupportedLanguage } from '@ramassa/shared/i18n';
 import { ImpactTrendChart } from './impact-trend-chart';
 
@@ -218,22 +219,27 @@ export function ImpactReport({ report }: { readonly report: ImpactReport }) {
                     : report.forumActivity.replyCount}
                 </dd>
               </div>
-              <div>
-                <dt className="text-muted-foreground">{t('impactReferrals')}</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums">
-                  {report.referrals.suppressed
-                    ? t('impactSuppressedValue')
-                    : report.referrals.referralCount}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{t('impactReferralConversion')}</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums">
-                  {report.referrals.suppressed
-                    ? t('impactSuppressedValue')
-                    : `${report.referrals.conversionRate.toFixed(2)}%`}
-                </dd>
-              </div>
+              {/* The referral numbers wait for the entities (RAPP-997). */}
+              {ENTITIES_ENABLED ? (
+                <>
+                  <div>
+                    <dt className="text-muted-foreground">{t('impactReferrals')}</dt>
+                    <dd className="mt-1 text-xl font-semibold tabular-nums">
+                      {report.referrals.suppressed
+                        ? t('impactSuppressedValue')
+                        : report.referrals.referralCount}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">{t('impactReferralConversion')}</dt>
+                    <dd className="mt-1 text-xl font-semibold tabular-nums">
+                      {report.referrals.suppressed
+                        ? t('impactSuppressedValue')
+                        : `${report.referrals.conversionRate.toFixed(2)}%`}
+                    </dd>
+                  </div>
+                </>
+              ) : null}
             </dl>
           </section>
         </Card>
@@ -255,7 +261,7 @@ export function ImpactReport({ report }: { readonly report: ImpactReport }) {
         />
       </section>
 
-      {report.entities.length > 0 ? (
+      {ENTITIES_ENABLED && report.entities.length > 0 ? (
         <Card asChild>
           <section>
             <CardTitle asChild>

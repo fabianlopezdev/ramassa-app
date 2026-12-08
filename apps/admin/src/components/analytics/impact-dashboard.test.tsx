@@ -100,6 +100,16 @@ test('renders canonical KPIs, an accessible trend, suppression, and funding cred
   expect(view.queryByTestId('generalitat-funding')).toBeNull();
 });
 
+test('the entity filter, the referral numbers and the entities card wait for the entities (RAPP-997)', () => {
+  const view = render(<ImpactDashboard report={report} onFiltersChange={() => undefined} />);
+
+  expect(view.queryByLabelText(/Entity|filterEntity/)).toBeNull();
+  expect(view.container.querySelector('[name="collaboratingEntityId"]')).toBeNull();
+  expect(view.queryByText(/impactReferrals|impactReferralConversion|Referral/)).toBeNull();
+  expect(view.queryByText(/impactEntitiesTitle|Collaborating entities/)).toBeNull();
+  expect(view.queryByText('Entity Alpha')).toBeNull();
+});
+
 const categoryId = '62000000-0000-4000-8600-000000000001';
 
 function renderDashboard() {

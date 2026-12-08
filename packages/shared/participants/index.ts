@@ -13,6 +13,7 @@ export {
   noteAuthorName,
   PARTICIPANT_ACTIVITY_KINDS,
   PARTICIPANT_NOTE_COLUMNS,
+  SHOWN_PARTICIPANT_ACTIVITY_KINDS,
   type ParticipantActivityEntry,
   type ParticipantActivityFilter,
   type ParticipantActivityKind,

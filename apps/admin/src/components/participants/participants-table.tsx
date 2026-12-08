@@ -42,6 +42,7 @@ import { Ellipsis, Plus, Users } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@ramassa/shared/auth';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import {
   dependentsShown,
   PARTICIPANT_PAGE_SIZE,
@@ -231,9 +232,12 @@ export function ParticipantsTable({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-64">
-                  <DropdownMenuItem asChild>
-                    <Link to="/participants/referrals">{t('referrals:staffQueueAction')}</Link>
-                  </DropdownMenuItem>
+                  {/* The referral queue waits for the entities (RAPP-997). */}
+                  {ENTITIES_ENABLED && permissions.has('referrals.manage') ? (
+                    <DropdownMenuItem asChild>
+                      <Link to="/participants/referrals">{t('referrals:staffQueueAction')}</Link>
+                    </DropdownMenuItem>
+                  ) : null}
                   <DropdownMenuItem asChild>
                     <Link to="/participants/deletion-requests">{t('deletionRequestsTitle')}</Link>
                   </DropdownMenuItem>

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@ramassa/shared';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import {
   getOrCreateOwnConversation,
   sendConversationMessage,
@@ -152,14 +153,17 @@ test('staff list is unread first and its human filters match the database', asyn
   await expect(page.locator('[data-conversation-row="true"]')).toHaveCount(expectedAssigned);
   await setBooleanFilter(page, 'conversation-filter-assigned', 'assigned', false);
 
-  await page.getByTestId('conversation-filter-participant').selectOption('entity');
-  const expectedEntities = countInDatabase(`
-    select count(*)
-    from public.conversations as conversation
-    join public.profiles as profile on profile.id = conversation.user_id
-    where profile.role = 'entity'`);
-  await expect(page.locator('[data-conversation-row="true"]')).toHaveCount(expectedEntities);
-  await page.getByTestId('conversation-filter-participant').selectOption('all');
+  // The participant filter waits for the entities (RAPP-997).
+  if (ENTITIES_ENABLED) {
+    await page.getByTestId('conversation-filter-participant').selectOption('entity');
+    const expectedEntities = countInDatabase(`
+      select count(*)
+      from public.conversations as conversation
+      join public.profiles as profile on profile.id = conversation.user_id
+      where profile.role = 'entity'`);
+    await expect(page.locator('[data-conversation-row="true"]')).toHaveCount(expectedEntities);
+    await page.getByTestId('conversation-filter-participant').selectOption('all');
+  }
 
   for (const example of [
     { typed: 'Silv', databasePattern: 'Síl%', expectedEmail: 'silvia.bosch@example.test' },
@@ -189,7 +193,9 @@ test('staff list is unread first and its human filters match the database', asyn
   expect(queryDatabase("select to_regclass('public.conversations')")).toBe('conversations');
 
   await fillSearch(page, 'أمي');
-  await page.getByTestId('conversation-filter-participant').selectOption('player');
+  if (ENTITIES_ENABLED) {
+    await page.getByTestId('conversation-filter-participant').selectOption('player');
+  }
   const expectedName = queryDatabase(`
     select concat_ws(' ', profile.first_name, profile.last_name)
     from public.profiles as profile
@@ -198,7 +204,9 @@ test('staff list is unread first and its human filters match the database', asyn
   await page.locator('[data-conversation-row="true"]').click();
   await page.reload();
   await expect(page.getByTestId('conversation-search')).toHaveValue('أمي');
-  await expect(page.getByTestId('conversation-filter-participant')).toHaveValue('player');
+  if (ENTITIES_ENABLED) {
+    await expect(page.getByTestId('conversation-filter-participant')).toHaveValue('player');
+  }
   await page.goBack();
   await expect(page.getByTestId('conversation-search')).toHaveValue('أمي');
   await expect(page.locator('[data-conversation-row="true"]')).toContainText(expectedName);

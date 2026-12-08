@@ -5,6 +5,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ImpactReport, ImpactReportFilters } from '@ramassa/shared/analytics';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import { resolveLocalizedText, type SupportedLanguage } from '@ramassa/shared/i18n';
 import { ImpactReport as ImpactReportView } from './impact-report';
 
@@ -99,7 +100,11 @@ export function ImpactDashboard({
     <div className="flex w-full flex-col gap-6">
       <Card
         asChild
-        className="impact-no-print grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        className={
+          ENTITIES_ENABLED
+            ? 'impact-no-print grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]'
+            : 'impact-no-print grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]'
+        }
       >
         <form data-testid="impact-report-filters" onSubmit={(event) => event.preventDefault()}>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -136,22 +141,31 @@ export function ImpactDashboard({
               ))}
             </NativeSelect>
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            {t('filterEntity')}
-            <NativeSelect
-              name="collaboratingEntityId"
-              value={values.collaboratingEntityId}
-              onChange={(event) => applyFilters({ collaboratingEntityId: event.target.value })}
-            >
-              <option value="">{t('filterAllEntities')}</option>
-              {entityOptions.map((entity) => (
-                <option key={entity.id} value={entity.id}>
-                  {entity.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <div className="flex items-end gap-2 *:flex-1 md:col-span-2 md:justify-end md:*:flex-none xl:col-span-1">
+          {/* The entity filter waits for the entities (RAPP-997). */}
+          {ENTITIES_ENABLED ? (
+            <label className="flex flex-col gap-1.5 text-sm font-medium">
+              {t('filterEntity')}
+              <NativeSelect
+                name="collaboratingEntityId"
+                value={values.collaboratingEntityId}
+                onChange={(event) => applyFilters({ collaboratingEntityId: event.target.value })}
+              >
+                <option value="">{t('filterAllEntities')}</option>
+                {entityOptions.map((entity) => (
+                  <option key={entity.id} value={entity.id}>
+                    {entity.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          ) : null}
+          <div
+            className={
+              ENTITIES_ENABLED
+                ? 'flex items-end gap-2 *:flex-1 md:col-span-2 md:justify-end md:*:flex-none xl:col-span-1'
+                : 'flex items-end gap-2 *:flex-1 md:justify-end md:*:flex-none'
+            }
+          >
             <Button type="button" variant="outline" size="lg" onClick={() => window.print()}>
               {t('impactPrint')}
             </Button>

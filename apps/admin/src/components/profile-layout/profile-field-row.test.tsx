@@ -72,6 +72,19 @@ test('an app field opens with Edit and names no origin (RAPP-665)', () => {
   expect(view.queryByText(/profileLayout\.(builtinLock|fromApp|createdOn|createdBy)/)).toBeNull();
 });
 
+test('the entity form chip waits for the entities (RAPP-997)', () => {
+  const view = render(
+    <ProfileFieldRow
+      field={field({ kind: 'builtin', builtinKey: 'first_name', createdByName: null })}
+      surfaces={['onboarding', 'entity_form']}
+      canEdit={false}
+      onEdit={() => undefined}
+    />,
+  );
+  expect(view.getByText('profileLayout.surface.onboarding')).not.toBeNull();
+  expect(view.queryByText('profileLayout.surface.entity_form')).toBeNull();
+});
+
 test('a date shows its year only when it is not this year', () => {
   const now = new Date('2026-12-01T00:00:00Z');
   expect(shortDate('2026-10-23T10:00:00Z', 'en', now)).not.toContain('2026');

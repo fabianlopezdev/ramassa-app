@@ -11,6 +11,7 @@ import { getRouteApi, Link, useLocation, useNavigate, useRouter } from '@tanstac
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@ramassa/shared/auth';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import {
   setConversationAssignment,
   subscribeToConversationQueue,
@@ -100,23 +101,26 @@ export function StaffConversationManager({ detail }: { readonly detail: ReactNod
                 onChange={(assigned) => updateSearch({ assigned })}
               />
             </div>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">{t('filterParticipant')}</span>
-              <NativeSelect
-                data-testid="conversation-filter-participant"
-                value={search.participant}
-                onChange={(event) =>
-                  updateSearch({
-                    participant: event.target.value as AdminConversationSearch['participant'],
-                  })
-                }
-                className="w-full"
-              >
-                <option value="all">{t('participantAll')}</option>
-                <option value="player">{t('participantPlayer')}</option>
-                <option value="entity">{t('participantEntity')}</option>
-              </NativeSelect>
-            </label>
+            {/* Every chat is a player's while the entities wait (RAPP-997). */}
+            {ENTITIES_ENABLED ? (
+              <label className="block space-y-1">
+                <span className="text-sm font-medium">{t('filterParticipant')}</span>
+                <NativeSelect
+                  data-testid="conversation-filter-participant"
+                  value={search.participant}
+                  onChange={(event) =>
+                    updateSearch({
+                      participant: event.target.value as AdminConversationSearch['participant'],
+                    })
+                  }
+                  className="w-full"
+                >
+                  <option value="all">{t('participantAll')}</option>
+                  <option value="player">{t('participantPlayer')}</option>
+                  <option value="entity">{t('participantEntity')}</option>
+                </NativeSelect>
+              </label>
+            ) : null}
           </header>
 
           <div data-testid="conversation-list" className="min-h-0 flex-1 overflow-y-auto">

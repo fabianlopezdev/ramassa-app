@@ -37,9 +37,9 @@ import { useTranslation } from 'react-i18next';
 import type { StaffMember } from '@ramassa/shared/organization-settings';
 import {
   membersUsingPreset,
-  permissionsByArea,
   presetWithinReach,
   sameCodes,
+  shownPermissionsByArea,
   summarizeAccess,
   teamAccessErrorKey,
   type PermissionArea,
@@ -814,7 +814,10 @@ function PermissionToggles({
   readonly holds: (code: PermissionCode) => boolean;
 }) {
   const { t } = useTranslation('settings');
-  const lockedAny = permissionsByArea().some(({ codes }) => codes.some((code) => !holds(code)));
+  // The entities area waits for the entities, so it never turns the hint on (RAPP-997).
+  const lockedAny = shownPermissionsByArea().some(({ codes }) =>
+    codes.some((code) => !holds(code)),
+  );
 
   function setCodes(codes: readonly PermissionCode[], on: boolean) {
     const next = new Set(value);
@@ -829,7 +832,7 @@ function PermissionToggles({
   return (
     <div className="space-y-4">
       {lockedAny ? <p className="rounded-lg bg-muted p-3 text-sm">{t('team.lockedHint')}</p> : null}
-      {permissionsByArea().map(({ area, codes }) => (
+      {shownPermissionsByArea().map(({ area, codes }) => (
         <AreaGroup
           key={area}
           area={area}
