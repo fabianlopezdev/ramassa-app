@@ -7,7 +7,8 @@
  * The reminder goes in every language she may read, from the app's own copy.
  */
 
-import { Page } from '@/components/layout/page';
+import { EmptyState } from '@/components/layout/empty-state';
+import { Page, PageHeader } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -50,10 +51,17 @@ export function SeasonRegistrations({
 
   if (season === null) {
     return (
-      <section className="flex flex-col gap-3 p-6">
-        <h1 className="text-start text-2xl font-semibold">{t('seasonViewHeading')}</h1>
-        <p className="text-start text-sm text-muted-foreground">{t('seasonNoCurrent')}</p>
-      </section>
+      <Page className="gap-4" data-testid="season-registrations-empty">
+        <PageHeader title={t('seasonViewHeading')} />
+        <EmptyState className="flex flex-col items-start gap-3">
+          <p className="font-medium">{t('seasonNoCurrent')}</p>
+          <Button asChild size="lg">
+            <Link to="/forms/authorization" data-testid="season-prepare-link">
+              {t('seasonPrepareAction')}
+            </Link>
+          </Button>
+        </EmptyState>
+      </Page>
     );
   }
 
