@@ -4,6 +4,15 @@
  * (`participant-detail-actions.ts`): her account and her answers by field.
  */
 
+import {
+  MENTORING_STATUS_KEYS,
+  MENTORING_STATUSES,
+  MENTORING_TOPIC_KEYS,
+  MENTORING_TOPICS,
+  type MentoringTopic,
+} from '../mentoring';
+import { EQUIPMENT_ITEMS } from '../schemas/equipment';
+
 /**
  * Whether she joined, read the way `update_participant_profile` reads it: only
  * an invited woman is completed in parts. A joined player may never have
@@ -22,7 +31,8 @@ export function hasJoined(participant: { readonly role: string }): boolean {
  * no matching tab is data the screen silently drops.
  *
  * Order is the order the tabs appear in, which is roughly how often the team
- * asks: attendance first, equipment last.
+ * asks: attendance first. Each kind is something a player does in the app
+ * today, or material staff hand her (RAPP-998).
  */
 export const PARTICIPANT_ACTIVITY_KINDS = [
   'attendance',
@@ -30,6 +40,8 @@ export const PARTICIPANT_ACTIVITY_KINDS = [
   'message',
   'forum_post',
   'feedback',
+  'mentoring',
+  'incident',
   'equipment',
   'service_interest',
   'referral_update',
@@ -71,18 +83,54 @@ const ACTIVITY_DETAIL_KEYS: Partial<Record<ParticipantActivityKind, Record<strin
     confirmed: 'participants:activity.signup.confirmed',
     cancelled: 'participants:activity.signup.cancelled',
   },
+  forum_post: {
+    post: 'forum:moderationTarget.post',
+    reply: 'forum:moderationTarget.reply',
+  },
+  mentoring: Object.fromEntries(
+    MENTORING_STATUSES.map((status) => [status, `mentoring:${MENTORING_STATUS_KEYS[status]}`]),
+  ),
+  incident: {
+    open: 'incidents:statusOpen',
+    closed: 'incidents:statusClosed',
+  },
+  equipment: {
+    given: 'participants:material.mode.given',
+    lent: 'participants:material.mode.lent',
+  },
 };
 
 /**
- * The translation key for an entry whose detail is a stored status code
- * (attendance and sign-ups, RAPP-283), or null when the detail is already text
- * to show as it is. An unknown code is shown as it is, so it is never hidden.
+ * The translation key for an entry whose detail is a stored code (attendance
+ * and sign-ups, RAPP-283; forum, mentoring, incidents and material, RAPP-998),
+ * or null when the detail is already text to show as it is. An unknown code is
+ * shown as it is, so it is never hidden.
  */
 export function activityDetailKey(
   entry: Pick<ParticipantActivityEntry, 'kind' | 'detail'>,
 ): string | null {
   if (entry.detail === null) return null;
   return ACTIVITY_DETAIL_KEYS[entry.kind]?.[entry.detail] ?? null;
+}
+
+const BUILT_IN_ITEMS: ReadonlySet<string> = new Set(EQUIPMENT_ITEMS);
+const MENTORING_TOPIC_SET: ReadonlySet<string> = new Set(MENTORING_TOPICS);
+
+/**
+ * The translation key for an entry whose title is a stored code (RAPP-998): a
+ * mentoring topic, or a built-in item of material. Null when the title is
+ * already text to show as it is, which includes the name of a custom item.
+ */
+export function activityTitleKey(
+  entry: Pick<ParticipantActivityEntry, 'kind' | 'title'>,
+): string | null {
+  if (entry.kind === 'mentoring' && MENTORING_TOPIC_SET.has(entry.title)) {
+    return `mentoring:${MENTORING_TOPIC_KEYS[entry.title as MentoringTopic]}`;
+  }
+  if (entry.kind === 'equipment' && BUILT_IN_ITEMS.has(entry.title)) {
+    return `equipment:${entry.title}`;
+  }
+  return null;
 }
 
 /** A staff note as the thread renders it, with the author it is signed by. */

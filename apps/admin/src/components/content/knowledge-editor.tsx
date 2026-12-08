@@ -58,6 +58,8 @@ const STAFF_CONTENT_TYPES = KNOWLEDGE_CONTENT_TYPES.filter(
 export interface KnowledgeEditorProps {
   readonly article?: KnowledgeArticleListRow;
   readonly categories: readonly KnowledgeCategoryRow[];
+  /** The category a new article starts in (RAPP-999): the base documents for a document. */
+  readonly defaultCategoryId?: string;
   readonly onSaved: () => void | Promise<void>;
 }
 
@@ -93,12 +95,19 @@ function initialMode(article: KnowledgeArticleListRow | undefined): PublishMode 
     : 'now';
 }
 
-export function KnowledgeEditor({ article, categories, onSaved }: KnowledgeEditorProps) {
+export function KnowledgeEditor({
+  article,
+  categories,
+  defaultCategoryId,
+  onSaved,
+}: KnowledgeEditorProps) {
   const { t } = useTranslation(['knowledge', 'errors']);
   const { session } = useAuth();
   const sourceLanguage = article?.submission_language ?? 'ca';
   const targetLanguages = SUPPORTED_LANGUAGES.filter((language) => language !== sourceLanguage);
-  const [categoryId, setCategoryId] = useState(article?.category_id ?? categories[0]?.id ?? '');
+  const [categoryId, setCategoryId] = useState(
+    article?.category_id ?? defaultCategoryId ?? categories[0]?.id ?? '',
+  );
   const [contentType, setContentType] = useState<KnowledgeContentType>(
     article?.content_type ?? 'article',
   );

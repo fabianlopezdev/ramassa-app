@@ -7,10 +7,9 @@
   "filterEntity": "Entidad",
   "filterAllCategories": "Todas las categorías",
   "filterAllEntities": "Todas las entidades",
-  "filterApply": "Aplicar filtros",
-  "impactPrint": "Imprimir informe",
+  "impactPrint": "Imprimir",
   "impactReportTitle": "Informe de impacto",
-  "impactReportPeriod": "Del {{start}} al {{end}} (Europe/Madrid)",
+  "impactReportPeriod": "Del {{start}} al {{end}}",
   "impactSummary": "Resumen de impacto",
   "impactParticipants": "Participantes",
   "impactNewParticipants": "Participantes nuevos",
@@ -58,17 +57,15 @@
   "exportFailed": "No se pudo crear la exportación. Espera un momento e inténtalo de nuevo.",
   "auditTitle": "Registro de auditoría",
   "auditRetention": "Las entradas no se pueden modificar y se conservan durante la vida de la organización, salvo que una política legal documentada sustituya este criterio.",
-  "auditActorId": "ID del actor",
   "auditAction": "Acción",
-  "auditTargetType": "Tipo de objetivo",
-  "auditTargetId": "ID del objetivo",
+  "auditTargetType": "Tipo de elemento",
   "auditApply": "Aplicar filtros de auditoría",
   "auditLoading": "Cargando entradas...",
   "auditEmpty": "Ninguna entrada coincide con estos filtros.",
   "auditFailed": "No se pudo cargar el registro de auditoría.",
   "auditWhen": "Cuándo",
-  "auditActor": "Actor",
-  "auditTarget": "Objetivo",
+  "auditActor": "Persona",
+  "auditTarget": "Elemento",
   "auditDetails": "Detalles",
   "auditNext": "Página siguiente",
   "impactPeriod": "Periodo",
@@ -170,5 +167,252 @@
       "field_created": "Campo nuevo en Datos de las jugadoras: {{name}}",
       "form_renewal": "Este formulario se renueva pronto: {{name}}. Revisa que esté listo para cuando lo tengas que publicar."
     }
+  },
+  "pageViews": {
+    "list": "Listado",
+    "form": "Formulario"
+  },
+  "auditActionGroups": {
+    "people": "Fichas de participantes",
+    "access": "Cuentas y acceso",
+    "team": "Equipo técnico",
+    "consents": "Consentimientos y autorizaciones",
+    "forms": "Formularios e inscripción",
+    "exports": "Exportaciones",
+    "communication": "Comunicación y galería",
+    "organization": "Organización",
+    "tests": "Pruebas"
+  },
+  "auditActions": {
+    "account": {
+      "create": "Ha creado una cuenta",
+      "password_reset": "Ha restablecido una contraseña"
+    },
+    "auth": {
+      "test_sign_in": "Ha entrado con una cuenta de prueba"
+    },
+    "sessions": {
+      "sign_out_everywhere": "Ha cerrado la sesión en todos los dispositivos"
+    },
+    "app_terms": {
+      "draft_discarded": "Ha descartado un borrador de las condiciones de uso",
+      "draft_saved": "Ha guardado un borrador de las condiciones de uso",
+      "publish": "Ha publicado las condiciones de uso"
+    },
+    "authorization": {
+      "draft_discarded": "Ha descartado un borrador de la autorización",
+      "draft_saved": "Ha guardado un borrador de la autorización",
+      "paper": "Ha registrado una autorización firmada en papel",
+      "publish": "Ha publicado la autorización",
+      "sign": "Ha firmado la autorización"
+    },
+    "consent": {
+      "archive": "Ha archivado un consentimiento",
+      "change": "Ha cambiado un consentimiento opcional",
+      "health_answer_erased": "Ha borrado una respuesta de salud al retirar el consentimiento",
+      "move": "Ha movido un consentimiento a otra pantalla",
+      "place": "Ha puesto un consentimiento en una pantalla",
+      "placement_remove": "Ha quitado un consentimiento de una pantalla",
+      "placement_save": "Ha guardado un consentimiento en una pantalla",
+      "placement_wording": "Ha cambiado el texto de un consentimiento en una pantalla",
+      "save": "Ha guardado un consentimiento",
+      "staff_record": "Ha registrado un consentimiento de una participante"
+    },
+    "walk_in": {
+      "confirmed": "Ha confirmado una inscripción hecha en la tableta",
+      "discarded": "Ha descartado una inscripción hecha en la tableta",
+      "merged": "Ha unido una inscripción de la tableta a una participante existente",
+      "submit": "Ha enviado una inscripción desde la tableta"
+    },
+    "entity": {
+      "access": "Ha cambiado el acceso de una entidad",
+      "collaborator_access": "Ha cambiado el acceso de una persona de una entidad",
+      "collaborator_invite": "Ha invitado a una persona de una entidad",
+      "create": "Ha creado una entidad"
+    },
+    "data_export": {
+      "default": "Ha exportado datos",
+      "full": "Ha exportado datos completos con datos protegidos"
+    },
+    "survey_export": "Ha exportado las respuestas de una encuesta",
+    "custom_form": {
+      "archive": "Ha archivado un formulario",
+      "create": "Ha creado un formulario",
+      "new_version": "Ha abierto una versión nueva de un formulario",
+      "publish": "Ha publicado un formulario",
+      "recipients": "Ha cambiado a quién se envía un formulario",
+      "save": "Ha guardado un formulario",
+      "screen_archive": "Ha archivado una pantalla de un formulario",
+      "screen_attachments": "Ha cambiado los documentos de una pantalla de un formulario",
+      "screen_save": "Ha guardado una pantalla de un formulario",
+      "screens_reorder": "Ha reordenado las pantallas de un formulario",
+      "send": "Ha enviado un formulario",
+      "team_filled": "Ha rellenado un formulario por una participante"
+    },
+    "form_block": {
+      "texts": "Ha cambiado los textos de un bloque de formulario"
+    },
+    "intake": {
+      "answer_set_aside": "Ha apartado una respuesta al cambiar un campo",
+      "block_remove": "Ha quitado un bloque de una pantalla",
+      "block_save": "Ha guardado un bloque de una pantalla",
+      "builtin_holder_create": "Ha creado la pantalla de una pregunta de la aplicación",
+      "builtin_override": "Ha cambiado una pregunta de la aplicación",
+      "builtin_screen_save": "Ha guardado una pantalla de la aplicación",
+      "custom_required_save": "Ha cambiado si una pregunta es obligatoria",
+      "entity_answers_adopted": "Ha incorporado las respuestas de una derivación",
+      "field_archive": "Ha archivado un campo",
+      "field_change": "Ha cambiado un campo con respuestas",
+      "field_move": "Ha movido un campo a otra pantalla",
+      "field_place": "Ha puesto un campo en una pantalla",
+      "field_save": "Ha guardado un campo",
+      "flow_reorder": "Ha reordenado el recorrido de la inscripción",
+      "placement_remove": "Ha quitado un campo de una pantalla",
+      "placement_save": "Ha guardado un campo en una pantalla",
+      "placements_reorder": "Ha reordenado los campos de una pantalla",
+      "preset_delete": "Ha borrado un estado de prueba de la inscripción",
+      "preset_save": "Ha guardado un estado de prueba de la inscripción",
+      "question_archive": "Ha archivado una pregunta",
+      "question_save": "Ha guardado una pregunta",
+      "questions_reorder": "Ha reordenado las preguntas de una pantalla",
+      "required_question_save": "Ha cambiado si una pregunta de la aplicación es obligatoria",
+      "screen_archive": "Ha archivado una pantalla",
+      "screen_condition": "Ha cambiado cuándo se muestra una pantalla",
+      "screen_delete": "Ha borrado pantallas",
+      "screen_hide": "Ha ocultado o mostrado una pantalla",
+      "screen_save": "Ha guardado una pantalla",
+      "screens_reorder": "Ha reordenado las pantallas de la inscripción",
+      "section_save": "Ha guardado una sección del perfil",
+      "sections_reorder": "Ha reordenado las secciones del perfil"
+    },
+    "onboarding": {
+      "export": "Ha exportado la configuración de la inscripción",
+      "form_chain": "Ha cambiado el orden de los formularios de la inscripción",
+      "import": "Ha importado la configuración de la inscripción",
+      "new_version": "Ha marcado un cambio en una pantalla de la inscripción"
+    },
+    "survey": {
+      "question_save": "Ha guardado una pregunta de una encuesta",
+      "settings_save": "Ha guardado la configuración de una encuesta"
+    },
+    "survey_response_completed": "Ha respondido una encuesta",
+    "gallery": {
+      "hide": "Ha ocultado una foto de la galería",
+      "show": "Ha vuelto a mostrar una foto de la galería"
+    },
+    "internal_document": {
+      "create": "Ha creado un documento interno"
+    },
+    "targeted_notification_sent": "Ha enviado una notificación",
+    "invite": {
+      "create": "Ha creado una invitación",
+      "renew": "Ha renovado una invitación",
+      "revoke": "Ha anulado una invitación"
+    },
+    "player_preview": {
+      "start": "Ha abierto la vista de jugadora"
+    },
+    "staff": {
+      "invite": "Ha invitado a un miembro del equipo técnico",
+      "remove": "Ha quitado a un miembro del equipo técnico",
+      "role_change": "Ha cambiado el rol de un miembro del equipo técnico"
+    },
+    "team": {
+      "permissions_update": "Ha cambiado los permisos de un miembro del equipo técnico",
+      "preset_delete": "Ha borrado un perfil de permisos",
+      "preset_save": "Ha guardado un perfil de permisos",
+      "second_factor_reset": "Ha restablecido la verificación en dos pasos de un miembro",
+      "test_account_update": "Ha cambiado si una cuenta es de prueba"
+    },
+    "organization": {
+      "document_explanation_update": "Ha cambiado la explicación del paso de documentos",
+      "settings_update": "Ha cambiado la configuración de la organización"
+    },
+    "season": {
+      "create": "Ha creado una temporada",
+      "current": "Ha cambiado la temporada actual"
+    },
+    "stock": {
+      "count": "Ha hecho un recuento de material",
+      "item_save": "Ha guardado un tipo de material"
+    },
+    "profile": {
+      "activate": "Ha activado una cuenta",
+      "anonymize": "Ha anonimizado a una participante",
+      "banner_updated": "Ha cambiado la imagen de cabecera del perfil",
+      "custom_answers_update": "Ha cambiado respuestas del perfil",
+      "deactivate": "Ha desactivado una cuenta",
+      "delete": "Ha borrado los datos de una participante",
+      "delete_test_player": "Ha borrado una jugadora de prueba",
+      "intake_questions_update": "Ha cambiado las preguntas que se hacen a una participante",
+      "media_purged": "Ha borrado las fotos y los archivos de una participante",
+      "prior_seasons": "Ha cambiado las temporadas anteriores de una participante",
+      "update": "Ha cambiado datos del perfil",
+      "view": "Ha abierto la ficha",
+      "view_sensitive": "Ha abierto la ficha con los datos protegidos"
+    },
+    "test_player": {
+      "scenario": "Ha cambiado el escenario de una jugadora de prueba"
+    }
+  },
+  "auditTargetTypes": {
+    "profile": "Persona",
+    "custom_form": "Formulario",
+    "custom_form_screen": "Pantalla de formulario",
+    "intake_screen": "Pantalla de la inscripción",
+    "screen": "Pantalla",
+    "organization": "Organización",
+    "consent": "Consentimiento",
+    "profile_field": "Campo",
+    "form_block": "Bloque de formulario",
+    "custom_question": "Pregunta",
+    "intake_state_preset": "Estado de prueba",
+    "profile_section": "Sección del perfil",
+    "season": "Temporada",
+    "invite": "Invitación",
+    "collaborating_entity": "Entidad",
+    "internal_document": "Documento interno",
+    "app_terms_version": "Versión de las condiciones de uso",
+    "authorization_version": "Versión de la autorización",
+    "authorization_signature": "Firma de autorización",
+    "walk_in_signing": "Inscripción en la tableta",
+    "stock_count": "Recuento de material",
+    "equipment_item_type": "Tipo de material",
+    "permission_preset": "Perfil de permisos",
+    "entity_referral": "Derivación",
+    "media_item": "Foto de la galería",
+    "data_export": "Exportación",
+    "survey": "Encuesta",
+    "targeted_notification_send": "Notificación"
+  },
+  "auditPersonAll": "Todas las personas",
+  "auditActionAll": "Todas las acciones",
+  "auditTargetTypeAll": "Todos los tipos",
+  "auditPersonGone": "Persona eliminada",
+  "auditTargetGone": "Ya no existe",
+  "auditTargetFiltered": "Un elemento concreto",
+  "auditClearTarget": "Quita el filtro del elemento",
+  "auditDetailsRaw": "Datos completos",
+  "auditDetailChanged": "Cambiado (dato protegido)",
+  "auditValueEmpty": "(vacío)",
+  "auditValueYes": "Sí",
+  "auditValueNo": "No",
+  "auditFields": {
+    "first_name": "Nombre",
+    "last_name": "Apellidos",
+    "preferred_language": "Idioma",
+    "season_number": "Número de temporada",
+    "is_active": "Activa",
+    "is_test_account": "Cuenta de prueba",
+    "consent": "Consentimiento",
+    "granted": "Concedido",
+    "dataset": "Datos",
+    "format": "Formato",
+    "scope": "Alcance",
+    "reason": "Motivo",
+    "start_date": "Fecha de inicio",
+    "end_date": "Fecha de fin",
+    "recipient_count": "Destinatarias",
+    "hidden": "Oculta"
   }
 }

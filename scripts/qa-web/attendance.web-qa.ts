@@ -52,7 +52,7 @@ test.describe('attendance overview', () => {
       `${marked} / ${expected}`,
     );
     await expect(page.getByTestId(`attendance-status-${occurrenceId}`)).toContainText(
-      /en curs|in progress/i,
+      /a mitges|partly taken/i,
     );
   });
 
@@ -88,13 +88,23 @@ test.describe('attendance overview', () => {
     await expect(page.locator('tbody tr')).toHaveCount(0);
   });
 
-  test('opens a per-session report with exact participant marks and rate', async ({ page }) => {
+  test('opens a per-session sheet with every expected player, the rate and a working mark', async ({
+    page,
+  }) => {
     const occurrenceId = queryDatabase(
       `select id from public.event_occurrences where event_id = '${TODAY_EVENT_ID}' limit 1`,
     );
-    const marked = Number(
+    const expected = Number(
       queryDatabase(
-        `select count(*) from public.attendance where occurrence_id = '${occurrenceId}'`,
+        `select count(distinct p.id)
+           from public.profiles p
+          where p.role = 'player'
+            and (p.is_active or exists (
+              select 1 from public.event_signups s
+               where s.event_id = '${TODAY_EVENT_ID}'
+                 and s.player_id = p.id
+                 and s.state <> 'cancelled'
+            ))`,
       ),
     );
     const rate = queryDatabase(
@@ -107,8 +117,21 @@ test.describe('attendance overview', () => {
 
     await page.getByRole('link', { name: "Sessió d'entrenament d'avui" }).click();
     await expect.poll(() => new URL(page.url()).pathname).toBe(`/attendance/${occurrenceId}`);
-    await expect(page.locator('tbody tr')).toHaveCount(marked);
+    await expect(page.locator('tbody tr')).toHaveCount(expected);
     await expect(page.getByTestId('attendance-rate')).toHaveText(`${rate}%`);
+
+    // The session page is the sheet (RAPP-1006): a click on Present saves the mark.
+    const firstRow = page.locator('tbody tr').first();
+    const playerId = (await firstRow.getAttribute('data-testid'))!.replace('attendance-row-', '');
+    await firstRow.getByRole('radio', { name: 'Present' }).click();
+    await expect
+      .poll(() =>
+        queryDatabase(
+          `select status from public.attendance
+            where occurrence_id = '${occurrenceId}' and player_id = '${playerId}'`,
+        ),
+      )
+      .toBe('present');
   });
 
   test('shows participant history and dashboard trend from the same reporting views', async ({

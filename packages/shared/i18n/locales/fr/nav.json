@@ -11,17 +11,13 @@
     "participants": "Participantes",
     "onboarding": "Onboarding",
     "legal": "Conditions légales",
+    "legalOverview": "Tous les formulaires légaux",
     "authorization": "Autorisation de la saison",
     "appTerms": "Conditions de l’app",
-    "content": "Contenus",
     "attendance": "Présences",
     "messages": "Discussions",
-    "forum": "Modération du forum",
-    "gallery": "Galerie",
-    "mentoring": "Mentorat",
     "incidents": "Incidents",
-    "feedback": "Suggestions",
-    "notifications": "Notifications",
+    "notifications": "Notifications push",
     "surveys": "Enquêtes",
     "data": "Exports et audit",
     "settings": "Paramètres",
@@ -33,7 +29,7 @@
     "entities": "Associations partenaires",
     "profileLayout": "Données des joueuses",
     "legalData": "Données légales",
-    "team": "Équipe",
+    "team": "Équipe technique",
     "seasons": "Saisons",
     "groups": {
       "forms": "Formulaires",
@@ -56,8 +52,7 @@
     "entityPortal": "Navigation du portail",
     "toggleSidebar": "Affiche ou masque le menu latéral",
     "sidebarLabel": "Menu latéral",
-    "sidebarDescription": "Menu de navigation latéral",
-    "toggleFold": "Affiche ou masque {{name}}"
+    "sidebarDescription": "Menu de navigation latéral"
   },
   "team": {
     "today": "Aujourd’hui",

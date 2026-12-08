@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ImpactReport, ImpactReportFilters } from '@ramassa/shared/analytics';
 import { resolveLocalizedText, type SupportedLanguage } from '@ramassa/shared/i18n';
@@ -15,6 +16,37 @@ export interface ImpactCategoryOption {
 export interface ImpactEntityOption {
   readonly id: string;
   readonly name: string;
+}
+
+interface FilterValues {
+  readonly startDate: string;
+  readonly endDate: string;
+  /** Empty string means every category. */
+  readonly categoryId: string;
+  /** Empty string means every entity. */
+  readonly collaboratingEntityId: string;
+}
+
+const COMPLETE_DATE = /^\d{4}-\d{2}-\d{2}$/;
+// While a year is typed digit by digit, the browser reports 0002, 0020, 0202 as full dates.
+// The club's data starts long after 2000, so a smaller year is one still being typed.
+const FIRST_USABLE_YEAR = 2000;
+
+function isCompleteDate(value: string): boolean {
+  return COMPLETE_DATE.test(value) && Number(value.slice(0, 4)) >= FIRST_USABLE_YEAR;
+}
+
+function isUsablePeriod(startDate: string, endDate: string): boolean {
+  return isCompleteDate(startDate) && isCompleteDate(endDate) && startDate <= endDate;
+}
+
+function sameFilterValues(a: FilterValues, b: FilterValues): boolean {
+  return (
+    a.startDate === b.startDate &&
+    a.endDate === b.endDate &&
+    a.categoryId === b.categoryId &&
+    a.collaboratingEntityId === b.collaboratingEntityId
+  );
 }
 
 export function ImpactDashboard({
@@ -31,16 +63,35 @@ export function ImpactDashboard({
   const { t, i18n } = useTranslation('admin');
   const language = (i18n?.resolvedLanguage ?? 'ca') as SupportedLanguage;
 
-  function submitFilters(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const categoryId = String(data.get('categoryId') ?? '');
-    const collaboratingEntityId = String(data.get('collaboratingEntityId') ?? '');
+  const reportValues: FilterValues = {
+    startDate: report.period.startDate,
+    endDate: report.period.endDate,
+    categoryId: report.filters.categoryId ?? '',
+    collaboratingEntityId: report.filters.collaboratingEntityId ?? '',
+  };
+  const [values, setValues] = useState<FilterValues>(reportValues);
+  const [seenReportValues, setSeenReportValues] = useState<FilterValues>(reportValues);
+  // The address can change from outside (Back, a link). Follow it during render, so the
+  // field in use keeps its focus.
+  if (!sameFilterValues(seenReportValues, reportValues)) {
+    setSeenReportValues(reportValues);
+    setValues(reportValues);
+  }
+
+  const periodIsReversed =
+    isCompleteDate(values.startDate) &&
+    isCompleteDate(values.endDate) &&
+    values.startDate > values.endDate;
+
+  function applyFilters(change: Partial<FilterValues>) {
+    const next = { ...values, ...change };
+    setValues(next);
+    if (!isUsablePeriod(next.startDate, next.endDate)) return;
     onFiltersChange({
-      startDate: String(data.get('startDate')),
-      endDate: String(data.get('endDate')),
-      ...(categoryId.length > 0 ? { categoryId } : {}),
-      ...(collaboratingEntityId.length > 0 ? { collaboratingEntityId } : {}),
+      startDate: next.startDate,
+      endDate: next.endDate,
+      ...(next.categoryId ? { categoryId: next.categoryId } : {}),
+      ...(next.collaboratingEntityId ? { collaboratingEntityId: next.collaboratingEntityId } : {}),
     });
   }
 
@@ -49,20 +100,34 @@ export function ImpactDashboard({
       <Card
         asChild
         className="impact-no-print grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
-        key={`${report.period.startDate}:${report.period.endDate}:${report.filters.categoryId ?? ''}:${report.filters.collaboratingEntityId ?? ''}`}
       >
-        <form data-testid="impact-report-filters" onSubmit={submitFilters}>
+        <form data-testid="impact-report-filters" onSubmit={(event) => event.preventDefault()}>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t('filterStartDate')}
-            <Input name="startDate" type="date" defaultValue={report.period.startDate} required />
+            <Input
+              name="startDate"
+              type="date"
+              value={values.startDate}
+              onChange={(event) => applyFilters({ startDate: event.target.value })}
+            />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t('filterEndDate')}
-            <Input name="endDate" type="date" defaultValue={report.period.endDate} required />
+            <Input
+              name="endDate"
+              type="date"
+              value={values.endDate}
+              aria-invalid={periodIsReversed ? true : undefined}
+              onChange={(event) => applyFilters({ endDate: event.target.value })}
+            />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t('filterCategory')}
-            <NativeSelect name="categoryId" defaultValue={report.filters.categoryId ?? ''}>
+            <NativeSelect
+              name="categoryId"
+              value={values.categoryId}
+              onChange={(event) => applyFilters({ categoryId: event.target.value })}
+            >
               <option value="">{t('filterAllCategories')}</option>
               {categoryOptions.map((category) => (
                 <option key={category.id} value={category.id}>
@@ -75,7 +140,8 @@ export function ImpactDashboard({
             {t('filterEntity')}
             <NativeSelect
               name="collaboratingEntityId"
-              defaultValue={report.filters.collaboratingEntityId ?? ''}
+              value={values.collaboratingEntityId}
+              onChange={(event) => applyFilters({ collaboratingEntityId: event.target.value })}
             >
               <option value="">{t('filterAllEntities')}</option>
               {entityOptions.map((entity) => (
@@ -86,9 +152,6 @@ export function ImpactDashboard({
             </NativeSelect>
           </label>
           <div className="flex items-end gap-2 *:flex-1 md:col-span-2 md:justify-end md:*:flex-none xl:col-span-1">
-            <Button type="submit" size="lg">
-              {t('filterApply')}
-            </Button>
             <Button type="button" variant="outline" size="lg" onClick={() => window.print()}>
               {t('impactPrint')}
             </Button>

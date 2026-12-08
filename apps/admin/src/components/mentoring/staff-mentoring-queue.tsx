@@ -1,6 +1,8 @@
 import { FormAnswerList } from '@/components/custom-forms/form-answer-list';
 import { ErrorNotice } from '@/components/layout/error-notice';
 import { Page } from '@/components/layout/page';
+import { PageViewTabs } from '@/components/layout/page-view-tabs';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,6 +17,7 @@ import {
   completeMentoringRequest,
   scheduleMentoringRequest,
   summarizeMentoringTopics,
+  type MentoringStatus,
   type MentoringTopic,
   type StaffMentoringRequest,
 } from '@ramassa/shared/mentoring';
@@ -28,6 +31,20 @@ const topicKey: Readonly<Record<MentoringTopic, string>> = {
   empowerment: 'topicEmpowerment',
   digital_skills: 'topicDigitalSkills',
   other: 'topicOther',
+};
+
+// One colour per state, the word always shown (RAPP-1010): gold while a request still needs a date,
+// the brand colour once it is booked, and quiet tones for the two closed states.
+const STATUS_BADGE: Readonly<
+  Record<
+    MentoringStatus,
+    { readonly variant: 'secondary' | 'default' | 'outline' | 'muted'; readonly key: string }
+  >
+> = {
+  requested: { variant: 'secondary', key: 'statusRequested' },
+  scheduled: { variant: 'default', key: 'statusScheduled' },
+  completed: { variant: 'outline', key: 'statusCompleted' },
+  cancelled: { variant: 'muted', key: 'statusCancelled' },
 };
 
 interface ScheduleDraft {
@@ -126,6 +143,7 @@ export function StaffMentoringQueue({
         <p className="text-muted-foreground">{t('adminIntro')}</p>
         <p className="text-sm font-medium">{t('adminQueueCount', { count: requests.length })}</p>
       </header>
+      <PageViewTabs entry="/mentoring" />
 
       <section aria-labelledby="mentoring-topic-summary" className="space-y-3">
         <h2 id="mentoring-topic-summary" className="text-lg font-semibold">
@@ -174,17 +192,12 @@ export function StaffMentoringQueue({
                         })}
                       </p>
                     </div>
-                    <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
-                      {t(
-                        request.status === 'requested'
-                          ? 'statusRequested'
-                          : request.status === 'scheduled'
-                            ? 'statusScheduled'
-                            : request.status === 'completed'
-                              ? 'statusCompleted'
-                              : 'statusCancelled',
-                      )}
-                    </span>
+                    <Badge
+                      variant={STATUS_BADGE[request.status].variant}
+                      data-testid={`mentoring-status-${request.id}`}
+                    >
+                      {t(STATUS_BADGE[request.status].key)}
+                    </Badge>
                   </div>
 
                   <div className="space-y-2 rounded-lg bg-muted/50 p-4">

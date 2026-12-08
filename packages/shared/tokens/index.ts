@@ -125,6 +125,14 @@ export const tokens = {
     backdropOpacity: 0.07,
   },
 
+  // The funder's mark (RAPP-1011): the official Generalitat identification
+  // under "Projecte finançat per", at the foot of the dashboard sidebar and
+  // of the app profile. Heights only; the width follows the official file.
+  fundingLogo: {
+    sidebarHeight: 40,
+    profileHeight: 48,
+  },
+
   // The launch splash (RAPP-955): the club shield builds itself in a centred
   // square on the soft brand blue, the tile of the app icon (RAPP-948). The
   // native splash draws the clip's first frame at the same size, so the swap

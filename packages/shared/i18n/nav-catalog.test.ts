@@ -19,7 +19,7 @@ const NAV_KEYS = [
   'tabs.chat',
   'staff.dashboard',
   'staff.participants',
-  'staff.content',
+  'staff.legalOverview',
   'staff.attendance',
   'staff.messages',
   'staff.settings',

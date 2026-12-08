@@ -12,6 +12,8 @@
 import {
   BarChart3,
   BellRing,
+  BookOpen,
+  BookOpenText,
   Building2,
   CalendarCheck,
   CalendarDays,
@@ -21,18 +23,22 @@ import {
   Database,
   Files,
   FileSignature,
-  FileText,
+  FolderLock,
   Handshake,
   HeartHandshake,
+  House,
   IdCard,
   Images,
-  Inbox,
   Landmark,
   LayoutDashboard,
+  LayoutGrid,
   Lightbulb,
+  List,
   ListChecks,
-  MessageCircleHeart,
+  Megaphone,
+  MessageCircle,
   MessageSquare,
+  MessagesSquare,
   Scale,
   ScrollText,
   Settings,
@@ -65,35 +71,50 @@ export interface NavItem {
  * The staff menu groups by audience (RAPP-654): the two pages everyone starts
  * from on top, then how players are asked things (Formularis) and what is
  * collected (Dades, RAPP-696), what the players see in their app, what the
- * partner entities use, and how the organization itself is run.
+ * partner entities use, and how the organization itself is run. The app's
+ * group holds the five tabs of the player app (RAPP-999).
  */
-export type StaffNavGroupId =
-  'top' | 'forms' | 'surveys' | 'data' | 'app' | 'entities' | 'organisation';
+export type StaffNavGroupId = 'top' | 'forms' | 'data' | 'app' | 'entities' | 'organisation';
 
-/** A menu row that holds other items under it (RAPP-696): Condicions legals. */
-export type StaffNavParentId = 'legal';
+/** A folding row with no page of its own (RAPP-999): Condicions legals and the app's five tabs. */
+export type StaffNavParentId = 'legal' | 'home' | 'activities' | 'community' | 'help' | 'contact';
+
+/** One more page that is the same menu entry, shown as a sibling view of it (RAPP-999). */
+export interface StaffNavView {
+  readonly to: string;
+  readonly anyPermission?: readonly PermissionCode[];
+  /** The view's name in the page's view switch. */
+  readonly viewLabelKey: string;
+}
 
 export interface StaffNavItem extends NavItem {
   readonly group: StaffNavGroupId;
   /** The row it sits under; absent for a row of its own. */
   readonly parent?: StaffNavParentId;
+  /** The name of this entry's own page in the view switch, when it has sibling views. */
+  readonly viewLabelKey?: string;
+  /** The entry's other views (RAPP-999): the form beside the list. */
+  readonly siblingViews?: readonly StaffNavView[];
 }
 
 /**
- * The rows that hold items, with their own label and icon. A row with a page
- * of its own (`to`) opens it, and its chevron folds what it holds: Condicions
- * legals lists every legal form (RAPP-771).
+ * The rows that hold items, with their own label and icon. None has a page:
+ * a click anywhere on the row folds it (RAPP-999). The five app tabs use the
+ * player app's own tab names and icons, so both stay in step.
  */
 export const STAFF_NAV_PARENTS = {
-  legal: { labelKey: 'nav:staff.legal', icon: Scale, to: '/forms/legal' },
-} as const satisfies Record<StaffNavParentId, { labelKey: string; icon: LucideIcon; to?: string }>;
+  legal: { labelKey: 'nav:staff.legal', icon: Scale },
+  home: { labelKey: 'nav:tabs.home', icon: House },
+  activities: { labelKey: 'nav:tabs.events', icon: CalendarDays },
+  community: { labelKey: 'nav:tabs.community', icon: MessagesSquare },
+  help: { labelKey: 'nav:tabs.services', icon: LayoutGrid },
+  contact: { labelKey: 'nav:tabs.chat', icon: MessageCircle },
+} as const satisfies Record<StaffNavParentId, { labelKey: string; icon: LucideIcon }>;
 
 /** The groups in menu order; the top group has no label. */
 export const STAFF_NAV_GROUPS = [
   { id: 'top', labelKey: null, icon: null },
   { id: 'forms', labelKey: 'nav:staff.groups.forms', icon: Files },
-  // Surveys, one item of their own with nothing to open (RAPP-934).
-  { id: 'surveys', labelKey: null, icon: null },
   { id: 'data', labelKey: 'nav:staff.groups.data', icon: Table2 },
   { id: 'app', labelKey: 'nav:staff.groups.app', icon: Smartphone },
   { id: 'entities', labelKey: 'nav:staff.groups.entities', icon: Handshake },
@@ -170,13 +191,17 @@ export const DATA_PERMISSIONS = [
 ] as const satisfies readonly PermissionCode[];
 
 /**
- * The Settings area: one tab per permission (organization and branding,
- * documents). The team, the partner entities and Dades de les jugadores have
- * their own pages since RAPP-654.
+ * Configuració: the organization's details, logo, colours and languages.
+ * Documents interns has its own page since RAPP-1004. The team, the partner
+ * entities and Dades de les jugadores have their own pages since RAPP-654.
  */
 export const SETTINGS_PERMISSIONS = [
   'settings.organization',
   'settings.branding',
+] as const satisfies readonly PermissionCode[];
+
+/** Documents interns (RAPP-64), its own page since RAPP-1004. */
+export const INTERNAL_DOCUMENTS_PERMISSIONS = [
   'settings.documents',
 ] as const satisfies readonly PermissionCode[];
 
@@ -214,12 +239,29 @@ export const STAFF_NAV_ITEMS = [
     ],
   },
   {
+    // Sending a push to the players, next to the people it goes to (RAPP-1000).
+    to: '/notifications',
+    icon: BellRing,
+    labelKey: 'nav:staff.notifications',
+    group: 'top',
+    anyPermission: ['notifications.send'],
+  },
+  {
     // Everything a player sees in the onboarding, on its own page (RAPP-615).
     to: '/onboarding',
     icon: ListChecks,
     labelKey: 'nav:staff.onboarding',
     group: 'forms',
     anyPermission: ONBOARDING_PERMISSIONS,
+  },
+  {
+    // Every legal form on one page, the first row under Condicions legals (RAPP-771, RAPP-999).
+    to: '/forms/legal',
+    icon: List,
+    labelKey: 'nav:staff.legalOverview',
+    group: 'forms',
+    parent: 'legal',
+    anyPermission: CUSTOM_FORMS_PERMISSIONS,
   },
   {
     // The season authorization, a form of its own (RAPP-696).
@@ -249,10 +291,11 @@ export const STAFF_NAV_ITEMS = [
   },
   {
     // Surveys are forms of the engine (RAPP-929), for whoever builds forms or had surveys.
+    // One row with nothing to open (RAPP-934), the last of Formularis (RAPP-999).
     to: '/surveys',
     icon: BarChart3,
     labelKey: 'nav:staff.surveys',
-    group: 'surveys',
+    group: 'forms',
     anyPermission: [...CUSTOM_FORMS_PERMISSIONS, 'surveys.manage', 'surveys.results'],
   },
   // Formulari de les entitats waits for the entities, which roll out after
@@ -265,30 +308,6 @@ export const STAFF_NAV_ITEMS = [
   //   group: 'forms',
   //   anyPermission: REFERRAL_FORM_PERMISSIONS,
   // },
-  {
-    // The form a player fills in to send a suggestion (RAPP-939).
-    to: '/forms/feedback',
-    icon: Lightbulb,
-    labelKey: 'nav:staff.feedbackForm',
-    group: 'forms',
-    anyPermission: ON_DEMAND_FORM_PERMISSIONS,
-  },
-  {
-    // The form a player fills in to ask for mentoring (RAPP-940).
-    to: '/forms/mentoring',
-    icon: MessageCircleHeart,
-    labelKey: 'nav:staff.mentoringForm',
-    group: 'forms',
-    anyPermission: ON_DEMAND_FORM_PERMISSIONS,
-  },
-  {
-    // The form a player fills in to report an incident (RAPP-973).
-    to: '/forms/incidents',
-    icon: ShieldAlert,
-    labelKey: 'nav:staff.incidentForm',
-    group: 'forms',
-    anyPermission: ON_DEMAND_FORM_PERMISSIONS,
-  },
   {
     to: '/profile-layout',
     icon: IdCard,
@@ -305,78 +324,142 @@ export const STAFF_NAV_ITEMS = [
     anyPermission: PROFILE_LAYOUT_PERMISSIONS,
   },
   {
-    to: '/content',
-    icon: FileText,
-    labelKey: 'nav:staff.content',
+    // The announcements of the Inici feed (RAPP-999).
+    to: '/content/announcements',
+    icon: Megaphone,
+    labelKey: 'home:feedTitle',
     group: 'app',
-    anyPermission: [
-      'announcements.edit',
-      'announcements.publish',
-      'events.edit',
-      'events.publish',
-      'knowledge.edit',
-      'knowledge.publish',
-      'services.edit',
-      'services.publish',
-      'services.review',
-    ],
+    parent: 'home',
+    anyPermission: ['announcements.edit', 'announcements.publish'],
+  },
+  {
+    // The activities of the Activitats tab (RAPP-999).
+    to: '/content/events',
+    icon: CalendarDays,
+    labelKey: 'events:title',
+    group: 'app',
+    parent: 'activities',
+    anyPermission: ['events.edit', 'events.publish'],
   },
   {
     to: '/attendance',
     icon: CalendarCheck,
     labelKey: 'nav:staff.attendance',
     group: 'app',
+    parent: 'activities',
     anyPermission: ['attendance.mark', 'attendance.reports'],
+  },
+  {
+    to: '/forum',
+    icon: MessageSquare,
+    labelKey: 'forum:segmentForum',
+    group: 'app',
+    parent: 'community',
+    anyPermission: ['forum.moderate', 'gallery.moderate'],
+  },
+  {
+    to: '/gallery',
+    icon: Images,
+    labelKey: 'forum:segmentGallery',
+    group: 'app',
+    parent: 'community',
+    anyPermission: ['gallery.moderate'],
+  },
+  {
+    // The players' stories, the Històries segment of Comunitat (RAPP-999).
+    to: '/content/stories',
+    icon: BookOpenText,
+    labelKey: 'forum:segmentStories',
+    group: 'app',
+    parent: 'community',
+    anyPermission: ['knowledge.edit', 'knowledge.publish'],
+  },
+  {
+    // The base documents, the Documents segment of Ajuda (RAPP-972, RAPP-999).
+    to: '/content/documents',
+    icon: Files,
+    labelKey: 'playerServices:segmentDocuments',
+    group: 'app',
+    parent: 'help',
+    anyPermission: ['knowledge.edit', 'knowledge.publish'],
+  },
+  {
+    // The services of the Serveis segment of Ajuda (RAPP-999).
+    to: '/content/services',
+    icon: Wrench,
+    labelKey: 'playerServices:segmentServices',
+    group: 'app',
+    parent: 'help',
+    anyPermission: ['services.edit', 'services.publish', 'services.review'],
+  },
+  {
+    // The staff's guides, the Guies segment of Ajuda (RAPP-999).
+    to: '/content/knowledge',
+    icon: BookOpen,
+    labelKey: 'playerServices:segmentGuides',
+    group: 'app',
+    parent: 'help',
+    anyPermission: ['knowledge.edit', 'knowledge.publish'],
+  },
+  {
+    // The incidents players report (RAPP-973), beside the form they fill in (RAPP-999).
+    to: '/incidents',
+    icon: ShieldAlert,
+    labelKey: 'nav:staff.incidents',
+    group: 'app',
+    parent: 'contact',
+    anyPermission: INCIDENTS_PERMISSIONS,
+    viewLabelKey: 'admin:pageViews.list',
+    siblingViews: [
+      {
+        // The form a player fills in to report an incident (RAPP-973).
+        to: '/forms/incidents',
+        anyPermission: ON_DEMAND_FORM_PERMISSIONS,
+        viewLabelKey: 'admin:pageViews.form',
+      },
+    ],
   },
   {
     to: '/messages',
     icon: MessageSquare,
     labelKey: 'nav:staff.messages',
     group: 'app',
+    parent: 'contact',
     anyPermission: ['messages.inbox'],
-  },
-  {
-    to: '/forum',
-    icon: MessageSquare,
-    labelKey: 'nav:staff.forum',
-    group: 'app',
-    anyPermission: ['forum.moderate', 'gallery.moderate'],
-  },
-  {
-    to: '/gallery',
-    icon: Images,
-    labelKey: 'nav:staff.gallery',
-    group: 'app',
-    anyPermission: ['gallery.moderate'],
   },
   {
     to: '/mentoring',
     icon: HeartHandshake,
-    labelKey: 'nav:staff.mentoring',
+    labelKey: 'mentoring:title',
     group: 'app',
+    parent: 'contact',
     anyPermission: ['mentoring.manage'],
-  },
-  {
-    // The incidents players report, beside the mentoring queue (RAPP-973).
-    to: '/incidents',
-    icon: ShieldAlert,
-    labelKey: 'nav:staff.incidents',
-    group: 'app',
-    anyPermission: INCIDENTS_PERMISSIONS,
+    viewLabelKey: 'admin:pageViews.list',
+    siblingViews: [
+      {
+        // The form a player fills in to ask for mentoring (RAPP-940).
+        to: '/forms/mentoring',
+        anyPermission: ON_DEMAND_FORM_PERMISSIONS,
+        viewLabelKey: 'admin:pageViews.form',
+      },
+    ],
   },
   {
     to: '/feedback',
-    icon: Inbox,
-    labelKey: 'nav:staff.feedback',
+    icon: Lightbulb,
+    labelKey: 'feedback:title',
     group: 'app',
+    parent: 'contact',
     anyPermission: ['feedback.view'],
-  },
-  {
-    to: '/notifications',
-    icon: BellRing,
-    labelKey: 'nav:staff.notifications',
-    group: 'app',
-    anyPermission: ['notifications.send'],
+    viewLabelKey: 'admin:pageViews.list',
+    siblingViews: [
+      {
+        // The form a player fills in to send a suggestion (RAPP-939).
+        to: '/forms/feedback',
+        anyPermission: ON_DEMAND_FORM_PERMISSIONS,
+        viewLabelKey: 'admin:pageViews.form',
+      },
+    ],
   },
   {
     // The review queue keeps its URL under the roster (RAPP-654).
@@ -409,6 +492,14 @@ export const STAFF_NAV_ITEMS = [
     anyPermission: ['participants.view_personal'],
   },
   {
+    // The club's internal files, out of Configuració (RAPP-1004).
+    to: '/documents',
+    icon: FolderLock,
+    labelKey: 'settings:documentsTitle',
+    group: 'organisation',
+    anyPermission: INTERNAL_DOCUMENTS_PERMISSIONS,
+  },
+  {
     to: '/data',
     icon: Database,
     labelKey: 'nav:staff.data',
@@ -432,27 +523,52 @@ export function holdsAnyPermission(
   return anyPermission === undefined || anyPermission.some((code) => permissions.has(code));
 }
 
-type StaffNavEntry = (typeof STAFF_NAV_ITEMS)[number];
+/** An entry as one person sees it: it opens her first open view and is marked on any of them. */
+export type VisibleStaffNavItem = StaffNavItem & {
+  /** Every page that marks this entry as the current one. */
+  readonly paths: readonly string[];
+};
+
+/** The views of an entry she may open, in order: the entry's own page first. */
+export function openStaffNavViews(
+  item: StaffNavItem,
+  permissions: ReadonlySet<PermissionCode>,
+): readonly { readonly to: string; readonly viewLabelKey: string | undefined }[] {
+  const views = [
+    { to: item.to, anyPermission: item.anyPermission, viewLabelKey: item.viewLabelKey },
+    ...(item.siblingViews ?? []),
+  ];
+  return views
+    .filter(
+      (view) =>
+        holdsAnyPermission(permissions, view.anyPermission) &&
+        designRoleRedirect(view.to, permissions) === null,
+    )
+    .map((view) => ({ to: view.to, viewLabelKey: view.viewLabelKey }));
+}
 
 /**
- * The items a team member sees: those whose permissions she holds, and for the
- * onboarding design role only her three areas (RAPP-615, RAPP-654).
+ * The entries a team member sees: those with a view whose permissions she
+ * holds, and for the onboarding design role only her areas (RAPP-615,
+ * RAPP-654). Each opens the first view she may open (RAPP-999).
  */
 export function visibleStaffNavItems(
   permissions: ReadonlySet<PermissionCode>,
-): readonly StaffNavEntry[] {
-  return STAFF_NAV_ITEMS.filter(
-    (item) =>
-      holdsAnyPermission(permissions, 'anyPermission' in item ? item.anyPermission : undefined) &&
-      designRoleRedirect(item.to, permissions) === null,
-  );
+): readonly VisibleStaffNavItem[] {
+  return STAFF_NAV_ITEMS.flatMap((item: StaffNavItem) => {
+    const views = openStaffNavViews(item, permissions);
+    const first = views[0];
+    return first === undefined
+      ? []
+      : [{ ...item, to: first.to, paths: views.map((view) => view.to) }];
+  });
 }
 
 export interface StaffNavGroup {
   readonly id: StaffNavGroupId;
   readonly labelKey: string | null;
   readonly icon: LucideIcon | null;
-  readonly items: readonly StaffNavEntry[];
+  readonly items: readonly VisibleStaffNavItem[];
 }
 
 /** The menu's groups in order, each with its visible items; an empty group is left out. */
@@ -469,20 +585,57 @@ export function visibleStaffNavGroups(
 }
 
 /**
- * The one item marked as the current page: the longest destination the path
+ * The one entry marked as the current page: the longest of its pages the path
  * sits in, so `/participants/referrals` marks Derivacions and leaves
- * Participants unmarked.
+ * Participants unmarked, and a form beside a list marks the list's entry
+ * (RAPP-999). Returns the entry's `to`.
  */
 export function activeStaffNavPath(
   pathname: string,
-  items: readonly Pick<NavItem, 'to'>[],
+  items: readonly (Pick<NavItem, 'to'> & { readonly paths?: readonly string[] })[],
 ): string | null {
-  let best: string | null = null;
+  let best: { readonly to: string; readonly length: number } | null = null;
   for (const item of items) {
-    const isInside = pathname === item.to || pathname.startsWith(`${item.to}/`);
-    if (isInside && (best === null || item.to.length > best.length)) best = item.to;
+    for (const path of item.paths ?? [item.to]) {
+      const isInside = pathname === path || pathname.startsWith(`${path}/`);
+      if (isInside && (best === null || path.length > best.length)) {
+        best = { to: item.to, length: path.length };
+      }
+    }
   }
-  return best;
+  return best?.to ?? null;
+}
+
+/** A row of a menu group: an entry, or a folding row with the entries under it. */
+export type StaffNavRow =
+  | { readonly kind: 'item'; readonly item: VisibleStaffNavItem }
+  | {
+      readonly kind: 'parent';
+      readonly parent: StaffNavParentId;
+      readonly items: readonly VisibleStaffNavItem[];
+    };
+
+/**
+ * The group's rows: each entry, or its parent row in the first entry's place.
+ * A parent row exists only when one of its entries is visible, so a tab she
+ * can open nothing under draws no row (RAPP-999).
+ */
+export function staffNavRows(items: readonly VisibleStaffNavItem[]): readonly StaffNavRow[] {
+  const rows: StaffNavRow[] = [];
+  for (const item of items) {
+    const parent = item.parent;
+    if (parent === undefined) {
+      rows.push({ kind: 'item', item });
+      continue;
+    }
+    if (rows.some((row) => row.kind === 'parent' && row.parent === parent)) continue;
+    rows.push({
+      kind: 'parent',
+      parent,
+      items: items.filter((each) => each.parent === parent),
+    });
+  }
+  return rows;
 }
 
 export const ENTITY_NAV_ITEMS = [

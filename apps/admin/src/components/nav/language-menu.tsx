@@ -4,26 +4,22 @@
  * sidebar's dropdown. The choice is saved in the language cookie and applies
  * at once (RAPP-238); the login page keeps its row of three (RAPP-626).
  */
+import {
+  StaffLanguageRadioItems,
+  useStaffLanguageChoice,
+} from '@/components/nav/staff-language-choice';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  LANGUAGE_NATIVE_NAMES,
-  STAFF_LANGUAGES,
-  staffLanguageFor,
-  useLanguage,
-  type SupportedLanguage,
-} from '@ramassa/shared/i18n';
+import { LANGUAGE_NATIVE_NAMES } from '@ramassa/shared/i18n';
 
 export type TopBarTone = 'light' | 'brand';
 
@@ -36,8 +32,7 @@ export const TOP_BAR_TRIGGER_TONE: Record<TopBarTone, string> = {
 
 export function LanguageMenu({ tone = 'light' }: { readonly tone?: TopBarTone }) {
   const { t } = useTranslation('common');
-  const { language, setLanguage } = useLanguage();
-  const current = staffLanguageFor(language);
+  const { current } = useStaffLanguageChoice();
   const label = t('interfaceLanguageLabel');
 
   return (
@@ -59,21 +54,7 @@ export function LanguageMenu({ tone = 'light' }: { readonly tone?: TopBarTone })
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuLabel className="text-xs text-muted-foreground">{label}</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup
-          value={current}
-          onValueChange={(next) => void setLanguage(next as SupportedLanguage)}
-        >
-          {STAFF_LANGUAGES.map((code) => (
-            <DropdownMenuRadioItem
-              key={code}
-              value={code}
-              lang={code}
-              data-testid={`language-menu-${code}`}
-            >
-              {LANGUAGE_NATIVE_NAMES[code]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        <StaffLanguageRadioItems testIdPrefix="language-menu" />
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -17,6 +17,7 @@
 import { Page, PageHeader } from '@/components/layout/page';
 import { AccountAvatar } from '@/components/nav/account-avatar';
 import { useOwnProfilePhoto } from '@/components/nav/profile-photo-dialog';
+import { useStaffLanguageChoice } from '@/components/nav/staff-language-choice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -63,13 +64,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { useAuth } from '@ramassa/shared/auth';
-import {
-  LANGUAGE_NATIVE_NAMES,
-  STAFF_LANGUAGES,
-  staffLanguageFor,
-  useLanguage,
-  type SupportedLanguage,
-} from '@ramassa/shared/i18n';
+import { LANGUAGE_NATIVE_NAMES } from '@ramassa/shared/i18n';
 
 export const Route = createFileRoute('/_staff/account')({
   ssr: false,
@@ -501,8 +496,7 @@ function EmailChangeDialog({
 /** A preference: it applies the moment she picks it, with no Save. */
 function LanguageRow() {
   const { t } = useTranslation('common');
-  const { language, setLanguage } = useLanguage();
-  const current = staffLanguageFor(language);
+  const { current, languages, choose } = useStaffLanguageChoice();
 
   return (
     <SettingRow
@@ -510,10 +504,7 @@ function LanguageRow() {
       labelFor="account-language-select"
       testId="account-language"
     >
-      <Select
-        value={current}
-        onValueChange={(value) => void setLanguage(value as SupportedLanguage)}
-      >
+      <Select value={current} onValueChange={choose}>
         <SelectTrigger
           id="account-language-select"
           className="w-full @md/field-group:w-48"
@@ -522,7 +513,7 @@ function LanguageRow() {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {STAFF_LANGUAGES.map((code) => (
+          {languages.map((code) => (
             <SelectItem key={code} value={code} lang={code} data-testid={`language-choice-${code}`}>
               {LANGUAGE_NATIVE_NAMES[code]}
             </SelectItem>

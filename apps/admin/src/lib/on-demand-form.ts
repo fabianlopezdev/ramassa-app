@@ -37,8 +37,12 @@ export interface OnDemandFormDefinition {
     | '/forms/feedback/screens/$screenId'
     | '/forms/mentoring/screens/$screenId'
     | '/forms/incidents/screens/$screenId';
-  /** The one key that names it in the menu, on the page and in the editor's back link. */
+  /** The key that names the form in the screen editor's back link. */
   readonly nameKey: 'nav:staff.feedbackForm' | 'nav:staff.mentoringForm' | 'nav:staff.incidentForm';
+  /** The list beside the form, one menu entry with two views (RAPP-999). */
+  readonly listPath: '/incidents' | '/mentoring' | '/feedback';
+  /** The board's title: the list's own title, so both views carry one heading (RAPP-999). */
+  readonly titleKey: 'incidents:adminTitle' | 'mentoring:adminTitle' | 'feedback:inboxTitle';
   /** The translation namespace its fixed parts are worded in, as her app words them. */
   readonly namespace: 'feedback' | 'mentoring' | 'incidents';
   /** The fixed parts on her phone, in one language. They lead the fixed screen. */

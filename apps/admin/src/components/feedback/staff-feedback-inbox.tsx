@@ -2,6 +2,7 @@ import { AuthenticatedMediaImage } from '@/components/content/authenticated-medi
 import { FormAnswerList } from '@/components/custom-forms/form-answer-list';
 import { EmptyState } from '@/components/layout/empty-state';
 import { Page } from '@/components/layout/page';
+import { PageViewTabs } from '@/components/layout/page-view-tabs';
 import { Card } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
 import { adminClientEnv, supabase } from '@/lib/supabase';
@@ -91,6 +92,7 @@ export function StaffFeedbackInbox({
         <h1 className="text-3xl font-bold">{t('inboxTitle')}</h1>
         <p className="text-neutral-600">{t('inboxIntro')}</p>
       </header>
+      <PageViewTabs entry="/feedback" />
 
       <section aria-labelledby="feedback-monthly" className="space-y-3">
         <h2 id="feedback-monthly" className="text-lg font-semibold">

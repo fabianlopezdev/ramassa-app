@@ -11,17 +11,13 @@
     "participants": "Participants",
     "onboarding": "Onboarding",
     "legal": "Legal terms",
+    "legalOverview": "All legal forms",
     "authorization": "Season authorization",
     "appTerms": "App terms",
-    "content": "Content",
     "attendance": "Attendance",
     "messages": "Chats",
-    "forum": "Forum moderation",
-    "gallery": "Gallery",
-    "mentoring": "Mentoring",
     "incidents": "Incidents",
-    "feedback": "Feedback",
-    "notifications": "Notifications",
+    "notifications": "Push notifications",
     "surveys": "Surveys",
     "data": "Exports and audit",
     "settings": "Settings",
@@ -33,7 +29,7 @@
     "entities": "Collaborating entities",
     "profileLayout": "Player data",
     "legalData": "Legal data",
-    "team": "Team",
+    "team": "Staff",
     "seasons": "Seasons",
     "groups": {
       "forms": "Forms",
@@ -56,8 +52,7 @@
     "entityPortal": "Portal navigation",
     "toggleSidebar": "Toggle sidebar",
     "sidebarLabel": "Sidebar",
-    "sidebarDescription": "Sidebar navigation menu",
-    "toggleFold": "Show or hide {{name}}"
+    "sidebarDescription": "Sidebar navigation menu"
   },
   "team": {
     "today": "Today",

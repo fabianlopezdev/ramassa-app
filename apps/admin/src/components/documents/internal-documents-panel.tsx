@@ -1,0 +1,211 @@
+/**
+ * Documents interns (RAPP-64): the club's private files, insurance forms and
+ * material inventory. A tab of Configuració until RAPP-1004 gave it its own
+ * page under Organització.
+ */
+
+import { loadAuthenticatedMediaObjectUrl } from '@/components/content/authenticated-media-image';
+import { MessageToast } from '@/components/layout/message-toast';
+import { Page, PageHeader } from '@/components/layout/page';
+import { Button } from '@/components/ui/button';
+import { Card, TableCard } from '@/components/ui/card';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableActions,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { fileContentType } from '@/lib/file-content-type';
+import { mediaWorkerUrl } from '@/lib/media-worker';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AppError } from '@ramassa/shared/errors';
+import type { InternalDocument } from '@ramassa/shared/organization-settings';
+import { uploadFile } from '@ramassa/shared/upload-client';
+
+interface InternalDocumentsPanelProps {
+  readonly documents: readonly InternalDocument[];
+  readonly documentQuery: string;
+  readonly accessToken: string | undefined;
+  /** "Take photo with phone" for a document (RAPP-254). */
+  readonly photoHandoff: ReactNode;
+  readonly onRegisterDocument: (input: {
+    readonly objectKey: string;
+    readonly name: string;
+    readonly contentType: string;
+    readonly fileSize: number;
+  }) => Promise<void>;
+  readonly onSearchDocuments: (query: string) => Promise<void>;
+}
+
+type PendingAction = 'document' | 'download';
+
+export function InternalDocumentsPanel({
+  documents,
+  documentQuery,
+  accessToken,
+  photoHandoff,
+  onRegisterDocument,
+  onSearchDocuments,
+}: InternalDocumentsPanelProps) {
+  const { t } = useTranslation('settings');
+  const [pending, setPending] = useState<PendingAction | null>(null);
+  const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [query, setQuery] = useState(documentQuery);
+
+  useEffect(() => setQuery(documentQuery), [documentQuery]);
+
+  async function run(action: PendingAction, operation: () => Promise<void>, success?: string) {
+    setPending(action);
+    setMessage(null);
+    try {
+      await operation();
+      setMessage(success ? { kind: 'success', text: success } : null);
+    } catch (error) {
+      setMessage({
+        kind: 'error',
+        text: error instanceof Error && error.message.length > 0 ? error.message : t('actionError'),
+      });
+    } finally {
+      setPending(null);
+    }
+  }
+
+  function submitDocument(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const file = new FormData(form).get('document');
+    if (!(file instanceof File) || file.size === 0) return;
+    void run(
+      'document',
+      async () => {
+        if (accessToken === undefined || mediaWorkerUrl.length === 0) throw new AppError('AUTH-2');
+        const contentType = fileContentType(file);
+        const uploaded = await uploadFile({
+          mediaWorkerUrl,
+          accessToken,
+          folder: 'documents',
+          file: { data: file, contentType, byteLength: file.size },
+        });
+        if (!uploaded.ok) throw uploaded.error;
+        await onRegisterDocument({
+          objectKey: uploaded.value.objectKey,
+          name: file.name,
+          contentType,
+          fileSize: file.size,
+        });
+        form.reset();
+      },
+      t('documentUploaded'),
+    );
+  }
+
+  function downloadDocument(document: InternalDocument) {
+    void run('download', async () => {
+      if (accessToken === undefined || mediaWorkerUrl.length === 0) throw new AppError('AUTH-2');
+      const objectUrl = await loadAuthenticatedMediaObjectUrl({
+        objectKey: document.object_key,
+        mediaWorkerUrl,
+        accessToken,
+      });
+      const anchor = window.document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = document.name;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+    });
+  }
+
+  return (
+    <Page data-testid="internal-documents">
+      <PageHeader title={t('documentsTitle')} />
+
+      <MessageToast message={message} onClose={() => setMessage(null)} />
+
+      <form
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void onSearchDocuments(query);
+        }}
+      >
+        <Input
+          aria-label={t('documentSearch')}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <Button type="submit" variant="outline">
+          {t('documentSearch')}
+        </Button>
+      </form>
+      <Card asChild className="grid gap-3">
+        <form onSubmit={submitDocument} data-testid="document-upload-form">
+          <Field>
+            <FieldLabel htmlFor="internal-document-file">{t('documentUpload')}</FieldLabel>
+            <Input
+              id="internal-document-file"
+              name="document"
+              type="file"
+              required
+              accept="application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            />
+            <FieldDescription>{t('documentHelp')}</FieldDescription>
+          </Field>
+          <Button type="submit" className="w-fit" disabled={pending !== null}>
+            {pending === 'document' ? t('working') : t('documentUpload')}
+          </Button>
+        </form>
+      </Card>
+      {photoHandoff}
+      {documents.length === 0 ? (
+        <Card asChild className="text-sm text-muted-foreground">
+          <p>{t('documentsEmpty')}</p>
+        </Card>
+      ) : (
+        <TableCard>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('documentUpload')}</TableHead>
+                <TableHead>{t('email')}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {documents.map((document) => (
+                <TableRow key={document.id}>
+                  <TableCell>
+                    <span className="font-medium">{document.name}</span>
+                    <br />
+                    <span className="text-xs text-muted-foreground">
+                      {document.content_type} · {Math.ceil(document.file_size / 1024)} KB
+                    </span>
+                  </TableCell>
+                  <TableCell>{document.uploader_name}</TableCell>
+                  <TableCell>
+                    <TableActions>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => downloadDocument(document)}
+                        disabled={pending !== null}
+                      >
+                        {t('download')}
+                      </Button>
+                    </TableActions>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableCard>
+      )}
+    </Page>
+  );
+}

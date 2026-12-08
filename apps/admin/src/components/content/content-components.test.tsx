@@ -106,6 +106,23 @@ test('ImageUploadField accepts only the image formats supported by the media pip
   );
 });
 
+test('ImageUploadField reads overridden label keys and shows the preview while stored (RAPP-1005)', () => {
+  const view = withI18n(
+    <ImageUploadField
+      state="stored"
+      fieldId="organization-logo"
+      translationNamespace="settings"
+      labelKeys={{ legend: 'logo', choose: 'chooseLogo', stored: 'logoStored' }}
+      preview={<span data-testid="stored-preview" />}
+      onSelect={() => undefined}
+    />,
+  );
+  expect(view.getByTestId('stored-preview')).not.toBeNull();
+  expect(view.getByText('Logo saved')).not.toBeNull();
+  expect(view.getByText('Choose a logo')).not.toBeNull();
+  expect(view.queryByRole('button')).toBeNull();
+});
+
 test('PhotoFocusPicker sets the point a click lands on, moves by key, and resets (RAPP-932)', () => {
   const onChange = mock((focus: unknown) => void focus);
   const view = withI18n(

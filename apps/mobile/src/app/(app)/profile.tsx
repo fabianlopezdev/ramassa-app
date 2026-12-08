@@ -3,7 +3,8 @@
  * tab, as a short menu on the shared raised cards (RAPP-863). Her data and her
  * attendance come first, as a pair of half-width raised cards (RAPP-874); the
  * other rows follow on the raised icon card. Each opens one screen, except the
- * last, which signs her out.
+ * last, which signs her out. Notificacions holds her one notifications switch
+ * (RAPP-956).
  *
  * It stays the RGPD self-service surface. She sees and corrects her data under
  * "Les meves dades", and gives or withdraws her consents and asks for erasure
@@ -15,6 +16,7 @@
  * that already point here keep working.
  */
 
+import { FundingCredit } from '@/components/branding/funding-credit';
 import { PublicOrganizationLogo } from '@/components/branding/public-organization-logo';
 import { ICON_LICENCE } from '@/components/icons/icon';
 import { RaisedHalfCard, RaisedHalfCardRow } from '@/components/layout/raised-half-card';
@@ -42,28 +44,24 @@ export default function ProfileScreen() {
   const openData = useCallback(() => push('/profile-data' as Href), [push]);
   const openAttendance = useCallback(() => push('/profile-attendance' as Href), [push]);
   const openLanguage = useCallback(() => push('/profile-language' as Href), [push]);
+  const openNotifications = useCallback(() => push('/profile-notifications' as Href), [push]);
   const openAppLock = useCallback(() => push('/app-lock' as Href), [push]);
   const openPrivacy = useCallback(() => push('/profile-privacy' as Href), [push]);
   const signOut = useCallback(() => void logout(), []);
 
   /*
     The credits, together and centred in the frame's footer, at the very
-    bottom of the phone (RAPP-877): the club's logo (RAPP-907), the funding
-    the grant terms ask to mention (RAPP-64), then the icon set's licence
-    credit (RAPP-834). Small type takes a tight line height, so a wrapped
-    line stays close to the one above.
+    bottom of the phone (RAPP-877): the club's logo (RAPP-907), the funder's
+    logo under "Projecte finançat per" that the grant terms ask for (RAPP-64,
+    RAPP-1011), then the icon set's licence credit (RAPP-834). Small type takes
+    a tight line height, so a wrapped line stays close to the one above.
   */
   const credits = (
     <View className="items-center gap-xs">
       <View testID="profile-logo" className="w-full pb-md">
         <PublicOrganizationLogo variant="footer" />
       </View>
-      <Text
-        testID="generalitat-credit"
-        className={`text-center text-xs leading-5 text-neutral-600 ${languageFontClass}`}
-      >
-        {t('common:fundingAcknowledgment')}
-      </Text>
+      <FundingCredit />
       <Text
         testID="icon-credit"
         className={`text-center text-xs leading-5 text-neutral-600 ${languageFontClass}`}
@@ -101,7 +99,17 @@ export default function ProfileScreen() {
         languageFontClass={languageFontClass}
         onOpen={openLanguage}
       />
-      {/* The lock does not exist on the web. */}
+      {/* Notifications and the lock do not exist on the web. */}
+      {Platform.OS === 'web' ? null : (
+        <RaisedIconCard
+          testID="profile-open-notifications"
+          icon={playerNavIcons.notifications}
+          title={t('menu.notifications')}
+          accessibilityLabel={t('menu.notifications')}
+          languageFontClass={languageFontClass}
+          onOpen={openNotifications}
+        />
+      )}
       {Platform.OS === 'web' ? null : (
         <RaisedIconCard
           testID="open-app-lock"

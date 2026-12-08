@@ -7,10 +7,9 @@
   "filterEntity": "Entity",
   "filterAllCategories": "All categories",
   "filterAllEntities": "All entities",
-  "filterApply": "Apply filters",
-  "impactPrint": "Print report",
+  "impactPrint": "Print",
   "impactReportTitle": "Impact report",
-  "impactReportPeriod": "{{start}} to {{end}} (Europe/Madrid)",
+  "impactReportPeriod": "{{start}} to {{end}}",
   "impactSummary": "Impact summary",
   "impactParticipants": "Participants",
   "impactNewParticipants": "New participants",
@@ -58,17 +57,15 @@
   "exportFailed": "The export could not be created. Wait a moment and try again.",
   "auditTitle": "Audit log",
   "auditRetention": "Audit entries are append-only and retained for the life of the organization unless a documented legal retention policy replaces this operational default.",
-  "auditActorId": "Actor ID",
   "auditAction": "Action",
-  "auditTargetType": "Target type",
-  "auditTargetId": "Target ID",
+  "auditTargetType": "Item type",
   "auditApply": "Apply audit filters",
   "auditLoading": "Loading audit entries...",
   "auditEmpty": "No audit entries match these filters.",
   "auditFailed": "The audit log could not be loaded.",
   "auditWhen": "When",
-  "auditActor": "Actor",
-  "auditTarget": "Target",
+  "auditActor": "Person",
+  "auditTarget": "Item",
   "auditDetails": "Details",
   "auditNext": "Next page",
   "impactPeriod": "Period",
@@ -170,5 +167,252 @@
       "field_created": "New field in Player data: {{name}}",
       "form_renewal": "This form renews soon: {{name}}. Check it is ready for when you need to publish it."
     }
+  },
+  "pageViews": {
+    "list": "List",
+    "form": "Form"
+  },
+  "auditActionGroups": {
+    "people": "Participant records",
+    "access": "Accounts and access",
+    "team": "Staff",
+    "consents": "Consents and authorizations",
+    "forms": "Forms and sign-up",
+    "exports": "Exports",
+    "communication": "Communication and gallery",
+    "organization": "Organization",
+    "tests": "Tests"
+  },
+  "auditActions": {
+    "account": {
+      "create": "Created an account",
+      "password_reset": "Reset a password"
+    },
+    "auth": {
+      "test_sign_in": "Signed in with a test account"
+    },
+    "sessions": {
+      "sign_out_everywhere": "Signed out on every device"
+    },
+    "app_terms": {
+      "draft_discarded": "Discarded a draft of the terms of use",
+      "draft_saved": "Saved a draft of the terms of use",
+      "publish": "Published the terms of use"
+    },
+    "authorization": {
+      "draft_discarded": "Discarded a draft of the authorization",
+      "draft_saved": "Saved a draft of the authorization",
+      "paper": "Recorded an authorization signed on paper",
+      "publish": "Published the authorization",
+      "sign": "Signed the authorization"
+    },
+    "consent": {
+      "archive": "Archived a consent",
+      "change": "Changed an optional consent",
+      "health_answer_erased": "Erased a health answer when the consent was withdrawn",
+      "move": "Moved a consent to another screen",
+      "place": "Placed a consent on a screen",
+      "placement_remove": "Removed a consent from a screen",
+      "placement_save": "Saved a consent on a screen",
+      "placement_wording": "Changed the wording of a consent on a screen",
+      "save": "Saved a consent",
+      "staff_record": "Recorded a participant's consent"
+    },
+    "walk_in": {
+      "confirmed": "Confirmed a sign-up made on the tablet",
+      "discarded": "Discarded a sign-up made on the tablet",
+      "merged": "Merged a tablet sign-up into an existing participant",
+      "submit": "Submitted a sign-up on the tablet"
+    },
+    "entity": {
+      "access": "Changed an entity's access",
+      "collaborator_access": "Changed the access of an entity contact",
+      "collaborator_invite": "Invited an entity contact",
+      "create": "Created an entity"
+    },
+    "data_export": {
+      "default": "Exported data",
+      "full": "Exported full data with protected data"
+    },
+    "survey_export": "Exported a survey's answers",
+    "custom_form": {
+      "archive": "Archived a form",
+      "create": "Created a form",
+      "new_version": "Started a new version of a form",
+      "publish": "Published a form",
+      "recipients": "Changed who receives a form",
+      "save": "Saved a form",
+      "screen_archive": "Archived a form screen",
+      "screen_attachments": "Changed the documents on a form screen",
+      "screen_save": "Saved a form screen",
+      "screens_reorder": "Reordered a form's screens",
+      "send": "Sent a form",
+      "team_filled": "Filled in a form for a participant"
+    },
+    "form_block": {
+      "texts": "Changed the texts of a form block"
+    },
+    "intake": {
+      "answer_set_aside": "Set an answer aside when a field changed",
+      "block_remove": "Removed a block from a screen",
+      "block_save": "Saved a block on a screen",
+      "builtin_holder_create": "Created the screen of a built-in question",
+      "builtin_override": "Changed a built-in question",
+      "builtin_screen_save": "Saved a built-in screen",
+      "custom_required_save": "Changed whether a question is required",
+      "entity_answers_adopted": "Adopted the answers of a referral",
+      "field_archive": "Archived a field",
+      "field_change": "Changed a field that has answers",
+      "field_move": "Moved a field to another screen",
+      "field_place": "Placed a field on a screen",
+      "field_save": "Saved a field",
+      "flow_reorder": "Reordered the sign-up flow",
+      "placement_remove": "Removed a field from a screen",
+      "placement_save": "Saved a field on a screen",
+      "placements_reorder": "Reordered the fields of a screen",
+      "preset_delete": "Deleted a sign-up test state",
+      "preset_save": "Saved a sign-up test state",
+      "question_archive": "Archived a question",
+      "question_save": "Saved a question",
+      "questions_reorder": "Reordered the questions of a screen",
+      "required_question_save": "Changed whether a built-in question is required",
+      "screen_archive": "Archived a screen",
+      "screen_condition": "Changed when a screen shows",
+      "screen_delete": "Deleted screens",
+      "screen_hide": "Hid or showed a screen",
+      "screen_save": "Saved a screen",
+      "screens_reorder": "Reordered the sign-up screens",
+      "section_save": "Saved a profile section",
+      "sections_reorder": "Reordered the profile sections"
+    },
+    "onboarding": {
+      "export": "Exported the sign-up setup",
+      "form_chain": "Changed the order of the sign-up forms",
+      "import": "Imported the sign-up setup",
+      "new_version": "Marked a change on a sign-up screen"
+    },
+    "survey": {
+      "question_save": "Saved a survey question",
+      "settings_save": "Saved a survey's settings"
+    },
+    "survey_response_completed": "Answered a survey",
+    "gallery": {
+      "hide": "Hid a gallery photo",
+      "show": "Showed a gallery photo again"
+    },
+    "internal_document": {
+      "create": "Created an internal document"
+    },
+    "targeted_notification_sent": "Sent a notification",
+    "invite": {
+      "create": "Created an invitation",
+      "renew": "Renewed an invitation",
+      "revoke": "Revoked an invitation"
+    },
+    "player_preview": {
+      "start": "Opened the player preview"
+    },
+    "staff": {
+      "invite": "Invited a staff member",
+      "remove": "Removed a staff member",
+      "role_change": "Changed a staff member's role"
+    },
+    "team": {
+      "permissions_update": "Changed a staff member's permissions",
+      "preset_delete": "Deleted a permission preset",
+      "preset_save": "Saved a permission preset",
+      "second_factor_reset": "Reset a staff member's two-step verification",
+      "test_account_update": "Changed whether an account is a test account"
+    },
+    "organization": {
+      "document_explanation_update": "Changed the explanation of the documents step",
+      "settings_update": "Changed the organization settings"
+    },
+    "season": {
+      "create": "Created a season",
+      "current": "Changed the current season"
+    },
+    "stock": {
+      "count": "Counted equipment",
+      "item_save": "Saved an equipment type"
+    },
+    "profile": {
+      "activate": "Activated an account",
+      "anonymize": "Anonymized a participant",
+      "banner_updated": "Changed the profile banner",
+      "custom_answers_update": "Changed profile answers",
+      "deactivate": "Deactivated an account",
+      "delete": "Erased a participant's data",
+      "delete_test_player": "Deleted a test player",
+      "intake_questions_update": "Changed the questions a participant is asked",
+      "media_purged": "Deleted a participant's photos and files",
+      "prior_seasons": "Changed a participant's previous seasons",
+      "update": "Changed profile data",
+      "view": "Opened the record",
+      "view_sensitive": "Opened the record with protected data"
+    },
+    "test_player": {
+      "scenario": "Changed a test player's scenario"
+    }
+  },
+  "auditTargetTypes": {
+    "profile": "Person",
+    "custom_form": "Form",
+    "custom_form_screen": "Form screen",
+    "intake_screen": "Sign-up screen",
+    "screen": "Screen",
+    "organization": "Organization",
+    "consent": "Consent",
+    "profile_field": "Field",
+    "form_block": "Form block",
+    "custom_question": "Question",
+    "intake_state_preset": "Test state",
+    "profile_section": "Profile section",
+    "season": "Season",
+    "invite": "Invitation",
+    "collaborating_entity": "Entity",
+    "internal_document": "Internal document",
+    "app_terms_version": "Terms of use version",
+    "authorization_version": "Authorization version",
+    "authorization_signature": "Authorization signature",
+    "walk_in_signing": "Tablet sign-up",
+    "stock_count": "Equipment count",
+    "equipment_item_type": "Equipment type",
+    "permission_preset": "Permission preset",
+    "entity_referral": "Referral",
+    "media_item": "Gallery photo",
+    "data_export": "Export",
+    "survey": "Survey",
+    "targeted_notification_send": "Notification"
+  },
+  "auditPersonAll": "Everyone",
+  "auditActionAll": "All actions",
+  "auditTargetTypeAll": "All types",
+  "auditPersonGone": "Deleted person",
+  "auditTargetGone": "No longer exists",
+  "auditTargetFiltered": "One item",
+  "auditClearTarget": "Clear the item filter",
+  "auditDetailsRaw": "Full data",
+  "auditDetailChanged": "Changed (protected data)",
+  "auditValueEmpty": "(empty)",
+  "auditValueYes": "Yes",
+  "auditValueNo": "No",
+  "auditFields": {
+    "first_name": "First name",
+    "last_name": "Last name",
+    "preferred_language": "Language",
+    "season_number": "Season number",
+    "is_active": "Active",
+    "is_test_account": "Test account",
+    "consent": "Consent",
+    "granted": "Granted",
+    "dataset": "Data",
+    "format": "Format",
+    "scope": "Scope",
+    "reason": "Reason",
+    "start_date": "Start date",
+    "end_date": "End date",
+    "recipient_count": "Recipients",
+    "hidden": "Hidden"
   }
 }

@@ -3,6 +3,7 @@ import {
   buildExportCsv,
   createDataExport,
   dataExportResponseSchema,
+  fetchAuditLogActors,
   fetchAuditLogPage,
 } from './data-exports';
 
@@ -100,5 +101,77 @@ test('audit viewer sends typed filters and cursor pagination to its RPC', async 
     p_cursor_created_at: null,
     p_cursor_id: null,
     p_page_size: 50,
+  });
+});
+
+const AUDIT_ROW = {
+  id: '10030000-0000-4000-8200-000000000001',
+  actor_id: '10030000-0000-4000-8100-000000000001',
+  actor_name: 'Núria Auditora',
+  action: 'profile.view_sensitive',
+  target_type: 'profile',
+  target_id: '10030000-0000-4000-8100-000000000003',
+  changes: null,
+  created_at: '2026-12-08T22:59:21+00:00',
+} as const;
+
+function pageRpc(rows: readonly unknown[]) {
+  return async () => ({
+    data: { rows, has_more: false, next_cursor_created_at: null, next_cursor_id: null },
+    error: null,
+  });
+}
+
+describe('audit log names (RAPP-1003)', () => {
+  test('a page from before the migration still parses', async () => {
+    const page = await fetchAuditLogPage({ rpc: pageRpc([AUDIT_ROW]) } as never);
+    expect(page.rows[0]?.target_name).toBeUndefined();
+    expect(page.rows[0]?.field_labels).toBeUndefined();
+  });
+
+  test('a page with names, titles and field labels parses', async () => {
+    const row = {
+      ...AUDIT_ROW,
+      target_name: 'Amina Torelló',
+      target_title: null,
+      target_is_participant: true,
+      target_missing: false,
+      field_labels: { '10030000-0000-4000-8300-000000000001': { ca: 'Ciutat', es: 'Ciudad' } },
+    };
+    const page = await fetchAuditLogPage({ rpc: pageRpc([row]) } as never);
+    expect(page.rows[0]).toMatchObject({
+      target_name: 'Amina Torelló',
+      target_is_participant: true,
+      target_missing: false,
+      field_labels: { '10030000-0000-4000-8300-000000000001': { ca: 'Ciutat' } },
+    });
+  });
+
+  test('the actor list maps the rows of its RPC', async () => {
+    let called = '';
+    const rpc = async (name: string) => {
+      called = name;
+      return {
+        data: [
+          { id: '10030000-0000-4000-8100-000000000001', name: 'Núria Auditora' },
+          { id: '10030000-0000-4000-8100-000000000004', name: '' },
+        ],
+        error: null,
+      };
+    };
+    const actors = await fetchAuditLogActors({ rpc } as never);
+    expect(called).toBe('get_audit_log_actors');
+    expect(actors).toEqual([
+      { id: '10030000-0000-4000-8100-000000000001', name: 'Núria Auditora' },
+      { id: '10030000-0000-4000-8100-000000000004', name: '' },
+    ]);
+  });
+
+  test('an actor list error becomes an app error', async () => {
+    const rpc = async () => ({
+      data: null,
+      error: { message: 'audit viewer requires admin access' },
+    });
+    await expect(fetchAuditLogActors({ rpc } as never)).rejects.toMatchObject({ code: 'DB-1' });
   });
 });

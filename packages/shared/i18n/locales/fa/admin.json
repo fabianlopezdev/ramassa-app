@@ -7,10 +7,9 @@
   "filterEntity": "نهاد",
   "filterAllCategories": "همه دسته‌بندی‌ها",
   "filterAllEntities": "همه نهادها",
-  "filterApply": "اعمال فیلترها",
-  "impactPrint": "چاپ گزارش",
+  "impactPrint": "چاپ",
   "impactReportTitle": "گزارش تأثیر",
-  "impactReportPeriod": "از {{start}} تا {{end}} (Europe/Madrid)",
+  "impactReportPeriod": "از {{start}} تا {{end}}",
   "impactSummary": "خلاصه تأثیر",
   "impactParticipants": "شرکت‌کنندگان",
   "impactNewParticipants": "شرکت‌کنندگان جدید",
@@ -167,5 +166,9 @@
       "field_created": "فیلد جدید در داده‌های بازیکنان: {{name}}",
       "form_renewal": "این فرم به‌زودی تمدید می‌شود: {{name}}. بررسی کنید که برای زمان انتشار آماده باشد."
     }
+  },
+  "pageViews": {
+    "list": "فهرست",
+    "form": "فرم"
   }
 }

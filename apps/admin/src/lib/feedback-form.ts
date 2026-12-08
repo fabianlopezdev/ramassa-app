@@ -81,6 +81,8 @@ export const FEEDBACK_FORM: OnDemandFormDefinition = {
   boardPath: '/forms/feedback',
   screenPath: '/forms/feedback/screens/$screenId',
   nameKey: 'nav:staff.feedbackForm',
+  listPath: '/feedback',
+  titleKey: 'feedback:inboxTitle',
   namespace: 'feedback',
   fixedPhoneQuestions: feedbackFixedPhoneQuestions,
 };

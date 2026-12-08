@@ -68,14 +68,6 @@ export interface ConversationStaffMember {
   readonly role: 'staff' | 'admin';
 }
 
-export interface ConversationAssignmentHistoryEntry {
-  readonly id: string;
-  readonly changedBy: string;
-  readonly previousStaffId: string | null;
-  readonly assignedStaffId: string | null;
-  readonly createdAt: string;
-}
-
 const urlBoolean = z
   .preprocess((value) => {
     if (value === true || value === 'true') return true;
@@ -159,14 +151,6 @@ const conversationStaffRowSchema = z.object({
   first_name: z.string(),
   last_name: z.string(),
   role: z.enum(['staff', 'admin']),
-});
-
-const assignmentHistoryRowSchema = z.object({
-  id: z.uuid(),
-  changed_by: z.uuid(),
-  previous_staff_id: z.uuid().nullable(),
-  assigned_staff_id: z.uuid().nullable(),
-  created_at: z.string(),
 });
 
 function parseConversation(raw: unknown): Conversation {
@@ -408,33 +392,6 @@ export async function fetchConversationStaff(
   return (data ?? []).map((raw) => {
     const row = conversationStaffRowSchema.parse(raw);
     return { id: row.id, firstName: row.first_name, lastName: row.last_name, role: row.role };
-  });
-}
-
-export async function fetchConversationAssignmentHistory(
-  client: Client,
-  rawConversationId: string,
-  signal?: AbortSignal,
-): Promise<readonly ConversationAssignmentHistoryEntry[]> {
-  const conversationId = z.uuid().parse(rawConversationId);
-  let query = client
-    .from('conversation_assignment_history')
-    .select('id, changed_by, previous_staff_id, assigned_staff_id, created_at')
-    .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: false })
-    .limit(50);
-  if (signal !== undefined) query = query.abortSignal(signal);
-  const { data, error } = await query;
-  if (error) throw new AppError('DB-1', { message: error.message });
-  return (data ?? []).map((raw) => {
-    const row = assignmentHistoryRowSchema.parse(raw);
-    return {
-      id: row.id,
-      changedBy: row.changed_by,
-      previousStaffId: row.previous_staff_id,
-      assignedStaffId: row.assigned_staff_id,
-      createdAt: row.created_at,
-    };
   });
 }
 

@@ -100,27 +100,98 @@ test('renders canonical KPIs, an accessible trend, suppression, and funding cred
   expect(view.queryByTestId('generalitat-funding')).toBeNull();
 });
 
-test('submits date, category, and entity filters through one callback', () => {
+const categoryId = '62000000-0000-4000-8600-000000000001';
+
+function renderDashboard() {
   const onFiltersChange = mock(() => undefined);
   const view = render(<ImpactDashboard report={report} onFiltersChange={onFiltersChange} />);
+  return { view, onFiltersChange };
+}
 
-  fireEvent.input(view.getByLabelText(/Start date|filterStartDate/), {
+test('a category change applies at once', () => {
+  const { view, onFiltersChange } = renderDashboard();
+
+  fireEvent.change(view.getByLabelText(/Category|filterCategory/), {
+    target: { value: categoryId },
+  });
+
+  expect(onFiltersChange).toHaveBeenCalledTimes(1);
+  expect(onFiltersChange).toHaveBeenCalledWith({
+    startDate: '2026-03-29',
+    endDate: '2026-03-31',
+    categoryId,
+  });
+});
+
+test('a complete start date applies at once', () => {
+  const { view, onFiltersChange } = renderDashboard();
+
+  fireEvent.change(view.getByLabelText(/Start date|filterStartDate/), {
     target: { value: '2026-03-01' },
   });
-  fireEvent.change(view.getByLabelText(/Category|filterCategory/), {
-    target: { value: '62000000-0000-4000-8600-000000000001' },
-  });
-  fireEvent.change(view.getByLabelText(/Entity|filterEntity/), {
-    target: { value: '62000000-0000-4000-8400-000000000001' },
-  });
-  fireEvent.submit(view.getByTestId('impact-report-filters'));
 
-  expect(onFiltersChange).toHaveBeenCalledWith({
-    startDate: '2026-03-01',
-    endDate: '2026-03-31',
-    categoryId: '62000000-0000-4000-8600-000000000001',
-    collaboratingEntityId: '62000000-0000-4000-8400-000000000001',
+  expect(onFiltersChange).toHaveBeenCalledTimes(1);
+  expect(onFiltersChange).toHaveBeenCalledWith({ startDate: '2026-03-01', endDate: '2026-03-31' });
+});
+
+test('a year still being typed does not apply', () => {
+  const { view, onFiltersChange } = renderDashboard();
+
+  fireEvent.change(view.getByLabelText(/Start date|filterStartDate/), {
+    target: { value: '0002-03-01' },
   });
+
+  expect(onFiltersChange).not.toHaveBeenCalled();
+});
+
+test('a start after the end does not apply', () => {
+  const { view, onFiltersChange } = renderDashboard();
+
+  fireEvent.change(view.getByLabelText(/Start date|filterStartDate/), {
+    target: { value: '2026-04-01' },
+  });
+
+  expect(onFiltersChange).not.toHaveBeenCalled();
+  expect(view.getByLabelText(/End date|filterEndDate/).getAttribute('aria-invalid')).toBe('true');
+});
+
+test('the card has one button, Imprimeix', () => {
+  const print = mock(() => undefined);
+  const originalPrint = window.print;
+  window.print = print;
+  try {
+    const { view } = renderDashboard();
+
+    expect(view.queryByRole('button', { name: /filterApply|Aplica/ })).toBeNull();
+    expect(view.getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(view.getByRole('button', { name: /impactPrint|Imprimeix/ }));
+    expect(print).toHaveBeenCalledTimes(1);
+  } finally {
+    window.print = originalPrint;
+  }
+});
+
+test('the fields follow the report when the address changes from outside', () => {
+  const { view, onFiltersChange } = renderDashboard();
+
+  view.rerender(
+    <ImpactDashboard
+      report={{
+        ...report,
+        period: { ...report.period, startDate: '2026-02-01' },
+        filters: { categoryId },
+      }}
+      onFiltersChange={onFiltersChange}
+    />,
+  );
+
+  expect((view.getByLabelText(/Start date|filterStartDate/) as HTMLInputElement).value).toBe(
+    '2026-02-01',
+  );
+  expect((view.getByLabelText(/Category|filterCategory/) as HTMLSelectElement).value).toBe(
+    categoryId,
+  );
+  expect(onFiltersChange).not.toHaveBeenCalled();
 });
 
 test('small cohorts show only the privacy explanation', () => {

@@ -11,17 +11,13 @@
     "participants": "Participants",
     "onboarding": "Onboarding",
     "legal": "Condicions legals",
+    "legalOverview": "Tots els formularis legals",
     "authorization": "Autorització de la temporada",
     "appTerms": "Condicions de l'app",
-    "content": "Continguts",
     "attendance": "Assistència",
     "messages": "Xats",
-    "forum": "Moderació del fòrum",
-    "gallery": "Galeria",
-    "mentoring": "Mentoria",
     "incidents": "Incidents",
-    "feedback": "Suggeriments",
-    "notifications": "Notificacions",
+    "notifications": "Notificacions push",
     "surveys": "Enquestes",
     "data": "Exportacions i auditoria",
     "settings": "Configuració",
@@ -33,7 +29,7 @@
     "entities": "Entitats col·laboradores",
     "profileLayout": "Dades de les jugadores",
     "legalData": "Dades legals",
-    "team": "Equip",
+    "team": "Equip tècnic",
     "seasons": "Temporades",
     "groups": {
       "forms": "Formularis",
@@ -56,8 +52,7 @@
     "entityPortal": "Navegació del portal",
     "toggleSidebar": "Mostra o amaga el menú lateral",
     "sidebarLabel": "Menú lateral",
-    "sidebarDescription": "Menú de navegació lateral",
-    "toggleFold": "Mostra o amaga {{name}}"
+    "sidebarDescription": "Menú de navegació lateral"
   },
   "team": {
     "today": "Avui",

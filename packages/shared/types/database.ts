@@ -7242,6 +7242,13 @@ export type Database = {
         };
         Returns: string;
       };
+      get_audit_log_actors: {
+        Args: never;
+        Returns: {
+          id: string;
+          name: string;
+        }[];
+      };
       get_audit_log_page: {
         Args: {
           p_action?: string;
@@ -7486,6 +7493,10 @@ export type Database = {
       set_own_profile_photo: {
         Args: { p_profile_id: string; p_object_key: string | null };
         Returns: undefined;
+      };
+      set_own_push_notifications: {
+        Args: { p_enabled: boolean };
+        Returns: boolean;
       };
       get_staff_cards: {
         Args: { p_profile_ids: string[] };

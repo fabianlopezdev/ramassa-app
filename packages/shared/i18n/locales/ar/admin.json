@@ -7,10 +7,9 @@
   "filterEntity": "الجهة",
   "filterAllCategories": "كل الفئات",
   "filterAllEntities": "كل الجهات",
-  "filterApply": "تطبيق عوامل التصفية",
-  "impactPrint": "طباعة التقرير",
+  "impactPrint": "طباعة",
   "impactReportTitle": "تقرير الأثر",
-  "impactReportPeriod": "من {{start}} إلى {{end}} (Europe/Madrid)",
+  "impactReportPeriod": "من {{start}} إلى {{end}}",
   "impactSummary": "ملخص الأثر",
   "impactParticipants": "المشاركون",
   "impactNewParticipants": "المشاركون الجدد",
@@ -167,5 +166,9 @@
       "field_created": "حقل جديد في بيانات اللاعبات: {{name}}",
       "form_renewal": "هذا النموذج يتجدد قريبًا: {{name}}. تأكد من أنه جاهز عندما تحتاج إلى نشره."
     }
+  },
+  "pageViews": {
+    "list": "قائمة",
+    "form": "نموذج"
   }
 }

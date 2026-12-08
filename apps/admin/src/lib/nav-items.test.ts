@@ -9,10 +9,14 @@ import {
   activeStaffNavPath,
   ENTITY_NAV_ITEMS,
   holdsAnyPermission,
+  openStaffNavViews,
   STAFF_NAV_GROUPS,
   STAFF_NAV_ITEMS,
+  STAFF_NAV_PARENTS,
+  staffNavRows,
   visibleStaffNavGroups,
   visibleStaffNavItems,
+  type StaffNavItem,
 } from './nav-items';
 
 const ALL_ITEMS = [...STAFF_NAV_ITEMS, ...ENTITY_NAV_ITEMS];
@@ -29,6 +33,14 @@ test('no admin route is claimed by two areas at once', () => {
 
 test('every nav destination is unique', () => {
   const paths = ALL_ITEMS.map((item) => item.to);
+  expect(new Set(paths).size).toBe(paths.length);
+});
+
+test('every page of every entry, its sibling views included, belongs to one entry only (RAPP-999)', () => {
+  const paths = STAFF_NAV_ITEMS.flatMap((item: StaffNavItem) => [
+    item.to,
+    ...(item.siblingViews ?? []).map((view) => view.to),
+  ]);
   expect(new Set(paths).size).toBe(paths.length);
 });
 
@@ -76,7 +88,7 @@ test.each(SUPPORTED_LANGUAGES.map((language) => [language] as const))(
       // "nav:staff.content" to a user.
       expect(label.length).toBeGreaterThan(0);
       expect(label).not.toBe(item.labelKey);
-      expect(label).not.toBe(item.labelKey.replace(/^nav:/, ''));
+      expect(label).not.toBe(item.labelKey.replace(/^[a-z-]+:/, ''));
     }
   },
 );
@@ -96,24 +108,23 @@ test('gallery moderators reach the gallery from primary navigation', () => {
   expect(holdsAnyPermission(new Set(['forum.moderate']), gallery?.anyPermission)).toBe(false);
 });
 
-test('the onboarding design role sees the test players, the onboarding, the legal forms and the Fitxa (RAPP-615, RAPP-654, RAPP-696)', () => {
+test('the onboarding design role sees the test players, the onboarding, the legal forms, the Fitxa and the three forms (RAPP-615, RAPP-654, RAPP-696, RAPP-999)', () => {
   const design = new Set<PermissionCode>(['onboarding.design', 'test_players.manage']);
   expect(visibleStaffNavItems(design).map((item) => item.to)).toEqual([
     '/participants',
     '/onboarding',
+    '/forms/legal',
     '/forms/authorization',
     '/forms/terms',
     '/forms/custom',
-    // Surveys are forms of the engine (RAPP-929).
+    // Surveys are forms of the engine (RAPP-929), the last row of Formularis (RAPP-999).
     '/surveys',
-    // The suggestions form, built on the same board (RAPP-939).
-    '/forms/feedback',
-    // The mentoring form, after it (RAPP-940).
-    '/forms/mentoring',
-    // The incident form, after it (RAPP-973). The reports stay closed to her.
-    '/forms/incidents',
     '/profile-layout',
     '/legal-data',
+    // Each form opens as its entry under Contacte; the lists stay closed to her (RAPP-999).
+    '/forms/incidents',
+    '/forms/mentoring',
+    '/forms/feedback',
   ]);
 });
 
@@ -122,15 +133,16 @@ test('Settings holds the organization tabs only; the team, entities and Fitxa ha
   expect(visibleStaffNavItems(settings).map((item) => item.to)).toEqual([
     '/dashboard',
     '/onboarding',
+    '/forms/legal',
     '/forms/authorization',
     '/forms/terms',
     '/forms/custom',
     '/surveys',
-    '/forms/feedback',
-    '/forms/mentoring',
-    '/forms/incidents',
     '/profile-layout',
     '/legal-data',
+    '/forms/incidents',
+    '/forms/mentoring',
+    '/forms/feedback',
     '/settings',
   ]);
   // Dades de les jugadores is for the people who design it (RAPP-658).
@@ -145,7 +157,7 @@ test('Settings holds the organization tabs only; the team, entities and Fitxa ha
   ]);
 });
 
-test('the menu groups by audience in the agreed order (RAPP-654)', () => {
+test('the menu groups by audience, and the app group mirrors the five tabs (RAPP-654, RAPP-999)', () => {
   const byGroup = Object.fromEntries(
     STAFF_NAV_GROUPS.map((group) => [
       group.id,
@@ -153,49 +165,98 @@ test('the menu groups by audience in the agreed order (RAPP-654)', () => {
     ]),
   );
   expect(byGroup).toEqual({
-    top: ['/dashboard', '/participants'],
-    // How players are asked, then what is collected (RAPP-696).
+    // Notificacions push sits next to the people it goes to (RAPP-1000).
+    top: ['/dashboard', '/participants', '/notifications'],
+    // How players are asked, then what is collected (RAPP-696). Formulari de
+    // les entitats waits for the entities (RAPP-970).
     forms: [
       '/onboarding',
+      '/forms/legal',
       '/forms/authorization',
       '/forms/terms',
-      // The forms the team creates (RAPP-700).
       '/forms/custom',
-      // Formulari de les entitats waits for the entities (RAPP-970).
-      // The suggestions form (RAPP-939).
-      '/forms/feedback',
-      // The mentoring form, after the suggestions form (RAPP-940).
-      '/forms/mentoring',
-      // The incident form, after the mentoring form (RAPP-973).
-      '/forms/incidents',
+      '/surveys',
     ],
-    // Surveys, one item of their own (RAPP-934).
-    surveys: ['/surveys'],
     data: ['/profile-layout', '/legal-data'],
     app: [
-      '/content',
+      '/content/announcements',
+      '/content/events',
       '/attendance',
-      '/messages',
       '/forum',
       '/gallery',
-      '/mentoring',
-      // The incidents players report, beside the mentoring queue (RAPP-973).
+      '/content/stories',
+      '/content/documents',
+      '/content/services',
+      '/content/knowledge',
       '/incidents',
+      '/messages',
+      '/mentoring',
       '/feedback',
-      '/notifications',
     ],
     entities: ['/participants/referrals', '/entities'],
-    organisation: ['/team', '/participants/season', '/data', '/settings'],
+    organisation: ['/team', '/participants/season', '/documents', '/data', '/settings'],
   });
 });
 
+test('each app tab and Condicions legals hold their own entries (RAPP-999)', () => {
+  const byParent = Object.fromEntries(
+    Object.keys(STAFF_NAV_PARENTS).map((parent) => [
+      parent,
+      STAFF_NAV_ITEMS.filter((item: StaffNavItem) => item.parent === parent).map((item) => item.to),
+    ]),
+  );
+  expect(byParent).toEqual({
+    legal: ['/forms/legal', '/forms/authorization', '/forms/terms'],
+    home: ['/content/announcements'],
+    activities: ['/content/events', '/attendance'],
+    community: ['/forum', '/gallery', '/content/stories'],
+    help: ['/content/documents', '/content/services', '/content/knowledge'],
+    contact: ['/incidents', '/messages', '/mentoring', '/feedback'],
+  });
+});
+
+test('no folding row has a page of its own (RAPP-999)', () => {
+  for (const parent of Object.values(STAFF_NAV_PARENTS)) {
+    expect('to' in parent).toBe(false);
+  }
+});
+
 test('the incidents are read with incidents.manage only, never by the people who build the form (RAPP-973)', () => {
-  expect(
-    visibleStaffNavItems(new Set<PermissionCode>(['incidents.manage'])).map((item) => item.to),
-  ).toEqual(['/dashboard', '/incidents']);
+  const incidents = visibleStaffNavItems(new Set<PermissionCode>(['incidents.manage']));
+  expect(incidents.map((item) => item.to)).toEqual(['/dashboard', '/incidents']);
+  expect(incidents.find((item) => item.to === '/incidents')?.paths).toEqual(['/incidents']);
   expect(
     visibleStaffNavItems(new Set<PermissionCode>(['mentoring.manage'])).map((item) => item.to),
   ).toEqual(['/dashboard', '/mentoring']);
+});
+
+test('one entry holds the list and the form when she may open both (RAPP-999)', () => {
+  const admin = new Set<PermissionCode>(['incidents.manage', 'settings.organization']);
+  const entry = visibleStaffNavItems(admin).find((item) => item.labelKey === 'nav:staff.incidents');
+  expect(entry?.to).toBe('/incidents');
+  expect(entry?.paths).toEqual(['/incidents', '/forms/incidents']);
+  const item = STAFF_NAV_ITEMS.find((each) => each.to === '/incidents');
+  expect(item === undefined ? [] : openStaffNavViews(item, admin)).toEqual([
+    { to: '/incidents', viewLabelKey: 'admin:pageViews.list' },
+    { to: '/forms/incidents', viewLabelKey: 'admin:pageViews.form' },
+  ]);
+});
+
+test('Notificacions push sits in the top block for whoever sends pushes (RAPP-1000)', () => {
+  const sender = new Set<PermissionCode>(['notifications.send']);
+  const items = visibleStaffNavItems(sender);
+  expect(items.map((item) => item.to)).toEqual(['/dashboard', '/notifications']);
+  expect(items.every((item) => item.group === 'top')).toBe(true);
+  expect(visibleStaffNavGroups(sender).map((group) => group.id)).toEqual(['top']);
+});
+
+test('Documents interns is its own entry, apart from Configuració (RAPP-1004)', () => {
+  expect(
+    visibleStaffNavItems(new Set<PermissionCode>(['settings.documents'])).map((item) => item.to),
+  ).toEqual(['/dashboard', '/documents']);
+  expect(
+    visibleStaffNavItems(new Set<PermissionCode>(['settings.organization'])).map((item) => item.to),
+  ).toContain('/settings');
 });
 
 test('a group with nothing she may open is left out', () => {
@@ -208,6 +269,28 @@ test('a group with nothing she may open is left out', () => {
     ['top', ['/dashboard', '/participants']],
     ['entities', ['/participants/referrals']],
   ]);
+});
+
+test('an app tab she can open nothing under draws no row (RAPP-999)', () => {
+  const forum = visibleStaffNavGroups(new Set<PermissionCode>(['forum.moderate']));
+  const app = forum.find((group) => group.id === 'app');
+  const rows = app === undefined ? [] : staffNavRows(app.items);
+  expect(
+    rows.map((row) =>
+      row.kind === 'parent'
+        ? [row.parent, row.items.map((item) => item.to)]
+        : ['item', [row.item.to]],
+    ),
+  ).toEqual([['community', ['/forum']]]);
+  const none = visibleStaffNavGroups(new Set<PermissionCode>(['team.manage']));
+  expect(none.some((group) => group.id === 'app')).toBe(false);
+  const coach = visibleStaffNavGroups(new Set<PermissionCode>(['attendance.mark']));
+  const coachApp = coach.find((group) => group.id === 'app');
+  expect(
+    (coachApp === undefined ? [] : staffNavRows(coachApp.items)).some(
+      (row) => row.kind === 'parent' && row.parent === 'contact',
+    ),
+  ).toBe(false);
 });
 
 test('only the deepest item the path sits in is marked as the current page', () => {
@@ -224,22 +307,34 @@ test('only the deepest item the path sits in is marked as the current page', () 
   ).toBe('/participants');
 });
 
-test('the two legal forms sit under Condicions legals (RAPP-696)', () => {
-  expect(
-    STAFF_NAV_ITEMS.filter((item) => 'parent' in item && item.parent === 'legal').map(
-      (item) => item.to,
-    ),
-  ).toEqual(['/forms/authorization', '/forms/terms']);
+test('a form beside its list marks the list entry, and each content list marks its own (RAPP-999)', () => {
+  const admin = visibleStaffNavItems(
+    new Set<PermissionCode>([
+      'incidents.manage',
+      'settings.organization',
+      'services.edit',
+      'knowledge.edit',
+    ]),
+  );
+  expect(activeStaffNavPath('/forms/incidents/screens/abc', admin)).toBe('/incidents');
+  const design = visibleStaffNavItems(new Set<PermissionCode>(['onboarding.design']));
+  expect(activeStaffNavPath('/forms/incidents/screens/abc', design)).toBe('/forms/incidents');
+  expect(activeStaffNavPath('/content/services/reviews', admin)).toBe('/content/services');
+  expect(activeStaffNavPath('/content/knowledge/categories', admin)).toBe('/content/knowledge');
+  expect(activeStaffNavPath('/content', admin)).toBeNull();
 });
 
 test.each(SUPPORTED_LANGUAGES.map((language) => [language] as const))(
-  'every group label resolves in %s',
+  'every group and folding row label resolves in %s',
   (language) => {
     const i18n = createI18n({ languageStorage: createInMemoryLanguageStorage() });
     const translate = i18n.getFixedT(language);
     for (const group of STAFF_NAV_GROUPS) {
       if (group.labelKey === null) continue;
       expect(translate(group.labelKey)).not.toBe(group.labelKey.replace(/^nav:/, ''));
+    }
+    for (const parent of Object.values(STAFF_NAV_PARENTS)) {
+      expect(translate(parent.labelKey)).not.toBe(parent.labelKey.replace(/^nav:/, ''));
     }
   },
 );
