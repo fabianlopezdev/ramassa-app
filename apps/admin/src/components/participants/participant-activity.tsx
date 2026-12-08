@@ -1,16 +1,9 @@
 /**
- * The participant activity timeline (RAPP-24).
- *
- * It is empty today and it exists anyway, on purpose. Six later phases produce
- * activity about a participant (attendance, event signups, chat, forum posts,
- * feedback, equipment deliveries), and each one either appends a branch to
- * `public.participant_activity()` and a row shape this component already knows
- * how to render, or invents its own section on this page. Six sections that
- * each look slightly different is what a timeline defined late turns into.
- *
- * So the tabs are here now, each with a real empty state that says what will
- * fill it, rather than a single "coming soon" panel that teaches a staff member
- * nothing about where to look later.
+ * The participant activity timeline (RAPP-24): what she does in the app, one
+ * source at a time or all together. Each source is a branch of
+ * `public.participant_activity()` and a kind in the shared list, so the
+ * filters here are exactly the things a player can do today, plus the
+ * material staff hand her (RAPP-998). Rows link nowhere.
  */
 
 import { DetailSection } from '@/components/detail/detail-section';
@@ -19,6 +12,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   activityDetailKey,
+  activityTitleKey,
   filterParticipantActivity,
   PARTICIPANT_ACTIVITY_KINDS,
   type ParticipantActivityEntry,
@@ -41,6 +35,8 @@ const ACTIVITY_LABEL_KEYS: Record<ParticipantActivityFilter, string> = {
   message: 'activityMessage',
   forum_post: 'activityForumPost',
   feedback: 'activityFeedback',
+  mentoring: 'activityMentoring',
+  incident: 'activityIncident',
   equipment: 'activityEquipment',
   service_interest: 'activityServiceInterest',
   referral_update: 'activityReferralUpdate',
@@ -52,11 +48,22 @@ const ACTIVITY_FILTERS: readonly ParticipantActivityFilter[] = [
 ];
 
 export function ParticipantActivity({ entries }: ParticipantActivityProps) {
-  const { t, i18n } = useTranslation(['participants', 'attendance']);
+  const { t, i18n } = useTranslation([
+    'participants',
+    'attendance',
+    'mentoring',
+    'incidents',
+    'forum',
+    'equipment',
+  ]);
   const locale = i18n.resolvedLanguage ?? 'ca';
   const [filter, setFilter] = useState<ParticipantActivityFilter>('all');
 
   const shown = filterParticipantActivity(entries, filter);
+  const titleText = (entry: ParticipantActivityEntry) => {
+    const key = activityTitleKey(entry);
+    return key === null ? entry.title : t(key);
+  };
   const detailText = (entry: ParticipantActivityEntry) => {
     const key = activityDetailKey(entry);
     return key === null ? entry.detail : t(key);
@@ -89,7 +96,7 @@ export function ParticipantActivity({ entries }: ParticipantActivityProps) {
                     className="flex flex-col gap-0.5"
                     data-testid={`participant-activity-${entry.kind}-${entry.id}`}
                   >
-                    <p className="text-start text-sm font-medium">{entry.title}</p>
+                    <p className="text-start text-sm font-medium">{titleText(entry)}</p>
                     <p className="text-start text-xs text-muted-foreground">
                       {t(ACTIVITY_LABEL_KEYS[entry.kind])}
                       {' · '}
@@ -97,7 +104,7 @@ export function ParticipantActivity({ entries }: ParticipantActivityProps) {
                     </p>
                     {entry.detail === null ? null : (
                       <p className="text-start text-sm text-muted-foreground">
-                        {/* Attendance and sign-ups store a status code (RAPP-283). */}
+                        {/* Most sources store a code the catalogs translate. */}
                         {detailText(entry)}
                       </p>
                     )}

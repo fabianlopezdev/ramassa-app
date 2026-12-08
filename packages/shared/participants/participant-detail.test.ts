@@ -13,6 +13,7 @@ import { describe, expect, test } from 'bun:test';
 import { participantNoteSchema } from '../schemas';
 import {
   activityDetailKey,
+  activityTitleKey,
   filterParticipantActivity,
   hasJoined,
   noteAuthorName,
@@ -85,7 +86,7 @@ describe('the activity timeline contract', () => {
   ];
 
   test('every kind the later phases will produce is declared up front', () => {
-    // Eight sources, named once, so the tabs on the screen and the branches added
+    // Ten sources, named once, so the tabs on the screen and the branches added
     // to the SQL union cannot drift into two different vocabularies.
     expect([...PARTICIPANT_ACTIVITY_KINDS]).toEqual([
       'attendance',
@@ -93,6 +94,8 @@ describe('the activity timeline contract', () => {
       'message',
       'forum_post',
       'feedback',
+      'mentoring',
+      'incident',
       'equipment',
       'service_interest',
       'referral_update',
@@ -124,10 +127,49 @@ describe('activityDetailKey', () => {
     );
   });
 
+  test('forum, mentoring, incident and material codes get their translation (RAPP-998)', () => {
+    expect(activityDetailKey({ kind: 'forum_post', detail: 'post' })).toBe(
+      'forum:moderationTarget.post',
+    );
+    expect(activityDetailKey({ kind: 'forum_post', detail: 'reply' })).toBe(
+      'forum:moderationTarget.reply',
+    );
+    expect(activityDetailKey({ kind: 'mentoring', detail: 'requested' })).toBe(
+      'mentoring:statusRequested',
+    );
+    expect(activityDetailKey({ kind: 'mentoring', detail: 'cancelled' })).toBe(
+      'mentoring:statusCancelled',
+    );
+    expect(activityDetailKey({ kind: 'incident', detail: 'closed' })).toBe(
+      'incidents:statusClosed',
+    );
+    expect(activityDetailKey({ kind: 'equipment', detail: 'lent' })).toBe(
+      'participants:material.mode.lent',
+    );
+  });
+
   test('text details and unknown codes are shown as they are', () => {
     expect(activityDetailKey({ kind: 'message', detail: 'present' })).toBeNull();
     expect(activityDetailKey({ kind: 'attendance', detail: 'late' })).toBeNull();
     expect(activityDetailKey({ kind: 'attendance', detail: null })).toBeNull();
+  });
+});
+
+describe('activityTitleKey', () => {
+  test('a mentoring topic and a built-in item get their translation', () => {
+    expect(activityTitleKey({ kind: 'mentoring', title: 'digital_skills' })).toBe(
+      'mentoring:topicDigitalSkills',
+    );
+    expect(activityTitleKey({ kind: 'equipment', title: 'water_bottle' })).toBe(
+      'equipment:water_bottle',
+    );
+  });
+
+  test('a custom item, free text and unknown codes are shown as they are', () => {
+    expect(activityTitleKey({ kind: 'equipment', title: 'Samarreta de gala' })).toBeNull();
+    expect(activityTitleKey({ kind: 'mentoring', title: 'astrology' })).toBeNull();
+    expect(activityTitleKey({ kind: 'forum_post', title: 'boots' })).toBeNull();
+    expect(activityTitleKey({ kind: 'incident', title: 'empowerment' })).toBeNull();
   });
 });
 

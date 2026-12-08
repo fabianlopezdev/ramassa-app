@@ -26,6 +26,25 @@ export const MENTORING_STATUSES = ['requested', 'scheduled', 'completed', 'cance
 export type MentoringTopic = (typeof MENTORING_TOPICS)[number];
 export type MentoringStatus = (typeof MENTORING_STATUSES)[number];
 
+/** The `mentoring` catalog key of each topic, for every screen that names one. */
+export const MENTORING_TOPIC_KEYS: Readonly<Record<MentoringTopic, string>> = {
+  personal_development: 'topicPersonalDevelopment',
+  labor_orientation: 'topicLaborOrientation',
+  asylum_rights: 'topicAsylumRights',
+  gender_violence: 'topicGenderViolence',
+  empowerment: 'topicEmpowerment',
+  digital_skills: 'topicDigitalSkills',
+  other: 'topicOther',
+};
+
+/** The `mentoring` catalog key of each status. */
+export const MENTORING_STATUS_KEYS: Readonly<Record<MentoringStatus, string>> = {
+  requested: 'statusRequested',
+  scheduled: 'statusScheduled',
+  completed: 'statusCompleted',
+  cancelled: 'statusCancelled',
+};
+
 const nullableTrimmedText = (maximum: number) =>
   z
     .union([z.string().trim().max(maximum), z.null()])
