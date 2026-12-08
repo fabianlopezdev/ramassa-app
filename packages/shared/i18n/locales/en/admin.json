@@ -173,5 +173,21 @@
   "pageViews": {
     "list": "List",
     "form": "Form"
+  },
+  "menuBadge": {
+    "incidents_one": "{{count}} open incident",
+    "incidents_other": "{{count}} open incidents",
+    "mentoring_one": "{{count}} new mentoring request",
+    "mentoring_other": "{{count}} new mentoring requests",
+    "feedback_one": "{{count}} new suggestion",
+    "feedback_other": "{{count}} new suggestions",
+    "forumReports_one": "{{count}} reported forum item",
+    "forumReports_other": "{{count}} reported forum items",
+    "galleryReports_one": "{{count}} reported gallery item",
+    "galleryReports_other": "{{count}} reported gallery items",
+    "stories_one": "{{count}} story to review",
+    "stories_other": "{{count}} stories to review",
+    "waiting_one": "{{count}} waiting",
+    "waiting_other": "{{count}} waiting"
   }
 }
