@@ -1,3 +1,4 @@
+import { FundingCredit } from '@/components/branding/funding-credit';
 import { OrganizationBrand } from '@/components/branding/organization-brand';
 import { PreviewAsPlayer } from '@/components/content/preview-as-player';
 import { Badge } from '@/components/ui/badge';
@@ -159,6 +160,9 @@ export function StaffSidebar() {
           variant="ghost"
           buttonClassName="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
         />
+        {/* The funder's mark, a grant obligation (RAPP-1011). It hides with the
+          footer in the icon rail, where it could not be read. */}
+        <FundingCredit className="mt-3 border-t border-sidebar-border px-2 pt-3" />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

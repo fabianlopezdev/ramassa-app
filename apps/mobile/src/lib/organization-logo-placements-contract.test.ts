@@ -34,13 +34,26 @@ describe('the club logo in Inici, the profile and the chat (RAPP-907)', () => {
     }
   });
 
-  test('the profile shows the logo directly above the funding line', async () => {
-    const profile = await read('../app/(app)/profile.tsx');
+  test('the profile shows the club logo above the funder mark (RAPP-1011)', async () => {
+    const [profile, credit] = await Promise.all([
+      read('../app/(app)/profile.tsx'),
+      read('../components/branding/funding-credit.tsx'),
+    ]);
     const logo = profile.indexOf('<PublicOrganizationLogo variant="footer" />');
-    const funding = profile.indexOf("t('common:fundingAcknowledgment')");
+    const funding = profile.indexOf('<FundingCredit');
 
     expect(logo).toBeGreaterThan(-1);
     expect(funding).toBeGreaterThan(logo);
+    expect(profile.indexOf('ICON_LICENCE.credit')).toBeGreaterThan(funding);
+    expect(profile).not.toContain("t('common:fundingAcknowledgment')");
+
+    // The whole block reads as the full funding sentence, once.
+    expect(credit).toContain("accessibilityLabel={t('common:fundingAcknowledgment')}");
+    expect(credit).toContain('accessibilityRole="image"');
+    expect(credit).toContain('testID="generalitat-credit"');
+    expect(credit).toContain("t('common:fundedBy')");
+    expect(credit).toContain("from '@/assets/images/generalitat-drets-socials.png'");
+    expect(credit).toContain('contentFit="contain"');
   });
 
   test('the chat draws the logo large and faint behind its messages, hidden from screen readers', async () => {
