@@ -2,6 +2,7 @@ import {
   AuthenticatedMediaImage,
   loadAuthenticatedMediaObjectUrl,
 } from '@/components/content/authenticated-media-image';
+import { ImageUploadField, type ImageUploadState } from '@/components/content/image-upload-field';
 import { MessageToast } from '@/components/layout/message-toast';
 import { Page, PageHeader } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
@@ -96,11 +97,13 @@ function Field({ label, children }: { readonly label: string; readonly children:
   );
 }
 
-function SectionHeader({ title, intro }: { readonly title: string; readonly intro: string }) {
+function SectionHeader({ title, intro }: { readonly title: string; readonly intro?: string }) {
   return (
     <header className="space-y-2">
       <h2 className="text-xl font-semibold text-foreground">{title}</h2>
-      <p className="text-sm leading-6 text-muted-foreground">{intro}</p>
+      {intro !== undefined ? (
+        <p className="text-sm leading-6 text-muted-foreground">{intro}</p>
+      ) : null}
     </header>
   );
 }
@@ -143,6 +146,14 @@ export function OrganizationSettingsPanel({
   const openTab = tabs.includes(initialTab) ? initialTab : (tabs[0] ?? 'organization');
   const canEditOrganization = permissions.has('settings.organization');
   const canEditBranding = permissions.has('settings.branding');
+  const logoState: ImageUploadState =
+    pending === 'organization' && logoFile !== null
+      ? 'uploading'
+      : logoFile !== null
+        ? 'ready'
+        : organization.logo_url !== null
+          ? 'stored'
+          : 'empty';
 
   useEffect(() => setQuery(documentQuery), [documentQuery]);
   useEffect(() => {
@@ -274,7 +285,7 @@ export function OrganizationSettingsPanel({
 
   return (
     <Page data-testid="organization-settings">
-      <PageHeader title={t('title')} description={t('intro')} />
+      <PageHeader title={t('title')} />
 
       <MessageToast message={message} onClose={() => setMessage(null)} />
 
@@ -293,7 +304,7 @@ export function OrganizationSettingsPanel({
         </TabsList>
 
         <TabsContent value="organization" className="space-y-6">
-          <SectionHeader title={t('tabOrganization')} intro={t('intro')} />
+          <SectionHeader title={t('tabOrganization')} />
           <Card asChild className="grid gap-5">
             <form
               onSubmit={submitOrganization}
@@ -324,26 +335,35 @@ export function OrganizationSettingsPanel({
                     disabled={!canEditOrganization}
                   />
                 </Field>
-                <Field label={t('logo')}>
-                  <Input
-                    name="logo"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => setLogoFile(event.target.files?.[0] ?? null)}
-                    disabled={!canEditBranding}
-                  />
-                </Field>
               </div>
+              <ImageUploadField
+                fieldId="organization-logo"
+                translationNamespace="settings"
+                labelKeys={{
+                  legend: 'logo',
+                  choose: 'chooseLogo',
+                  uploading: 'working',
+                  ready: 'logoReady',
+                  stored: 'logoStored',
+                  remove: 'logoDiscard',
+                }}
+                state={logoState}
+                disabled={!canEditBranding}
+                preview={
+                  organization.logo_url !== null && accessToken !== undefined ? (
+                    <AuthenticatedMediaImage
+                      objectKeyOrUrl={organization.logo_url}
+                      mediaWorkerUrl={mediaWorkerUrl}
+                      accessToken={accessToken}
+                      alt={organization.name}
+                      className="max-h-20 max-w-48 object-contain"
+                    />
+                  ) : undefined
+                }
+                onSelect={setLogoFile}
+                onRemove={logoFile === null ? undefined : () => setLogoFile(null)}
+              />
               <p className="text-xs text-muted-foreground">{t('logoHelp')}</p>
-              {organization.logo_url !== null && accessToken !== undefined ? (
-                <AuthenticatedMediaImage
-                  objectKeyOrUrl={organization.logo_url}
-                  mediaWorkerUrl={mediaWorkerUrl}
-                  accessToken={accessToken}
-                  alt={organization.name}
-                  className="max-h-20 max-w-48 object-contain"
-                />
-              ) : null}
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t('primaryColor')}>
                   <div className="flex gap-2">

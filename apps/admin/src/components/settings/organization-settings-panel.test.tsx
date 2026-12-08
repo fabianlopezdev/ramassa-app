@@ -130,3 +130,42 @@ test('branding alone changes the colours but not the organization details', () =
   const nameInput = view.getByTestId('organization-settings-form').querySelector('input[required]');
   expect(nameInput?.hasAttribute('disabled')).toBe(true);
 });
+
+test('the logo field shows the stored logo (RAPP-1005)', () => {
+  const { view } = renderPanel({
+    // An absolute link shows at once, so the test needs no media download.
+    organization: { ...organization, logo_url: 'https://media.example.test/logo.png' },
+    accessToken: 'test-access-token',
+  });
+  expect(view.getByText(/Logotip desat|Logo saved|^logoStored$/)).not.toBeNull();
+  expect(view.getByRole('img', { name: organization.name })).not.toBeNull();
+  const input = view.getByTestId('organization-logo-image');
+  expect(input.className).toContain('sr-only');
+  expect(input.closest('fieldset')).not.toBeNull();
+  expect(view.queryByRole('button', { name: /logoDiscard|Discard the new logo/ })).toBeNull();
+});
+
+test('a picked logo can be discarded (RAPP-1005)', () => {
+  const { view } = renderPanel({
+    organization: { ...organization, logo_url: 'organization-branding/logo.png' },
+  });
+  const file = new File(['logo'], 'logo.png', { type: 'image/png' });
+  fireEvent.change(view.getByTestId('organization-logo-image'), { target: { files: [file] } });
+  expect(view.getByText(/Logotip nou preparat|New logo ready|^logoReady$/)).not.toBeNull();
+  expect(view.queryByText(/^logoStored$|Logo saved/)).toBeNull();
+  fireEvent.click(view.getByRole('button', { name: /logoDiscard|Discard the new logo/ }));
+  expect(view.getByText(/Logotip desat|Logo saved|^logoStored$/)).not.toBeNull();
+});
+
+test('the logo field is locked without settings.branding (RAPP-1005)', () => {
+  const { view } = renderPanel({ permissions: new Set(['settings.organization']) });
+  expect(view.getByTestId('organization-logo-image').hasAttribute('disabled')).toBe(true);
+  expect(
+    view.getByTestId('organization-logo-image').closest('label')?.getAttribute('aria-disabled'),
+  ).toBe('true');
+});
+
+test('the intro line is gone from the page (RAPP-1005)', () => {
+  const { view } = renderPanel();
+  expect(view.queryByText(/^intro$|Gestiona la identitat/)).toBeNull();
+});
