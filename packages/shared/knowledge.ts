@@ -33,6 +33,12 @@ export const STORY_STATUSES = [
   'rejected',
 ] as const;
 export const KNOWLEDGE_KIND_FILTERS = ['all', 'articles', 'stories'] as const;
+/**
+ * The three lists staff see in the dashboard (RAPP-999): Guies and Documents
+ * in Ajuda, Històries in Comunitat, the same split the player app shows.
+ */
+export const KNOWLEDGE_STAFF_SCOPES = ['guides', 'stories', 'documents'] as const;
+export type KnowledgeStaffScope = (typeof KNOWLEDGE_STAFF_SCOPES)[number];
 export const KNOWLEDGE_STORY_STATUS_FILTERS = ['all', ...STORY_STATUSES] as const;
 export const MAX_KNOWLEDGE_TITLE_LENGTH = 200;
 export const MAX_KNOWLEDGE_BLOCK_TEXT_LENGTH = 10_000;
@@ -459,15 +465,57 @@ export async function deleteKnowledgeCategory(client: Client, categoryId: string
   if (error) throw new AppError('DB-1', { message: error.message });
 }
 
+/** The kind of list an article belongs to in the dashboard (RAPP-999). */
+export function knowledgeScopeOf(
+  article: Pick<KnowledgeArticleListRow, 'content_type' | 'category'>,
+): KnowledgeStaffScope {
+  if (article.content_type === 'participant_story') return 'stories';
+  return article.category.is_base_documents ? 'documents' : 'guides';
+}
+
+/** The club's base documents category (RAPP-972), or null when it has none. */
+async function fetchBaseDocumentsCategoryId(
+  client: Client,
+  signal: AbortSignal | undefined,
+): Promise<string | null> {
+  let query = client.from('knowledge_categories').select('id').eq('is_base_documents', true);
+  if (signal !== undefined) query = query.abortSignal(signal);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw new AppError('DB-1', { message: error.message });
+  return data?.id ?? null;
+}
+
+/**
+ * One page of articles. With a `scope` (the dashboard's lists, RAPP-999) the
+ * scope picks the rows and `kind` is ignored: stories, the base documents, or
+ * every other guide, as the phone's Guies leaves the base documents out.
+ * Without one it filters by `kind`, as the staff phone asks.
+ */
 export async function fetchKnowledgeArticles(
   client: Client,
   search: KnowledgeSearch,
-  options: { readonly signal?: AbortSignal } = {},
+  options: { readonly signal?: AbortSignal; readonly scope?: KnowledgeStaffScope } = {},
 ): Promise<KnowledgeArticlePage> {
+  const { scope } = options;
+  const baseDocumentsId =
+    scope === 'guides' || scope === 'documents'
+      ? await fetchBaseDocumentsCategoryId(client, options.signal)
+      : null;
+  if (scope === 'documents' && baseDocumentsId === null) return { rows: [], total: 0 };
   let query = client.from('knowledge_articles').select(KNOWLEDGE_COLUMNS, { count: 'exact' });
-  if (search.kind === 'articles') query = query.neq('content_type', 'participant_story');
-  if (search.kind === 'stories') query = query.eq('content_type', 'participant_story');
-  if (search.storyStatus !== 'all') query = query.eq('story_status', search.storyStatus);
+  const kind = scope === undefined ? search.kind : scope === 'stories' ? 'stories' : 'articles';
+  if (kind === 'articles') query = query.neq('content_type', 'participant_story');
+  if (kind === 'stories') query = query.eq('content_type', 'participant_story');
+  if (scope === 'documents' && baseDocumentsId !== null) {
+    query = query.eq('category_id', baseDocumentsId);
+  }
+  if (scope === 'guides' && baseDocumentsId !== null) {
+    query = query.neq('category_id', baseDocumentsId);
+  }
+  const appliesStoryStatus = scope === undefined || scope === 'stories';
+  if (appliesStoryStatus && search.storyStatus !== 'all') {
+    query = query.eq('story_status', search.storyStatus);
+  }
   const from = (search.page - 1) * KNOWLEDGE_PAGE_SIZE;
   query = query
     .order('updated_at', { ascending: false })

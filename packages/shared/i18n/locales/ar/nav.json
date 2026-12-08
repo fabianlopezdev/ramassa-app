@@ -11,16 +11,12 @@
     "participants": "المشاركات",
     "onboarding": "التسجيل",
     "legal": "الشروط القانونية",
+    "legalOverview": "كل النماذج القانونية",
     "authorization": "تفويض الموسم",
     "appTerms": "شروط التطبيق",
-    "content": "المحتوى",
     "attendance": "الحضور",
     "messages": "الدردشات",
-    "forum": "الإشراف على المنتدى",
-    "gallery": "المعرض",
-    "mentoring": "الإرشاد",
     "incidents": "الحوادث",
-    "feedback": "الملاحظات",
     "notifications": "الإشعارات",
     "surveys": "الاستبيانات",
     "data": "التصدير والتدقيق",
@@ -56,8 +52,7 @@
     "entityPortal": "تنقل البوابة",
     "toggleSidebar": "إظهار أو إخفاء الشريط الجانبي",
     "sidebarLabel": "الشريط الجانبي",
-    "sidebarDescription": "قائمة التنقل الجانبية",
-    "toggleFold": "إظهار أو إخفاء {{name}}"
+    "sidebarDescription": "قائمة التنقل الجانبية"
   },
   "team": {
     "today": "اليوم",

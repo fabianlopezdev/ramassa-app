@@ -62,6 +62,7 @@ import { Route as EntityPortalServicesNewRouteImport } from './routes/_entity.po
 import { Route as StaffContentAnnouncementsIndexRouteImport } from './routes/_staff.content.announcements.index'
 import { Route as StaffContentAnnouncementsAnnouncementIdRouteImport } from './routes/_staff.content.announcements.$announcementId'
 import { Route as StaffContentAnnouncementsNewRouteImport } from './routes/_staff.content.announcements.new'
+import { Route as StaffContentDocumentsIndexRouteImport } from './routes/_staff.content.documents.index'
 import { Route as StaffContentEventsIndexRouteImport } from './routes/_staff.content.events.index'
 import { Route as StaffContentEventsEventIdRouteImport } from './routes/_staff.content.events.$eventId'
 import { Route as StaffContentEventsCategoriesRouteImport } from './routes/_staff.content.events.categories'
@@ -74,6 +75,7 @@ import { Route as StaffContentServicesIndexRouteImport } from './routes/_staff.c
 import { Route as StaffContentServicesServiceIdRouteImport } from './routes/_staff.content.services.$serviceId'
 import { Route as StaffContentServicesCategoriesRouteImport } from './routes/_staff.content.services.categories'
 import { Route as StaffContentServicesNewRouteImport } from './routes/_staff.content.services.new'
+import { Route as StaffContentStoriesIndexRouteImport } from './routes/_staff.content.stories.index'
 import { Route as StaffEntitiesReferralFormIndexRouteImport } from './routes/_staff.entities.referral-form.index'
 import { Route as StaffFormsAuthorizationIndexRouteImport } from './routes/_staff.forms.authorization.index'
 import { Route as StaffFormsAuthorizationStepRouteImport } from './routes/_staff.forms.authorization.$step'
@@ -375,6 +377,12 @@ const StaffContentAnnouncementsNewRoute =
     path: '/announcements/new',
     getParentRoute: () => StaffContentRoute,
   } as any)
+const StaffContentDocumentsIndexRoute =
+  StaffContentDocumentsIndexRouteImport.update({
+    id: '/documents/',
+    path: '/documents/',
+    getParentRoute: () => StaffContentRoute,
+  } as any)
 const StaffContentEventsIndexRoute = StaffContentEventsIndexRouteImport.update({
   id: '/events/',
   path: '/events/',
@@ -444,6 +452,12 @@ const StaffContentServicesNewRoute = StaffContentServicesNewRouteImport.update({
   path: '/services/new',
   getParentRoute: () => StaffContentRoute,
 } as any)
+const StaffContentStoriesIndexRoute =
+  StaffContentStoriesIndexRouteImport.update({
+    id: '/stories/',
+    path: '/stories/',
+    getParentRoute: () => StaffContentRoute,
+  } as any)
 const StaffEntitiesReferralFormIndexRoute =
   StaffEntitiesReferralFormIndexRouteImport.update({
     id: '/entities/referral-form/',
@@ -630,9 +644,11 @@ export interface FileRoutesByFullPath {
   '/portal/referrals/': typeof EntityPortalReferralsIndexRoute
   '/portal/services/': typeof EntityPortalServicesIndexRoute
   '/content/announcements/': typeof StaffContentAnnouncementsIndexRoute
+  '/content/documents/': typeof StaffContentDocumentsIndexRoute
   '/content/events/': typeof StaffContentEventsIndexRoute
   '/content/knowledge/': typeof StaffContentKnowledgeIndexRoute
   '/content/services/': typeof StaffContentServicesIndexRoute
+  '/content/stories/': typeof StaffContentStoriesIndexRoute
   '/entities/referral-form/': typeof StaffEntitiesReferralFormIndexRoute
   '/forms/authorization/': typeof StaffFormsAuthorizationIndexRoute
   '/forms/custom/': typeof StaffFormsCustomIndexRoute
@@ -711,9 +727,11 @@ export interface FileRoutesByTo {
   '/portal/referrals': typeof EntityPortalReferralsIndexRoute
   '/portal/services': typeof EntityPortalServicesIndexRoute
   '/content/announcements': typeof StaffContentAnnouncementsIndexRoute
+  '/content/documents': typeof StaffContentDocumentsIndexRoute
   '/content/events': typeof StaffContentEventsIndexRoute
   '/content/knowledge': typeof StaffContentKnowledgeIndexRoute
   '/content/services': typeof StaffContentServicesIndexRoute
+  '/content/stories': typeof StaffContentStoriesIndexRoute
   '/entities/referral-form': typeof StaffEntitiesReferralFormIndexRoute
   '/forms/authorization': typeof StaffFormsAuthorizationIndexRoute
   '/forms/custom': typeof StaffFormsCustomIndexRoute
@@ -800,9 +818,11 @@ export interface FileRoutesById {
   '/_entity/portal/referrals/': typeof EntityPortalReferralsIndexRoute
   '/_entity/portal/services/': typeof EntityPortalServicesIndexRoute
   '/_staff/content/announcements/': typeof StaffContentAnnouncementsIndexRoute
+  '/_staff/content/documents/': typeof StaffContentDocumentsIndexRoute
   '/_staff/content/events/': typeof StaffContentEventsIndexRoute
   '/_staff/content/knowledge/': typeof StaffContentKnowledgeIndexRoute
   '/_staff/content/services/': typeof StaffContentServicesIndexRoute
+  '/_staff/content/stories/': typeof StaffContentStoriesIndexRoute
   '/_staff/entities/referral-form/': typeof StaffEntitiesReferralFormIndexRoute
   '/_staff/forms/authorization/': typeof StaffFormsAuthorizationIndexRoute
   '/_staff/forms/custom/': typeof StaffFormsCustomIndexRoute
@@ -888,9 +908,11 @@ export interface FileRouteTypes {
     | '/portal/referrals/'
     | '/portal/services/'
     | '/content/announcements/'
+    | '/content/documents/'
     | '/content/events/'
     | '/content/knowledge/'
     | '/content/services/'
+    | '/content/stories/'
     | '/entities/referral-form/'
     | '/forms/authorization/'
     | '/forms/custom/'
@@ -969,9 +991,11 @@ export interface FileRouteTypes {
     | '/portal/referrals'
     | '/portal/services'
     | '/content/announcements'
+    | '/content/documents'
     | '/content/events'
     | '/content/knowledge'
     | '/content/services'
+    | '/content/stories'
     | '/entities/referral-form'
     | '/forms/authorization'
     | '/forms/custom'
@@ -1057,9 +1081,11 @@ export interface FileRouteTypes {
     | '/_entity/portal/referrals/'
     | '/_entity/portal/services/'
     | '/_staff/content/announcements/'
+    | '/_staff/content/documents/'
     | '/_staff/content/events/'
     | '/_staff/content/knowledge/'
     | '/_staff/content/services/'
+    | '/_staff/content/stories/'
     | '/_staff/entities/referral-form/'
     | '/_staff/forms/authorization/'
     | '/_staff/forms/custom/'
@@ -1460,6 +1486,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffContentAnnouncementsNewRouteImport
       parentRoute: typeof StaffContentRoute
     }
+    '/_staff/content/documents/': {
+      id: '/_staff/content/documents/'
+      path: '/documents'
+      fullPath: '/content/documents/'
+      preLoaderRoute: typeof StaffContentDocumentsIndexRouteImport
+      parentRoute: typeof StaffContentRoute
+    }
     '/_staff/content/events/': {
       id: '/_staff/content/events/'
       path: '/events'
@@ -1542,6 +1575,13 @@ declare module '@tanstack/react-router' {
       path: '/services/new'
       fullPath: '/content/services/new'
       preLoaderRoute: typeof StaffContentServicesNewRouteImport
+      parentRoute: typeof StaffContentRoute
+    }
+    '/_staff/content/stories/': {
+      id: '/_staff/content/stories/'
+      path: '/stories'
+      fullPath: '/content/stories/'
+      preLoaderRoute: typeof StaffContentStoriesIndexRouteImport
       parentRoute: typeof StaffContentRoute
     }
     '/_staff/entities/referral-form/': {
@@ -1773,9 +1813,11 @@ interface StaffContentRouteChildren {
   StaffContentServicesCategoriesRoute: typeof StaffContentServicesCategoriesRoute
   StaffContentServicesNewRoute: typeof StaffContentServicesNewRoute
   StaffContentAnnouncementsIndexRoute: typeof StaffContentAnnouncementsIndexRoute
+  StaffContentDocumentsIndexRoute: typeof StaffContentDocumentsIndexRoute
   StaffContentEventsIndexRoute: typeof StaffContentEventsIndexRoute
   StaffContentKnowledgeIndexRoute: typeof StaffContentKnowledgeIndexRoute
   StaffContentServicesIndexRoute: typeof StaffContentServicesIndexRoute
+  StaffContentStoriesIndexRoute: typeof StaffContentStoriesIndexRoute
   StaffContentServicesReviewsServiceIdRoute: typeof StaffContentServicesReviewsServiceIdRoute
   StaffContentServicesReviewsIndexRoute: typeof StaffContentServicesReviewsIndexRoute
 }
@@ -1795,9 +1837,11 @@ const StaffContentRouteChildren: StaffContentRouteChildren = {
   StaffContentServicesCategoriesRoute: StaffContentServicesCategoriesRoute,
   StaffContentServicesNewRoute: StaffContentServicesNewRoute,
   StaffContentAnnouncementsIndexRoute: StaffContentAnnouncementsIndexRoute,
+  StaffContentDocumentsIndexRoute: StaffContentDocumentsIndexRoute,
   StaffContentEventsIndexRoute: StaffContentEventsIndexRoute,
   StaffContentKnowledgeIndexRoute: StaffContentKnowledgeIndexRoute,
   StaffContentServicesIndexRoute: StaffContentServicesIndexRoute,
+  StaffContentStoriesIndexRoute: StaffContentStoriesIndexRoute,
   StaffContentServicesReviewsServiceIdRoute:
     StaffContentServicesReviewsServiceIdRoute,
   StaffContentServicesReviewsIndexRoute: StaffContentServicesReviewsIndexRoute,

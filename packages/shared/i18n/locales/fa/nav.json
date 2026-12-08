@@ -11,16 +11,12 @@
     "participants": "شرکت‌کنندگان",
     "onboarding": "ثبت‌نام",
     "legal": "شرایط حقوقی",
+    "legalOverview": "همه فرم‌های حقوقی",
     "authorization": "مجوز فصل",
     "appTerms": "شرایط اپ",
-    "content": "محتوا",
     "attendance": "حضور و غیاب",
     "messages": "گفت‌وگوها",
-    "forum": "نظارت انجمن",
-    "gallery": "گالری",
-    "mentoring": "راهنمایی",
     "incidents": "حادثه‌ها",
-    "feedback": "بازخورد",
     "notifications": "اعلان‌ها",
     "surveys": "نظرسنجی‌ها",
     "data": "خروجی‌ها و ممیزی",
@@ -56,8 +52,7 @@
     "entityPortal": "ناوبری پورتال",
     "toggleSidebar": "نمایش یا پنهان‌کردن نوار کناری",
     "sidebarLabel": "نوار کناری",
-    "sidebarDescription": "منوی ناوبری کناری",
-    "toggleFold": "نمایش یا پنهان کردن {{name}}"
+    "sidebarDescription": "منوی ناوبری کناری"
   },
   "team": {
     "today": "امروز",

@@ -77,6 +77,8 @@ export const MENTORING_FORM: OnDemandFormDefinition = {
   boardPath: '/forms/mentoring',
   screenPath: '/forms/mentoring/screens/$screenId',
   nameKey: 'nav:staff.mentoringForm',
+  listPath: '/mentoring',
+  titleKey: 'mentoring:adminTitle',
   namespace: 'mentoring',
   fixedPhoneQuestions: mentoringFixedPhoneQuestions,
 };

@@ -10,7 +10,6 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -18,15 +17,18 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { fetchSystemFormId } from '@/lib/custom-forms';
+import { knowledgeScopePath } from '@/lib/knowledge-scope';
 import { useUnreadMessageCount } from '@/lib/messaging';
 import {
   activeStaffNavPath,
   CUSTOM_FORMS_PERMISSIONS,
   holdsAnyPermission,
   STAFF_NAV_PARENTS,
+  staffNavRows,
   visibleStaffNavGroups,
   type StaffNavGroup,
-  type StaffNavParentId,
+  type StaffNavRow,
+  type VisibleStaffNavItem,
 } from '@/lib/nav-items';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
@@ -43,6 +45,7 @@ import {
   type IntakeCatalog,
   type LegalFormEntry,
 } from '@ramassa/shared/intake-builder';
+import { knowledgeScopeOf, type KnowledgeArticleListRow } from '@ramassa/shared/knowledge';
 import type { LanguageCode } from '@ramassa/shared/schemas';
 
 /**
@@ -83,7 +86,7 @@ export function StaffSidebar() {
   // Only for someone with the inbox, so the design role asks nothing.
   const unread = useUnreadMessageCount(permissions.has('messages.inbox'));
   const hasLegalRows = visibleStaffNavGroups(permissions).some((group) =>
-    group.items.some((item) => 'parent' in item && item.parent === 'legal'),
+    group.items.some((item) => item.parent === 'legal'),
   );
   // The app's legal forms are forms of the engine (RAPP-772, RAPP-773): each row opens its page.
   const systemFormIds = useSystemFormIds(hasLegalRows);
@@ -92,10 +95,10 @@ export function StaffSidebar() {
     items: group.items.map((item) => {
       // The season authorization opens on its overview (RAPP-927); the app terms on their board.
       const formId = item.to === '/forms/authorization' ? null : (systemFormIds[item.to] ?? null);
-      return formId === null
-        ? item
-        : // The row's own address, read at run time: the menu links by string.
-          ({ ...item, to: legalFormPath(formId) } as unknown as typeof item);
+      if (formId === null) return item;
+      // The row's own address, read at run time: the menu links by string.
+      const to = legalFormPath(formId);
+      return { ...item, to, paths: [to] };
     }),
   }));
   // The legal forms the team created, under Condicions legals (RAPP-771).
@@ -108,16 +111,17 @@ export function StaffSidebar() {
   const authorizationPath = authorizationId === null ? null : legalFormPath(authorizationId);
   // A survey's board, screens, responses and versions light Enquestes (RAPP-929).
   const isSurveyPage = useMatches({ select: (matches) => matches.some(isSurveyMatch) });
+  // A guide, story or document editor lights the entry of its own kind (RAPP-999).
+  const knowledgePath = useMatches({ select: knowledgeEntryPath });
   const navPathname =
     authorizationPath !== null &&
     (pathname === authorizationPath || pathname.startsWith(`${authorizationPath}/`))
       ? '/forms/authorization'
       : isSurveyPage
         ? '/surveys'
-        : pathname;
+        : (knowledgePath ?? pathname);
   const activePath = activeStaffNavPath(navPathname, [
     ...groups.flatMap((group) => group.items),
-    ...Object.values(STAFF_NAV_PARENTS),
     ...legalForms.map((form) => ({ to: legalFormPath(form.id) })),
   ]);
 
@@ -180,6 +184,34 @@ function isSurveyMatch(match: {
     | undefined;
   const catalog = loaded?.intakeCatalog ?? loaded?.data?.intakeCatalog;
   return catalog !== undefined && customFormById(catalog, formId)?.kind === 'survey';
+}
+
+/**
+ * The menu entry of the knowledge editor she is on (RAPP-999): an article
+ * marks Guies, Històries or Documents by its kind, and a new one by the list
+ * it was started from. Null on every other page.
+ */
+function knowledgeEntryPath(
+  matches: readonly {
+    readonly routeId: string;
+    readonly loaderData?: unknown;
+    readonly search: unknown;
+  }[],
+): string | null {
+  for (const match of matches) {
+    if (match.routeId === '/_staff/content/knowledge/$articleId') {
+      const loaded = match.loaderData as
+        | readonly [Pick<KnowledgeArticleListRow, 'content_type' | 'category'>, ...unknown[]]
+        | undefined;
+      const article = loaded?.[0];
+      return article === undefined ? null : knowledgeScopePath(knowledgeScopeOf(article));
+    }
+    if (match.routeId === '/_staff/content/knowledge/new') {
+      const scope = (match.search as { readonly scope?: unknown }).scope;
+      return knowledgeScopePath(scope === 'documents' ? 'documents' : 'guides');
+    }
+  }
+  return null;
 }
 
 /** Where a created legal form opens: its board, the engine of every form (RAPP-771). */
@@ -248,7 +280,7 @@ function StaffNavGroupSection({
   const { t } = useTranslation('nav');
   const { state, isMobile } = useSidebar();
   const isRail = state === 'collapsed' && !isMobile;
-  const rows = rowsOf(group.items);
+  const rows = staffNavRows(group.items);
   // In the icon rail every page is one flat icon: folds and indents need labels.
   if (group.labelKey === null || isRail) {
     return (
@@ -272,7 +304,11 @@ function StaffNavGroupSection({
             testId={group.id}
             label={t(group.labelKey)}
             icon={group.icon}
-            holdsActive={group.items.some((item) => item.to === activePath)}
+            holdsActive={
+              group.items.some((item) => item.to === activePath) ||
+              (group.id === 'forms' &&
+                legalForms.some((form) => legalFormPath(form.id) === activePath))
+            }
           >
             <NavRows rows={rows} activePath={activePath} unread={unread} legalForms={legalForms} />
           </NavFold>
@@ -289,7 +325,7 @@ function NavRows({
   unread,
   legalForms,
 }: {
-  readonly rows: readonly MenuRow[];
+  readonly rows: readonly StaffNavRow[];
   readonly activePath: string | null;
   readonly unread: number;
   readonly legalForms: readonly LegalFormEntry[];
@@ -313,7 +349,6 @@ function NavRows({
             testId={row.parent}
             label={t(parent.labelKey)}
             icon={parent.icon}
-            page={{ to: parent.to, isActive: parent.to === activePath }}
             holdsActive={
               row.items.some((item) => item.to === activePath) ||
               created.some((form) => legalFormPath(form.id) === activePath)
@@ -342,18 +377,16 @@ function NavRows({
 }
 
 /**
- * One fold of the menu (RAPP-702), shared by the groups and by a row that
- * holds pages: a row drawn like any page, with its icon and a chevron, that
- * opens and closes on a click anywhere on it; what it holds sits indented
- * under it. A row with a page of its own (RAPP-771, Condicions legals) opens
- * that page, and only its chevron folds.
+ * One fold of the menu (RAPP-702), shared by the groups, Condicions legals and
+ * the app's five tabs: a row drawn like any page, with its icon and a chevron,
+ * that opens and closes on a click anywhere on it (RAPP-999); what it holds
+ * sits indented under it. No fold has a page of its own.
  */
 function NavFold({
   foldKey,
   testId,
   label,
   icon: Icon,
-  page,
   holdsActive,
   children,
 }: {
@@ -361,59 +394,19 @@ function NavFold({
   readonly testId: string;
   readonly label: string;
   readonly icon: LucideIcon | null;
-  readonly page?: { readonly to: string; readonly isActive: boolean };
   readonly holdsActive: boolean;
   readonly children: ReactNode;
 }) {
-  const { t } = useTranslation('nav');
-  const [isOpen, setIsOpen] = useFoldState(foldKey, holdsActive || page?.isActive === true);
-  if (page !== undefined) {
-    return (
-      <Collapsible open={isOpen} onOpenChange={setIsOpen} asChild>
-        <SidebarMenuItem data-testid={`staff-nav-fold-${testId}`}>
-          <SidebarMenuButton
-            asChild
-            isActive={page.isActive}
-            tooltip={label}
-            className={cn(NAV_BUTTON_CLASS, 'pe-8')}
-          >
-            <Link
-              to={page.to}
-              activeOptions={{ exact: true, includeSearch: false }}
-              aria-current={page.isActive ? 'page' : undefined}
-            >
-              {Icon === null ? null : <Icon aria-hidden="true" />}
-              <span>{label}</span>
-            </Link>
-          </SidebarMenuButton>
-          <CollapsibleTrigger asChild>
-            <SidebarMenuAction
-              aria-label={t('a11y.toggleFold', { name: label })}
-              aria-expanded={isOpen}
-              className="top-2 text-sidebar-foreground"
-              data-testid={`staff-nav-fold-${testId}-toggle`}
-            >
-              <ChevronRight
-                aria-hidden="true"
-                className={cn(
-                  'transition-transform motion-reduce:transition-none',
-                  isOpen ? 'rotate-90' : 'rtl:rotate-180',
-                )}
-              />
-            </SidebarMenuAction>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <SidebarMenuSub className="me-0 pe-0">{children}</SidebarMenuSub>
-          </CollapsibleContent>
-        </SidebarMenuItem>
-      </Collapsible>
-    );
-  }
+  const [isOpen, setIsOpen] = useFoldState(foldKey, holdsActive);
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} asChild>
       <SidebarMenuItem data-testid={`staff-nav-fold-${testId}`}>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton tooltip={label} className={NAV_BUTTON_CLASS}>
+          <SidebarMenuButton
+            tooltip={label}
+            className={NAV_BUTTON_CLASS}
+            data-testid={`staff-nav-fold-${testId}-toggle`}
+          >
             {Icon === null ? null : <Icon aria-hidden="true" />}
             <span>{label}</span>
             <ChevronRight
@@ -441,7 +434,8 @@ function NavItemRow({
 }: {
   /** A page of the menu, or a legal form the team created, named as typed (RAPP-771). */
   readonly item:
-    GroupItem | { readonly to: string; readonly icon: LucideIcon; readonly label: string };
+    | VisibleStaffNavItem
+    | { readonly to: string; readonly icon: LucideIcon; readonly label: string };
   readonly activePath: string | null;
   readonly unread: number;
 }) {
@@ -517,33 +511,4 @@ function useFoldState(key: string, holdsActive: boolean): [boolean, (open: boole
     writeFolded(open ? others : [...others, key]);
   };
   return [isRail || !isFolded, setOpen];
-}
-
-type GroupItem = StaffNavGroup['items'][number];
-
-type MenuRow =
-  | { readonly kind: 'item'; readonly item: GroupItem }
-  | {
-      readonly kind: 'parent';
-      readonly parent: StaffNavParentId;
-      readonly items: readonly GroupItem[];
-    };
-
-/** The group's rows: each item, or its parent row in the first item's place. */
-function rowsOf(items: readonly GroupItem[]): readonly MenuRow[] {
-  const rows: MenuRow[] = [];
-  for (const item of items) {
-    const parent = 'parent' in item ? item.parent : undefined;
-    if (parent === undefined) {
-      rows.push({ kind: 'item', item });
-      continue;
-    }
-    if (rows.some((row) => row.kind === 'parent' && row.parent === parent)) continue;
-    rows.push({
-      kind: 'parent',
-      parent,
-      items: items.filter((each) => 'parent' in each && each.parent === parent),
-    });
-  }
-  return rows;
 }

@@ -1,6 +1,7 @@
 import { FormAnswerList } from '@/components/custom-forms/form-answer-list';
 import { ErrorNotice } from '@/components/layout/error-notice';
 import { Page } from '@/components/layout/page';
+import { PageViewTabs } from '@/components/layout/page-view-tabs';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -126,6 +127,7 @@ export function StaffMentoringQueue({
         <p className="text-muted-foreground">{t('adminIntro')}</p>
         <p className="text-sm font-medium">{t('adminQueueCount', { count: requests.length })}</p>
       </header>
+      <PageViewTabs entry="/mentoring" />
 
       <section aria-labelledby="mentoring-topic-summary" className="space-y-3">
         <h2 id="mentoring-topic-summary" className="text-lg font-semibold">
