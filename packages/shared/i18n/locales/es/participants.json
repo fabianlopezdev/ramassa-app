@@ -17,9 +17,7 @@
   },
   "profileDesign": {
     "invited": "Invitada",
-    "edit": "Edita el perfil",
     "invitedOn": "Invitación creada el {{date}}",
-    "actions": "Opciones del perfil",
     "registration": "Inscripción",
     "material": "Material",
     "presets": "Configuraciones de inscripción"
@@ -87,7 +85,7 @@
   "statusActionDeactivate": "Desactiva",
   "statusChangeFailed": "No hemos podido cambiar el estado. Inténtalo de nuevo.",
   "notesEmpty": "Todavía no hay ninguna nota sobre esta participante.",
-  "notesAppendOnly": "Las notas no se pueden editar ni eliminar: son el registro de lo que sabía el equipo y cuándo.",
+  "notesAppendOnly": "Las notas no se pueden editar ni eliminar.",
   "noteAddLabel": "Añade una nota",
   "noteAddPlaceholder": "¿Qué hay que recordar de esta conversación?",
   "noteAddAction": "Añade la nota",
@@ -135,7 +133,13 @@
   "inviteStatusAccepted": "Aceptada",
   "inviteStatusExpired": "Caducada",
   "rgpdSectionTitle": "Datos personales (RGPD)",
-  "rgpdSectionHint": "Dos acciones que no se pueden deshacer. Para quitarla temporalmente de las listas, usa «Desactiva» arriba.",
+  "statusSection": {
+    "title": "Estado",
+    "profile": "Perfil",
+    "forum": "Foro",
+    "forumAllowed": "Puede publicar"
+  },
+  "rgpdSectionHint": "Dos acciones que no se pueden deshacer. Para quitarla temporalmente de las listas, usa \"Desactiva\" en la Ficha.",
   "rgpdOpenRequest": "Ha pedido que se borren sus datos.",
   "irreversibleWarning": "Esto no se puede deshacer.",
   "confirmTypeLabel": "Escribe esta palabra para confirmar:",
@@ -497,7 +501,8 @@
   },
   "seasonViewAction": "Temporada",
   "seasonViewHeading": "Temporada",
-  "seasonNoCurrent": "Todavía no hay ninguna temporada vigente. Créala en Configuración, Autorización.",
+  "seasonNoCurrent": "Todavía no hay ninguna temporada vigente.",
+  "seasonPrepareAction": "Preparar la temporada",
   "seasonViewTitle": "Temporada {{season}}: inscripciones",
   "seasonViewSummary": "{{registered}} de {{total}} jugadoras ya se han inscrito",
   "seasonFilterLabel": "Mostrar",

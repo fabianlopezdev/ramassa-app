@@ -251,7 +251,7 @@
     "Obrir la fitxa d'una participant queda registrat: qui l'ha consultat i quan. Ho fa la base de dades en la mateixa operació que desxifra les dades, així que no hi ha cap manera de consultar-les sense deixar-ne constància. La pantalla ho diu obertament a l'equip.",
     "Les dades sensibles (document, telèfon, adreça, codi postal) es guarden xifrades i només es desxifren en aquesta pantalla, per a l'equip. Cap d'aquestes dades és cercable des de la llista.",
     "Editar la fitxa fa les mateixes preguntes, amb les mateixes regles, que l'alta guiada de la participant. Els camps amb una llista tancada (nacionalitat, idioma, talles) es trien d'una llista, mai s'escriuen a mà.",
-    "Les notes de l'equip s'afegeixen i ja no es poden ni editar ni esborrar: són el registre del que sabia l'equip i quan. La participant no les veu.",
+    "Les notes de l'equip s'afegeixen i no es poden editar ni esborrar. La participant no les veu.",
     "Les pestanyes d'activitat encara són buides. S'aniran omplint amb l'assistència, les inscripcions, el xat, el fòrum, els suggeriments i l'equipament a mesura que aquestes parts del programa entrin en funcionament.",
     "Totes les imatges són de dades de prova. Cap participant real apareix al mapa de pantalles."
   ]

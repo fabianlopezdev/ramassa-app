@@ -34,11 +34,12 @@ test('a forum category picks its colour from the shared section palette (RAPP-89
   expect(source).not.toContain("label={t('categoryColor')}");
 });
 
-test('participant detail exposes the forum posting toggle', async () => {
+test('the participant page exposes the forum posting toggle in the Estat section (RAPP-995)', async () => {
   const source = await readAdminSource('components/participants/participant-detail.tsx');
   expect(source).toContain('setForumPostingDisabled');
-  expect(source).toContain('forumPostingDisableAction');
-  expect(source).toContain('forumPostingEnableAction');
+  const section = await readAdminSource('components/participants/participant-status-section.tsx');
+  expect(section).toContain('forumPostingDisableAction');
+  expect(section).toContain('forumPostingEnableAction');
 });
 
 test('the staff forum route keeps the view and the open thread in the address (RAPP-1008)', async () => {

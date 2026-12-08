@@ -2,23 +2,17 @@ import { useMediaImageSource } from '@/components/content/authenticated-media-im
 import { PlayerProfileBanner } from '@/components/participants/player-profile-banner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { accountInitials } from '@/lib/initials';
 import { mediaWorkerUrl } from '@/lib/media-worker';
-import { CalendarDays, Pencil, UserRound } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { CalendarDays, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@ramassa/shared/auth';
 import { hasJoined, type ParticipantRecord } from '@ramassa/shared/participants';
 
 export function ParticipantProfileHeader({
   participant,
-  onEdit,
-  actions,
 }: {
   readonly participant: ParticipantRecord;
-  readonly onEdit?: () => void;
-  readonly actions?: ReactNode;
 }) {
   const { t, i18n } = useTranslation('participants');
   const { session } = useAuth();
@@ -79,20 +73,6 @@ export function ParticipantProfileHeader({
                 </Badge>
               ) : null}
             </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {onEdit === undefined ? null : (
-              <Button
-                variant="outline"
-                onClick={onEdit}
-                className="h-10 border-primary-foreground/40 bg-transparent px-4 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
-              >
-                <Pencil aria-hidden />
-                {t('profileDesign.edit')}
-              </Button>
-            )}
-            {actions}
           </div>
         </div>
 
