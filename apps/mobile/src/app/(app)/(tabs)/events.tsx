@@ -34,7 +34,9 @@ import { playerNavIcons } from '@/lib/player-nav-icons';
 import { useActivitiesAttention } from '@/lib/use-activities-attention';
 import { useHomeSeen } from '@/lib/use-home-attention';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
 import { usePlayerTabContentInsets } from '@/lib/use-player-tab-content-insets';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useListSeenWhen } from '@/lib/use-tab-news';
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import { useNetworkState } from 'expo-network';
@@ -87,7 +89,7 @@ function EventsScreen() {
   const [hasOpenedCalendar, setHasOpenedCalendar] = useState(false);
   if (contentView === 'calendar' && !hasOpenedCalendar) setHasOpenedCalendar(true);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const { data, isPending, isError, error, isRefetching, refetch } = usePlayerEvents();
+  const { data, isPending, isError, error, refetch } = usePlayerEvents();
   const mentoringQuery = usePlayerMentoringRequests();
   const refetchMentoring = mentoringQuery.refetch;
   // New activities carry the same "Nou" mark as on Inici, one card per activity (RAPP-873).
@@ -263,10 +265,14 @@ function EventsScreen() {
 
   const tabInsets = usePlayerTabContentInsets();
   const contentContainerStyle = useMemo(() => [styles.content, tabInsets], [tabInsets]);
-  const onRefresh = useCallback(
-    () => void Promise.all([refetch(), refetchMentoring(), refetchSeen()]),
+  const refresh = useCallback(
+    () => Promise.all([refetch(), refetchMentoring(), refetchSeen()]),
     [refetch, refetchMentoring, refetchSeen],
   );
+  // The spinner is for her pull; a new activity appears on the open screen by
+  // itself (RAPP-1013).
+  const { isPulling, onRefresh } = usePullRefresh(refresh);
+  useLiveRefresh(refresh);
   // The day presses with its own selection haptic.
   const selectCalendarDay = useCallback((date: string) => setSelectedDate(date), []);
   const listExtraData = useMemo(
@@ -316,7 +322,7 @@ function EventsScreen() {
       style={styles.list}
       contentContainerStyle={contentContainerStyle}
       contentInsetAdjustmentBehavior="automatic"
-      refreshing={isRefetching && !isOffline}
+      refreshing={isPulling && !isOffline}
       onRefresh={onRefresh}
       onLoad={onListLoad}
       ListHeaderComponent={

@@ -8,6 +8,7 @@ import { OrganizationBrandingProvider } from '@/components/branding/organization
 import { ErrorFallback, type ErrorFallbackProps } from '@/components/error-fallback';
 import { PlayerPreviewFrame } from '@/components/preview/player-preview-frame';
 import { PushNotificationResponseHandler } from '@/components/push-notification-response-handler';
+import { configureAppFocus } from '@/lib/app-focus';
 import { reportAuthError } from '@/lib/auth';
 import { AuthFlowStatusProvider } from '@/lib/auth-flow-status';
 import { shouldMountAuthRoutes } from '@/lib/auth-route-readiness';
@@ -244,6 +245,8 @@ function RootLayout() {
       isDev: __DEV__,
       backendUrl: mobileClientEnv.EXPO_PUBLIC_SUPABASE_URL,
     });
+    // Coming back to the app refetches the stale queries on screen (RAPP-1013).
+    return configureAppFocus();
   }, []);
 
   return (

@@ -27,7 +27,9 @@ import { useForumCategories, useForumPosts } from '@/lib/player-forum';
 import { repliesCountLabel } from '@/lib/replies-count-label';
 import { formatUnreadBadge } from '@/lib/unread-badge';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
 import { usePlayerTabContentInsets } from '@/lib/use-player-tab-content-insets';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useListSeen, useTabNews } from '@/lib/use-tab-news';
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import { useNetworkState } from 'expo-network';
@@ -206,9 +208,20 @@ function CommunityScreen() {
     (count: number) => t('forum:repliesCount', { count }),
     [t],
   );
-  const refresh = useCallback(() => {
-    void Promise.all([refetchCategories(), refetchPosts(), refetchTabNews()]);
-  }, [refetchCategories, refetchPosts, refetchTabNews]);
+  const refresh = useCallback(
+    () => Promise.all([refetchCategories(), refetchPosts(), refetchTabNews()]),
+    [refetchCategories, refetchPosts, refetchTabNews],
+  );
+  // The spinner is for her pull. While the forum is on show it asks again by
+  // itself, so a post l'equip tècnic hides leaves the open screen (RAPP-1013);
+  // the gallery asks for its own photos in `useGalleryList`.
+  const { isPulling, onRefresh } = usePullRefresh(refresh);
+  const isForumOnShow = segment === 'forum';
+  const refreshForumOnShow = useCallback(
+    () => (isForumOnShow ? refresh() : undefined),
+    [isForumOnShow, refresh],
+  );
+  useLiveRefresh(refreshForumOnShow);
   const renderPost = useCallback(
     ({ item }: ListRenderItemInfo<ForumPostRow>) => {
       const marks = forumPostMarks(unopenedPostIds, newRepliesByPostId, item.id);
@@ -356,8 +369,8 @@ function CommunityScreen() {
         style={styles.screen}
         contentContainerStyle={contentStyle}
         contentInsetAdjustmentBehavior="automatic"
-        refreshing={postsQuery.isRefetching && !isOffline}
-        onRefresh={refresh}
+        refreshing={isPulling && !isOffline}
+        onRefresh={onRefresh}
         ListHeaderComponent={header}
         ListEmptyComponent={forumEmptyState}
       />

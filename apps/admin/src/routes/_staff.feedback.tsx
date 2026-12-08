@@ -1,6 +1,7 @@
 import { StaffFeedbackInbox } from '@/components/feedback/staff-feedback-inbox';
 import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { supabase } from '@/lib/supabase';
+import { useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
 import {
   fetchFeedbackMonthlyCounts,
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/_staff/feedback')({
 });
 
 function StaffFeedbackPage() {
+  useLiveRoute(Route.id);
   const { submissions, monthlyCounts } = Route.useLoaderData();
   return <StaffFeedbackInbox submissions={submissions} monthlyCounts={monthlyCounts} />;
 }
