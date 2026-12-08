@@ -3,21 +3,42 @@ import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, TableCard } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ATTENDANCE_STATUSES,
   calculateAttendanceRate,
   type AttendanceParticipantStats,
   type AttendanceReportRow,
+  type AttendanceSheet,
+  type AttendanceStatus,
 } from '@ramassa/shared/attendance';
+import { useAuth } from '@ramassa/shared/auth';
 import { resolveLocalizedText, type SupportedLanguage } from '@ramassa/shared/i18n';
+import { useAttendanceMarking } from './attendance-marking';
 
-function StatusBadge({ status }: { readonly status: AttendanceReportRow['status'] }) {
+function attendanceStatusKey(status: AttendanceStatus) {
+  if (status === 'present') return 'statusPresent' as const;
+  return status === 'absent' ? ('statusAbsent' as const) : ('statusExcused' as const);
+}
+
+function StatusBadge({ status }: { readonly status: AttendanceStatus }) {
   const { t } = useTranslation('attendance');
-  const key =
-    status === 'present' ? 'statusPresent' : status === 'absent' ? 'statusAbsent' : 'statusExcused';
-  return <Badge variant={status === 'present' ? 'default' : 'outline'}>{t(key)}</Badge>;
+  return (
+    <Badge variant={status === 'present' ? 'default' : 'outline'}>
+      {t(attendanceStatusKey(status))}
+    </Badge>
+  );
 }
 
 function AttendanceTotalsCards({
@@ -60,13 +81,12 @@ function StatCard({
   );
 }
 
-export function AttendanceOccurrenceReport({
-  rows,
-}: {
-  readonly rows: readonly AttendanceReportRow[];
-}) {
+export function AttendanceOccurrenceReport({ sheet: loaded }: { readonly sheet: AttendanceSheet }) {
   const { t, i18n } = useTranslation('attendance');
   const language = (i18n.resolvedLanguage ?? 'ca') as SupportedLanguage;
+  const { permissions } = useAuth();
+  const canMark = permissions.has('attendance.mark');
+  const { sheet, statusOf, errorOf, mark } = useAttendanceMarking(loaded);
   const dateFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(language, {
@@ -76,11 +96,13 @@ export function AttendanceOccurrenceReport({
       }),
     [language],
   );
-  const first = rows[0];
-  const counts = rows.reduce(
-    (result, row) => ({ ...result, [row.status]: result[row.status] + 1 }),
-    { present: 0, absent: 0, excused: 0 },
-  );
+  const { participants } = sheet;
+  const counts = { present: 0, absent: 0, excused: 0 };
+  for (const participant of participants) {
+    const status = statusOf(participant);
+    if (status !== null) counts[status] += 1;
+  }
+  const marked = counts.present + counts.absent + counts.excused;
 
   return (
     <Page>
@@ -89,51 +111,90 @@ export function AttendanceOccurrenceReport({
       </Button>
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">
-          {first === undefined
-            ? t('reportTitle')
-            : (resolveLocalizedText(first.event_title, language)?.text ?? first.event_title.ca)}
+          {resolveLocalizedText(sheet.event.title, language)?.text ?? sheet.event.title.ca}
         </h1>
-        {first === undefined ? null : (
-          <p className="text-sm text-muted-foreground">
-            {dateFormatter.format(new Date(first.starts_at))} · {first.event_location}
-          </p>
-        )}
+        <p className="text-sm text-muted-foreground">
+          {dateFormatter.format(new Date(sheet.occurrence.starts_at))} · {sheet.event.location}
+        </p>
       </header>
-      {rows.length === 0 ? (
+      {participants.length === 0 ? (
         <Card className="flex min-h-48 flex-col items-center justify-center gap-2 text-center">
           <CardTitle asChild>
-            <h2>{t('reportEmptyTitle')}</h2>
+            <h2>{t('noParticipantsTitle')}</h2>
           </CardTitle>
-          <p className="text-sm text-muted-foreground">{t('reportEmptyBody')}</p>
+          <p className="text-sm text-muted-foreground">{t('noParticipantsBody')}</p>
         </Card>
       ) : (
         <>
           <AttendanceTotalsCards {...counts} />
+          <p className="text-sm text-muted-foreground" data-testid="attendance-summary">
+            {t('summary', { marked, expected: participants.length })}
+          </p>
           <TableCard>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b bg-muted/40 text-start">
-                  <tr>
-                    <th scope="col" className="px-4 py-3 text-start font-medium">
-                      {t('reportParticipant')}
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-start font-medium">
-                      {t('columnStatus')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.attendance_id} className="border-b last:border-0">
-                      <td className="px-4 py-3">{`${row.first_name} ${row.last_name}`}</td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={row.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('reportParticipant')}</TableHead>
+                  <TableHead>{t('columnStatus')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {participants.map((participant) => {
+                  const name = `${participant.first_name} ${participant.last_name}`;
+                  const status = statusOf(participant);
+                  const errorCode = errorOf(participant.id);
+                  return (
+                    <TableRow key={participant.id} data-testid={`attendance-row-${participant.id}`}>
+                      <TableCell>
+                        <span className="flex flex-wrap items-center gap-2">
+                          {name}
+                          {participant.signed_up ? (
+                            <Badge variant="outline">{t('signedUp')}</Badge>
+                          ) : null}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        {canMark ? (
+                          <div className="flex flex-col gap-1">
+                            <ToggleGroup
+                              type="single"
+                              variant="outline"
+                              size="sm"
+                              value={status ?? ''}
+                              onValueChange={(next) => {
+                                // Pressing the chosen one again keeps it: the database cannot unmark.
+                                if (next !== '') void mark(participant, next as AttendanceStatus);
+                              }}
+                              aria-label={t('markRowLabel', { name })}
+                              data-testid={`attendance-mark-${participant.id}`}
+                            >
+                              {ATTENDANCE_STATUSES.map((value) => (
+                                <ToggleGroupItem
+                                  key={value}
+                                  value={value}
+                                  className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                                >
+                                  {t(attendanceStatusKey(value))}
+                                </ToggleGroupItem>
+                              ))}
+                            </ToggleGroup>
+                            {errorCode === null ? null : (
+                              <p role="alert" className="text-sm text-destructive">
+                                {t(`errors:${errorCode}`)}
+                              </p>
+                            )}
+                          </div>
+                        ) : status === null ? (
+                          <span className="text-muted-foreground">{t('statusUnmarked')}</span>
+                        ) : (
+                          <StatusBadge status={status} />
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </TableCard>
         </>
       )}

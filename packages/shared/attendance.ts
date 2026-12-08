@@ -492,23 +492,6 @@ export async function fetchAttendanceHistory(
   return (data ?? []) as unknown as AttendanceReportRow[];
 }
 
-export async function fetchAttendanceOccurrenceReport(
-  client: Client,
-  occurrenceId: string,
-  signal?: AbortSignal,
-): Promise<readonly AttendanceReportRow[]> {
-  let query = client
-    .from('attendance_report_rows')
-    .select(REPORT_COLUMNS)
-    .eq('occurrence_id', occurrenceId)
-    .order('last_name', { ascending: true })
-    .order('first_name', { ascending: true });
-  if (signal !== undefined) query = query.abortSignal(signal);
-  const { data, error } = await query;
-  if (error) throw new AppError('DB-1', { message: error.message });
-  return (data ?? []) as unknown as AttendanceReportRow[];
-}
-
 export async function fetchAttendanceParticipantStats(
   client: Client,
   playerId: string,
