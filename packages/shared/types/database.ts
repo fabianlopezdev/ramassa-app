@@ -7242,6 +7242,13 @@ export type Database = {
         };
         Returns: string;
       };
+      get_audit_log_actors: {
+        Args: never;
+        Returns: {
+          id: string;
+          name: string;
+        }[];
+      };
       get_audit_log_page: {
         Args: {
           p_action?: string;

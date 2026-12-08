@@ -50,6 +50,7 @@
     "./attendance": "./attendance.ts",
     "./analytics": "./analytics.ts",
     "./data-exports": "./data-exports.ts",
+    "./audit-actions": "./audit-actions.ts",
     "./messaging": "./messaging/messaging.ts",
     "./messaging/outbox": "./messaging/outbox.ts",
     "./knowledge": "./knowledge.ts",

@@ -57,17 +57,15 @@
   "exportFailed": "No s'ha pogut crear l'exportació. Espera un moment i torna-ho a provar.",
   "auditTitle": "Registre d'auditoria",
   "auditRetention": "Les entrades no es poden modificar i es conserven durant la vida de l'organització, tret que una política legal documentada substitueixi aquest criteri.",
-  "auditActorId": "ID de l'actor",
   "auditAction": "Acció",
-  "auditTargetType": "Tipus d'objectiu",
-  "auditTargetId": "ID de l'objectiu",
+  "auditTargetType": "Tipus d'element",
   "auditApply": "Aplica els filtres d'auditoria",
   "auditLoading": "S'estan carregant les entrades...",
   "auditEmpty": "Cap entrada coincideix amb aquests filtres.",
   "auditFailed": "No s'ha pogut carregar el registre d'auditoria.",
   "auditWhen": "Quan",
-  "auditActor": "Actor",
-  "auditTarget": "Objectiu",
+  "auditActor": "Persona",
+  "auditTarget": "Element",
   "auditDetails": "Detalls",
   "auditNext": "Pàgina següent",
   "impactPeriod": "Període",
@@ -173,5 +171,248 @@
   "pageViews": {
     "list": "Llistat",
     "form": "Formulari"
+  },
+  "auditActionGroups": {
+    "people": "Fitxes de participants",
+    "access": "Comptes i accés",
+    "team": "Equip tècnic",
+    "consents": "Consentiments i autoritzacions",
+    "forms": "Formularis i inscripció",
+    "exports": "Exportacions",
+    "communication": "Comunicació i galeria",
+    "organization": "Organització",
+    "tests": "Proves"
+  },
+  "auditActions": {
+    "account": {
+      "create": "Ha creat un compte",
+      "password_reset": "Ha restablert una contrasenya"
+    },
+    "auth": {
+      "test_sign_in": "Ha entrat amb un compte de prova"
+    },
+    "sessions": {
+      "sign_out_everywhere": "Ha tancat la sessió a tots els dispositius"
+    },
+    "app_terms": {
+      "draft_discarded": "Ha descartat un esborrany de les condicions d'ús",
+      "draft_saved": "Ha desat un esborrany de les condicions d'ús",
+      "publish": "Ha publicat les condicions d'ús"
+    },
+    "authorization": {
+      "draft_discarded": "Ha descartat un esborrany de l'autorització",
+      "draft_saved": "Ha desat un esborrany de l'autorització",
+      "paper": "Ha registrat una autorització signada en paper",
+      "publish": "Ha publicat l'autorització",
+      "sign": "Ha signat l'autorització"
+    },
+    "consent": {
+      "archive": "Ha arxivat un consentiment",
+      "change": "Ha canviat un consentiment opcional",
+      "health_answer_erased": "Ha esborrat una resposta de salut en retirar el consentiment",
+      "move": "Ha mogut un consentiment a una altra pantalla",
+      "place": "Ha posat un consentiment en una pantalla",
+      "placement_remove": "Ha tret un consentiment d'una pantalla",
+      "placement_save": "Ha desat un consentiment en una pantalla",
+      "placement_wording": "Ha canviat el text d'un consentiment en una pantalla",
+      "save": "Ha desat un consentiment",
+      "staff_record": "Ha registrat un consentiment d'una participant"
+    },
+    "walk_in": {
+      "confirmed": "Ha confirmat una inscripció feta a la tauleta",
+      "discarded": "Ha descartat una inscripció feta a la tauleta",
+      "merged": "Ha unit una inscripció de la tauleta a una participant existent",
+      "submit": "Ha enviat una inscripció des de la tauleta"
+    },
+    "entity": {
+      "access": "Ha canviat l'accés d'una entitat",
+      "collaborator_access": "Ha canviat l'accés d'una persona d'una entitat",
+      "collaborator_invite": "Ha convidat una persona d'una entitat",
+      "create": "Ha creat una entitat"
+    },
+    "data_export": {
+      "default": "Ha exportat dades",
+      "full": "Ha exportat dades completes amb dades protegides"
+    },
+    "survey_export": "Ha exportat les respostes d'una enquesta",
+    "custom_form": {
+      "archive": "Ha arxivat un formulari",
+      "create": "Ha creat un formulari",
+      "new_version": "Ha obert una versió nova d'un formulari",
+      "publish": "Ha publicat un formulari",
+      "recipients": "Ha canviat a qui s'envia un formulari",
+      "save": "Ha desat un formulari",
+      "screen_archive": "Ha arxivat una pantalla d'un formulari",
+      "screen_attachments": "Ha canviat els documents d'una pantalla d'un formulari",
+      "screen_save": "Ha desat una pantalla d'un formulari",
+      "screens_reorder": "Ha reordenat les pantalles d'un formulari",
+      "send": "Ha enviat un formulari",
+      "team_filled": "Ha omplert un formulari per una participant"
+    },
+    "form_block": {
+      "texts": "Ha canviat els textos d'un bloc de formulari"
+    },
+    "intake": {
+      "answer_set_aside": "Ha apartat una resposta en canviar un camp",
+      "block_remove": "Ha tret un bloc d'una pantalla",
+      "block_save": "Ha desat un bloc d'una pantalla",
+      "builtin_holder_create": "Ha creat la pantalla d'una pregunta de l'aplicació",
+      "builtin_override": "Ha canviat una pregunta de l'aplicació",
+      "builtin_screen_save": "Ha desat una pantalla de l'aplicació",
+      "custom_required_save": "Ha canviat si una pregunta és obligatòria",
+      "entity_answers_adopted": "Ha incorporat les respostes d'una derivació",
+      "field_archive": "Ha arxivat un camp",
+      "field_change": "Ha canviat un camp amb respostes",
+      "field_move": "Ha mogut un camp a una altra pantalla",
+      "field_place": "Ha posat un camp en una pantalla",
+      "field_save": "Ha desat un camp",
+      "flow_reorder": "Ha reordenat el recorregut de la inscripció",
+      "placement_remove": "Ha tret un camp d'una pantalla",
+      "placement_save": "Ha desat un camp en una pantalla",
+      "placements_reorder": "Ha reordenat els camps d'una pantalla",
+      "preset_delete": "Ha esborrat un estat de prova de la inscripció",
+      "preset_save": "Ha desat un estat de prova de la inscripció",
+      "question_archive": "Ha arxivat una pregunta",
+      "question_save": "Ha desat una pregunta",
+      "questions_reorder": "Ha reordenat les preguntes d'una pantalla",
+      "required_question_save": "Ha canviat si una pregunta de l'aplicació és obligatòria",
+      "screen_archive": "Ha arxivat una pantalla",
+      "screen_condition": "Ha canviat quan es mostra una pantalla",
+      "screen_delete": "Ha esborrat pantalles",
+      "screen_hide": "Ha amagat o mostrat una pantalla",
+      "screen_save": "Ha desat una pantalla",
+      "screens_reorder": "Ha reordenat les pantalles de la inscripció",
+      "section_save": "Ha desat una secció del perfil",
+      "sections_reorder": "Ha reordenat les seccions del perfil"
+    },
+    "onboarding": {
+      "export": "Ha exportat la configuració de la inscripció",
+      "form_chain": "Ha canviat l'ordre dels formularis de la inscripció",
+      "import": "Ha importat la configuració de la inscripció",
+      "new_version": "Ha marcat un canvi en una pantalla de la inscripció"
+    },
+    "survey": {
+      "question_save": "Ha desat una pregunta d'una enquesta",
+      "settings_save": "Ha desat la configuració d'una enquesta"
+    },
+    "survey_response_completed": "Ha respost una enquesta",
+    "gallery": {
+      "hide": "Ha amagat una foto de la galeria",
+      "show": "Ha tornat a mostrar una foto de la galeria"
+    },
+    "internal_document": {
+      "create": "Ha creat un document intern"
+    },
+    "targeted_notification_sent": "Ha enviat una notificació",
+    "invite": {
+      "create": "Ha creat una invitació",
+      "renew": "Ha renovat una invitació",
+      "revoke": "Ha anul·lat una invitació"
+    },
+    "player_preview": {
+      "start": "Ha obert la vista de jugadora"
+    },
+    "staff": {
+      "invite": "Ha convidat un membre de l'equip tècnic",
+      "remove": "Ha tret un membre de l'equip tècnic",
+      "role_change": "Ha canviat el rol d'un membre de l'equip tècnic"
+    },
+    "team": {
+      "permissions_update": "Ha canviat els permisos d'un membre de l'equip tècnic",
+      "preset_delete": "Ha esborrat un perfil de permisos",
+      "preset_save": "Ha desat un perfil de permisos",
+      "second_factor_reset": "Ha restablert la verificació en dos passos d'un membre",
+      "test_account_update": "Ha canviat si un compte és de prova"
+    },
+    "organization": {
+      "document_explanation_update": "Ha canviat l'explicació del pas de documents",
+      "settings_update": "Ha canviat la configuració de l'organització"
+    },
+    "season": {
+      "create": "Ha creat una temporada",
+      "current": "Ha canviat la temporada actual"
+    },
+    "stock": {
+      "count": "Ha fet un recompte de material",
+      "item_save": "Ha desat un tipus de material"
+    },
+    "profile": {
+      "activate": "Ha activat un compte",
+      "anonymize": "Ha anonimitzat una participant",
+      "banner_updated": "Ha canviat la imatge de capçalera del perfil",
+      "custom_answers_update": "Ha canviat respostes del perfil",
+      "deactivate": "Ha desactivat un compte",
+      "delete": "Ha esborrat les dades d'una participant",
+      "delete_test_player": "Ha esborrat una jugadora de prova",
+      "intake_questions_update": "Ha canviat les preguntes que es fan a una participant",
+      "media_purged": "Ha esborrat les fotos i els fitxers d'una participant",
+      "prior_seasons": "Ha canviat les temporades anteriors d'una participant",
+      "update": "Ha canviat dades del perfil",
+      "view": "Ha obert la fitxa",
+      "view_sensitive": "Ha obert la fitxa amb les dades protegides"
+    },
+    "test_player": {
+      "scenario": "Ha canviat l'escenari d'una jugadora de prova"
+    }
+  },
+  "auditTargetTypes": {
+    "profile": "Persona",
+    "custom_form": "Formulari",
+    "custom_form_screen": "Pantalla de formulari",
+    "intake_screen": "Pantalla de la inscripció",
+    "screen": "Pantalla",
+    "organization": "Organització",
+    "consent": "Consentiment",
+    "profile_field": "Camp",
+    "form_block": "Bloc de formulari",
+    "custom_question": "Pregunta",
+    "intake_state_preset": "Estat de prova",
+    "profile_section": "Secció del perfil",
+    "season": "Temporada",
+    "invite": "Invitació",
+    "collaborating_entity": "Entitat",
+    "internal_document": "Document intern",
+    "app_terms_version": "Versió de les condicions d'ús",
+    "authorization_version": "Versió de l'autorització",
+    "authorization_signature": "Signatura d'autorització",
+    "walk_in_signing": "Inscripció a la tauleta",
+    "stock_count": "Recompte de material",
+    "equipment_item_type": "Tipus de material",
+    "permission_preset": "Perfil de permisos",
+    "entity_referral": "Derivació",
+    "media_item": "Foto de la galeria",
+    "data_export": "Exportació",
+    "survey": "Enquesta",
+    "targeted_notification_send": "Notificació"
+  },
+  "auditPersonAll": "Totes les persones",
+  "auditActionAll": "Totes les accions",
+  "auditTargetTypeAll": "Tots els tipus",
+  "auditPersonGone": "Persona eliminada",
+  "auditTargetGone": "Ja no existeix",
+  "auditTargetFiltered": "Un element concret",
+  "auditClearTarget": "Treu el filtre de l'element",
+  "auditDetailsRaw": "Dades completes",
+  "auditDetailChanged": "Canviat (dada protegida)",
+  "auditValueEmpty": "(buit)",
+  "auditValueYes": "Sí",
+  "auditValueNo": "No",
+  "auditFields": {
+    "first_name": "Nom",
+    "last_name": "Cognoms",
+    "preferred_language": "Idioma",
+    "season_number": "Número de temporada",
+    "is_active": "Activa",
+    "is_test_account": "Compte de prova",
+    "consent": "Consentiment",
+    "granted": "Concedit",
+    "dataset": "Dades",
+    "format": "Format",
+    "scope": "Abast",
+    "reason": "Motiu",
+    "start_date": "Data d'inici",
+    "end_date": "Data de fi",
+    "recipient_count": "Destinatàries",
+    "hidden": "Amagada"
   }
 }
