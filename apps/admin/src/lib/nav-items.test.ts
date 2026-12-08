@@ -165,7 +165,8 @@ test('the menu groups by audience, and the app group mirrors the five tabs (RAPP
     ]),
   );
   expect(byGroup).toEqual({
-    top: ['/dashboard', '/participants'],
+    // Notificacions push sits next to the people it goes to (RAPP-1000).
+    top: ['/dashboard', '/participants', '/notifications'],
     // How players are asked, then what is collected (RAPP-696). Formulari de
     // les entitats waits for the entities (RAPP-970).
     forms: [
@@ -191,7 +192,6 @@ test('the menu groups by audience, and the app group mirrors the five tabs (RAPP
       '/messages',
       '/mentoring',
       '/feedback',
-      '/notifications',
     ],
     entities: ['/participants/referrals', '/entities'],
     organisation: ['/team', '/participants/season', '/data', '/settings'],
@@ -240,6 +240,14 @@ test('one entry holds the list and the form when she may open both (RAPP-999)', 
     { to: '/incidents', viewLabelKey: 'admin:pageViews.list' },
     { to: '/forms/incidents', viewLabelKey: 'admin:pageViews.form' },
   ]);
+});
+
+test('Notificacions push sits in the top block for whoever sends pushes (RAPP-1000)', () => {
+  const sender = new Set<PermissionCode>(['notifications.send']);
+  const items = visibleStaffNavItems(sender);
+  expect(items.map((item) => item.to)).toEqual(['/dashboard', '/notifications']);
+  expect(items.every((item) => item.group === 'top')).toBe(true);
+  expect(visibleStaffNavGroups(sender).map((group) => group.id)).toEqual(['top']);
 });
 
 test('a group with nothing she may open is left out', () => {

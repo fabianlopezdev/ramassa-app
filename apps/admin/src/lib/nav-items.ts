@@ -234,6 +234,14 @@ export const STAFF_NAV_ITEMS = [
     ],
   },
   {
+    // Sending a push to the players, next to the people it goes to (RAPP-1000).
+    to: '/notifications',
+    icon: BellRing,
+    labelKey: 'nav:staff.notifications',
+    group: 'top',
+    anyPermission: ['notifications.send'],
+  },
+  {
     // Everything a player sees in the onboarding, on its own page (RAPP-615).
     to: '/onboarding',
     icon: ListChecks,
@@ -447,14 +455,6 @@ export const STAFF_NAV_ITEMS = [
         viewLabelKey: 'admin:pageViews.form',
       },
     ],
-  },
-  {
-    // A plain row after the five tabs until RAPP-1000 places it.
-    to: '/notifications',
-    icon: BellRing,
-    labelKey: 'nav:staff.notifications',
-    group: 'app',
-    anyPermission: ['notifications.send'],
   },
   {
     // The review queue keeps its URL under the roster (RAPP-654).
