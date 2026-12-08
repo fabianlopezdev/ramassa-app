@@ -9,6 +9,7 @@ import { RequireAuth } from '@/components/auth/require-auth';
 import { StaffIncidentQueue } from '@/components/incidents/staff-incident-queue';
 import { INCIDENTS_PERMISSIONS } from '@/lib/nav-items';
 import { supabase } from '@/lib/supabase';
+import { useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
 import { fetchStaffIncidentReports } from '@ramassa/shared/incidents';
 
@@ -21,6 +22,7 @@ export const Route = createFileRoute('/_staff/incidents')({
 });
 
 function StaffIncidentsPage() {
+  useLiveRoute(Route.id);
   return (
     <RequireAuth allow={['staff', 'admin']} anyPermission={INCIDENTS_PERMISSIONS}>
       <StaffIncidentQueue reports={Route.useLoaderData().reports} />

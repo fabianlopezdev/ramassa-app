@@ -1,6 +1,7 @@
 import { ForumModeration } from '@/components/forum/forum-moderation';
 import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { supabase } from '@/lib/supabase';
+import { useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
 import { fetchForumCategories, fetchForumModerationQueue } from '@ramassa/shared/forum';
 
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/_staff/forum')({
 });
 
 function StaffForumModerationPage() {
+  useLiveRoute(Route.id);
   const { queue, categories } = Route.useLoaderData();
   return <ForumModeration queue={queue} categories={categories} />;
 }

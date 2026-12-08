@@ -1,5 +1,6 @@
 import { StaffMentoringQueue } from '@/components/mentoring/staff-mentoring-queue';
 import { supabase } from '@/lib/supabase';
+import { useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
 import { fetchStaffMentoringRequests } from '@ramassa/shared/mentoring';
 import { fetchConversationStaff } from '@ramassa/shared/messaging';
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/_staff/mentoring')({
 });
 
 function StaffMentoringPage() {
+  useLiveRoute(Route.id);
   const { requests, staff } = Route.useLoaderData();
   return <StaffMentoringQueue requests={requests} staff={staff} />;
 }
