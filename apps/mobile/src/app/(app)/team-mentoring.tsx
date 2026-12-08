@@ -12,7 +12,7 @@ import { DateTimeField } from '@/components/content/date-time-field';
 import { ChoiceOption } from '@/components/equipment/choice-option';
 import { FieldLabel } from '@/components/forms/field-label';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
-import { Badge } from '@/components/layout/badge';
+import { Badge, type BadgeTone } from '@/components/layout/badge';
 import { PageWidth } from '@/components/layout/content-width';
 import { NativeScreenHeader } from '@/components/layout/native-screen-header';
 import { ScreenSection } from '@/components/layout/screen-section';
@@ -38,8 +38,21 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { toAppError } from '@ramassa/shared/errors';
 import { MADRID_TIME_ZONE } from '@ramassa/shared/events';
 import { DEFAULT_LANGUAGE } from '@ramassa/shared/i18n';
-import { summarizeMentoringTopics, type StaffMentoringRequest } from '@ramassa/shared/mentoring';
+import {
+  summarizeMentoringTopics,
+  type MentoringStatus,
+  type StaffMentoringRequest,
+} from '@ramassa/shared/mentoring';
 import type { ConversationStaffMember } from '@ramassa/shared/messaging';
+
+// One colour per state, the word always shown, as on the dashboard (RAPP-1010): yellow while a
+// request still needs a date, the brand colour once it is booked, quiet tones once it is closed.
+const STATUS_TONE: Readonly<Record<MentoringStatus, BadgeTone>> = {
+  requested: 'accent',
+  scheduled: 'brand',
+  completed: 'outline',
+  cancelled: 'neutral',
+};
 
 function preferredSlot(
   request: StaffMentoringRequest,
@@ -107,6 +120,7 @@ function RequestCard({
         <Badge
           testID={`mentoring-status-${request.id}`}
           label={t(MENTORING_STATUS_KEYS[request.status])}
+          tone={STATUS_TONE[request.status]}
           languageFontClass={fontClass}
         />
       </View>
