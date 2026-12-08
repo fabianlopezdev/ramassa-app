@@ -65,12 +65,19 @@ export interface PhotoFocusPickerProps {
   readonly focus: PhotoFocus | null;
   readonly onChange: (focus: PhotoFocus | null) => void;
   readonly fieldId: string;
+  /** Width over height of the frame; left out, the card's shape (RAPP-1009). */
+  readonly frameAspectRatio?: number;
 }
 
-export function PhotoFocusPicker({ photoUrl, focus, onChange, fieldId }: PhotoFocusPickerProps) {
+export function PhotoFocusPicker({
+  photoUrl,
+  focus,
+  onChange,
+  fieldId,
+  frameAspectRatio = tokens.photoCard.aspectRatio,
+}: PhotoFocusPickerProps) {
   const { t } = useTranslation('common');
   const [aspectRatio, setAspectRatio] = useState<number | null>(null);
-  const frameAspectRatio = tokens.photoCard.aspectRatio;
   // Until the photo has loaded, its box takes the card's shape.
   const boxAspectRatio = aspectRatio ?? frameAspectRatio;
   const shown = resolvePhotoFocus(focus, aspectRatio);
@@ -192,6 +199,8 @@ export interface PhotoFocusFieldProps {
   readonly focus: PhotoFocus | null;
   readonly onChange: (focus: PhotoFocus | null) => void;
   readonly fieldId: string;
+  /** Width over height of the frame; left out, the card's shape (RAPP-1009). */
+  readonly frameAspectRatio?: number;
 }
 
 /** The picker for a picked or a stored photo; nothing until the photo can be shown. */
@@ -201,6 +210,7 @@ export function PhotoFocusField({
   focus,
   onChange,
   fieldId,
+  frameAspectRatio,
 }: PhotoFocusFieldProps) {
   const { session } = useAuth();
   const fileUrl = useFileObjectUrl(file);
@@ -211,6 +221,12 @@ export function PhotoFocusField({
   );
   const photoUrl = file === null ? storedUrl : fileUrl;
   return photoUrl === null ? null : (
-    <PhotoFocusPicker photoUrl={photoUrl} focus={focus} onChange={onChange} fieldId={fieldId} />
+    <PhotoFocusPicker
+      photoUrl={photoUrl}
+      focus={focus}
+      onChange={onChange}
+      fieldId={fieldId}
+      frameAspectRatio={frameAspectRatio}
+    />
   );
 }

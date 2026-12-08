@@ -8,8 +8,9 @@
  * moderation.
  */
 import { AuthenticatedMediaImage } from '@/components/content/authenticated-media-image';
+import { GalleryUploadDialog } from '@/components/gallery/gallery-upload-dialog';
 import { EmptyState } from '@/components/layout/empty-state';
-import { Page } from '@/components/layout/page';
+import { Page, PageHeader } from '@/components/layout/page';
 import { Card } from '@/components/ui/card';
 import { adminClientEnv, supabase } from '@/lib/supabase';
 import { useRouter } from '@tanstack/react-router';
@@ -36,7 +37,7 @@ const actionClass =
   'min-h-11 rounded-lg border border-neutral-300 px-3 text-sm font-semibold text-neutral-800 disabled:opacity-50';
 
 export function GalleryModeration({ items }: { readonly items: readonly MediaItemRow[] }) {
-  const { t, i18n } = useTranslation('gallery');
+  const { t, i18n } = useTranslation(['gallery', 'nav']);
   const { session } = useAuth();
   const router = useRouter();
   const [filter, setFilter] = useState<GalleryFilter>('all');
@@ -82,10 +83,7 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
 
   return (
     <Page className="gap-8">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-bold">{t('moderationTitle')}</h1>
-        <p className="text-neutral-600">{t('moderationIntro')}</p>
-      </header>
+      <PageHeader title={t('nav:staff.gallery')} actions={<GalleryUploadDialog />} />
 
       <section aria-label={t('moderationTitle')} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

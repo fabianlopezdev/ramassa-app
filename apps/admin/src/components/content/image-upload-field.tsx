@@ -22,6 +22,8 @@ export interface ImageUploadFieldProps {
     readonly objectKey: string | null;
     readonly value: PhotoFocus | null;
     readonly onChange: (focus: PhotoFocus | null) => void;
+    /** Width over height of the frame; left out, the card's shape (RAPP-1009). */
+    readonly frameAspectRatio?: number;
   };
 }
 
@@ -71,6 +73,7 @@ export function ImageUploadField({
             focus={focus.value}
             onChange={focus.onChange}
             fieldId={fieldId}
+            frameAspectRatio={focus.frameAspectRatio}
           />
         ) : null}
         {state === 'ready' || state === 'stored' ? (
