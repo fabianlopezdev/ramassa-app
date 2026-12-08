@@ -7,6 +7,8 @@ import { createAdminI18n } from '@/lib/i18n';
 import { fireEvent, render } from '@testing-library/react';
 import { expect, mock, test } from 'bun:test';
 import { I18nextProvider } from 'react-i18next';
+import { photoCropWindow, resolvePhotoFocus } from '@ramassa/shared/photo-focus';
+import { tokens } from '@ramassa/shared/tokens';
 import { createTranslationReview } from '@ramassa/shared/translation';
 
 const review = createTranslationReview({
@@ -157,4 +159,33 @@ test('PhotoFocusPicker shows the default crop and no reset when nothing is chose
   // Until the photo loads its shape is unknown, so the frame shows the card's shape whole.
   expect(view.getByTestId('service-0-focus-frame').style.height).toBe('100%');
   expect(view.queryByTestId('service-0-focus-reset')).toBeNull();
+});
+
+test('PhotoFocusPicker takes the frame shape it is given, and the card shape without one (RAPP-1009)', () => {
+  function frameOf(fieldId: string, frameAspectRatio?: number) {
+    const view = withI18n(
+      <PhotoFocusPicker
+        photoUrl="blob:local-photo"
+        focus={null}
+        onChange={() => undefined}
+        fieldId={fieldId}
+        frameAspectRatio={frameAspectRatio}
+      />,
+    );
+    const image = view.getByTestId(`${fieldId}-focus`).querySelector('img');
+    if (image === null) throw new Error('no photo');
+    // A 3:2 photo has loaded.
+    Object.defineProperty(image, 'naturalWidth', { value: 600 });
+    Object.defineProperty(image, 'naturalHeight', { value: 400 });
+    fireEvent.load(image);
+    return view.getByTestId(`${fieldId}-focus-frame`).style;
+  }
+  const square = frameOf('gallery', 1);
+  // A square frame on a 3:2 photo keeps its full height and two thirds of its width.
+  expect(square.height).toBe('100%');
+  expect(Number.parseFloat(square.width)).toBeCloseTo(66.667, 2);
+  const card = frameOf('service-1');
+  const expected = photoCropWindow(resolvePhotoFocus(null, 1.5), 1.5, tokens.photoCard.aspectRatio);
+  expect(Number.parseFloat(card.width)).toBeCloseTo(expected.width * 100, 2);
+  expect(Number.parseFloat(card.height)).toBeCloseTo(expected.height * 100, 2);
 });

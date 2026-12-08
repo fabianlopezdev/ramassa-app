@@ -143,6 +143,7 @@ export const ForumThreadMessage = memo(function ForumThreadMessage({
   startActions,
   children,
   footer,
+  nameBadge,
 }: {
   readonly id: string;
   /** The post itself, or an answer at either level. */
@@ -179,6 +180,8 @@ export const ForumThreadMessage = memo(function ForumThreadMessage({
   readonly children?: ReactNode;
   /** Under the action row, such as the delete confirmation on her own post. */
   readonly footer?: ReactNode;
+  /** After the name, such as "Equip tècnic" for a staff author (RAPP-1008). */
+  readonly nameBadge?: ReactNode;
 }) {
   const flag = useCallback(() => onFlag?.(id), [onFlag, id]);
   const reply = useCallback(() => onReply?.(id), [onReply, id]);
@@ -195,13 +198,14 @@ export const ForumThreadMessage = memo(function ForumThreadMessage({
         </View>
       </View>
       <View className="flex-1 gap-sm py-xs">
-        <View className="justify-center" style={styles.authorRow}>
+        <View className="flex-row items-center gap-sm" style={styles.authorRow}>
           <Text
             accessibilityLabel={authorAccessibilityLabel}
             className={`text-start text-md font-bold text-primary-dark ${languageFontClass}`}
           >
             {name}
           </Text>
+          {nameBadge}
         </View>
         {children ??
           (content === null ? (

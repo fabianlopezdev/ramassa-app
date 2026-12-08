@@ -123,5 +123,9 @@
   "segmentsLabel": "Seccions de la comunitat",
   "segmentForum": "Fòrum",
   "segmentGallery": "Galeria",
-  "segmentStories": "Històries"
+  "segmentStories": "Històries",
+  "staffViewPosts": "Publicacions",
+  "staffViewReports": "Denúncies",
+  "staffPostText": "Text de la publicació",
+  "staffBadge": "Equip tècnic"
 }

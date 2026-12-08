@@ -12,7 +12,7 @@ import { Icon } from '@/components/icons/icon';
 import type { RaisedTone } from '@/components/layout/raised-surface';
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { sectionHue } from '@ramassa/shared/section-colors';
 import { tokens } from '@ramassa/shared/tokens';
@@ -57,12 +57,15 @@ export function RaisedCardFooterAuthor({
   name,
   avatarKey,
   showsAvatar = true,
+  badge,
 }: {
   readonly name: string;
   /** Her photo; without one, the person icon. */
   readonly avatarKey?: string | null;
   /** Off for a guide, whose card never showed its author's face. */
   readonly showsAvatar?: boolean;
+  /** After the name, such as "Equip tècnic" on a staff post (RAPP-1008). */
+  readonly badge?: ReactNode;
 }) {
   const languageFontClass = useLanguageFontClass();
   const ink = usePanelInk();
@@ -77,6 +80,7 @@ export function RaisedCardFooterAuthor({
       >
         {name}
       </Text>
+      {badge}
     </View>
   );
 }

@@ -123,5 +123,9 @@
   "segmentsLabel": "Sections de la communauté",
   "segmentForum": "Forum",
   "segmentGallery": "Galerie",
-  "segmentStories": "Histoires"
+  "segmentStories": "Histoires",
+  "staffViewPosts": "Publications",
+  "staffViewReports": "Signalements",
+  "staffPostText": "Texte de la publication",
+  "staffBadge": "Équipe technique"
 }

@@ -117,3 +117,11 @@ test('the cumulative native flow proves the lifecycle in Catalan and Arabic', as
     /while:\n {6}notVisible: '\^\$\{CATALAN_FLAG_CONFIRMATION\}\$'\n {4}commands:\n {6}- hideKeyboard[\s\S]*?id: forum-flag-submit/,
   );
 });
+
+test('a staff author carries the equip tecnic badge on the card and in the thread (RAPP-1008)', async () => {
+  for (const path of ['app/(app)/(tabs)/community.tsx', 'app/(app)/forum/[id].tsx']) {
+    const source = await readMobileSource(path);
+    expect(source).toContain('useStaffCards');
+    expect(source).toContain('forum:staffBadge');
+  }
+});

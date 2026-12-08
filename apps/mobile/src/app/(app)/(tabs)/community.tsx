@@ -25,6 +25,7 @@ import { isNetworkStateOnline } from '@/lib/network-status';
 import { usePersonCards } from '@/lib/person-cards';
 import { useForumCategories, useForumPosts } from '@/lib/player-forum';
 import { repliesCountLabel } from '@/lib/replies-count-label';
+import { useStaffCards } from '@/lib/staff-cards';
 import { formatUnreadBadge } from '@/lib/unread-badge';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { useLiveRefresh } from '@/lib/use-live-refresh';
@@ -143,6 +144,8 @@ function CommunityScreen() {
     [postsQuery.data],
   );
   const personCards = usePersonCards(authorIds);
+  // Which authors are on the staff, for the "Equip tècnic" badge (RAPP-1008).
+  const staffCards = useStaffCards(authorIds);
   // Each category's colour, which tints its pill and its posts (RAPP-852).
   const toneByCategoryId = useMemo<Readonly<Record<string, RaisedTone | undefined>>>(
     () =>
@@ -227,6 +230,7 @@ function CommunityScreen() {
       const marks = forumPostMarks(unopenedPostIds, newRepliesByPostId, item.id);
       const unseenLabel = marks.isUnopened ? t('home:unseen') : null;
       // The card adds pinned and the reply count; the word goes first (RAPP-873).
+      const authorIsStaff = staffCards.has(item.author_id);
       const accessibilityLabel = [
         unseenLabel,
         t('forum:openPost', { name: item.author_first_name }),
@@ -250,6 +254,8 @@ function CommunityScreen() {
             href={`/forum/${item.id}` as Href}
             unseenLabel={unseenLabel}
             newRepliesCount={formatUnreadBadge(marks.newReplies)}
+            authorIsStaff={authorIsStaff}
+            staffLabel={t('forum:staffBadge')}
           />
         </PageWidth>
       );
@@ -261,6 +267,7 @@ function CommunityScreen() {
       openLinkLabel,
       session?.access_token,
       personCards,
+      staffCards,
       t,
       toneByCategoryId,
       unopenedPostIds,
