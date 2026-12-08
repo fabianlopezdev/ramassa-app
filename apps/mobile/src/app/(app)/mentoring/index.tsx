@@ -17,11 +17,13 @@ import { continuousCorners } from '@/lib/continuous-corners';
 import { MENTORING_STATUS_KEYS, MENTORING_TOPIC_KEYS } from '@/lib/mentoring-labels';
 import { useCreateMentoringRequest, usePlayerMentoringRequests } from '@/lib/player-mentoring';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useTabNews } from '@/lib/use-tab-news';
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toAppError, type AppErrorCode } from '@ramassa/shared/errors';
 import { MADRID_TIME_ZONE } from '@ramassa/shared/events';
@@ -133,6 +135,10 @@ export default function MentoringScreen() {
   );
   const screenTitle = t('mentoring:title');
   const retryRequests = useCallback(() => void refetchRequests(), [refetchRequests]);
+  // A date l'equip tècnic schedules shows on the open screen by itself, and she
+  // can pull for it too (RAPP-1013). The spinner is for her pull only.
+  useLiveRefresh(refetchRequests);
+  const { isPulling, onRefresh } = usePullRefresh(refetchRequests);
   const requests = requestsQuery.data ?? EMPTY_MENTORING_REQUESTS;
   // The screen is her requests (RAPP-900); a new one opens in a sheet from the
   // bottom button (RAPP-961). With none yet, one line says what mentoring is.
@@ -156,6 +162,7 @@ export default function MentoringScreen() {
         style={styles.screen}
         contentContainerStyle={contentContainerStyle}
         contentInsetAdjustmentBehavior="automatic"
+        refreshControl={<RefreshControl refreshing={isPulling} onRefresh={onRefresh} />}
       >
         <FormWidth className="gap-lg">
           {isComplete ? (

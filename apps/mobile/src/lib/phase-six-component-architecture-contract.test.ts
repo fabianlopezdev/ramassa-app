@@ -25,8 +25,10 @@ describe('Phase 6 component architecture contract', () => {
     expect(forumReplyComposer).toContain('onPress={onSubmit}');
     expect(forumComposer).toContain('onPress={choosePhoto}');
     expect(forumComposer).toContain('onPress={submit}');
-    // The gallery hands its refresh to the list that draws it (RAPP-977).
-    expect(gallery).toContain('onRefresh: refresh,');
+    // The gallery hands its refresh to the list that draws it (RAPP-977),
+    // through the pull state so a quiet refresh never shows the spinner (RAPP-1013).
+    expect(gallery).toContain('usePullRefresh(refresh)');
+    expect(gallery).toContain('      onRefresh,\n');
     expect(gallery).toContain('const refresh = useCallback');
     expect(galleryItem).not.toContain('const setPrivacy = useCallback');
     expect(galleryItem).toContain('onPress={privacyActions[value]}');

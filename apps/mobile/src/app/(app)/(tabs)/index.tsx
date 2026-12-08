@@ -25,7 +25,9 @@ import { usePlayerSurveys } from '@/lib/player-surveys';
 import { useMySurveySource } from '@/lib/survey-forms';
 import { useHomeAttention, useHomeSeen } from '@/lib/use-home-attention';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
 import { usePlayerTabContentInsets } from '@/lib/use-player-tab-content-insets';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useListSeenWhen } from '@/lib/use-tab-news';
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import { useNetworkState } from 'expo-network';
@@ -63,7 +65,7 @@ function HomeScreen() {
   const networkState = useNetworkState();
   const isOffline = !isNetworkStateOnline(networkState);
   const [category, setCategory] = useState<PlayerAnnouncementCategoryFilter>('all');
-  const { data, isPending, isError, error, isRefetching, refetch } = usePlayerAnnouncements();
+  const { data, isPending, isError, error, refetch } = usePlayerAnnouncements();
   const formsQuery = useMyCustomForms(true);
   const surveysQuery = usePlayerSurveys();
   // Her surveys on the form engine (RAPP-929).
@@ -152,14 +154,22 @@ function HomeScreen() {
     [dateFormatter, language, languageFontClass, unseenAnnouncementIds, t],
   );
 
-  const onRefresh = useCallback(() => {
-    void refetch();
-    void refetchForms();
-    void refetchSurveys();
-    void refetchSurveyForms();
-    void refetchEvents();
-    void refetchSeen();
-  }, [refetch, refetchEvents, refetchForms, refetchSeen, refetchSurveyForms, refetchSurveys]);
+  const refresh = useCallback(
+    () =>
+      Promise.all([
+        refetch(),
+        refetchForms(),
+        refetchSurveys(),
+        refetchSurveyForms(),
+        refetchEvents(),
+        refetchSeen(),
+      ]),
+    [refetch, refetchEvents, refetchForms, refetchSeen, refetchSurveyForms, refetchSurveys],
+  );
+  // The spinner is for her pull; what l'equip tècnic publishes appears on the
+  // open screen by itself (RAPP-1013).
+  const { isPulling, onRefresh } = usePullRefresh(refresh);
+  useLiveRefresh(refresh);
 
   const onListLoad = useCallback(
     ({ elapsedTimeInMs }: { readonly elapsedTimeInMs: number }) => {
@@ -206,7 +216,7 @@ function HomeScreen() {
       style={styles.list}
       contentContainerStyle={contentContainerStyle}
       contentInsetAdjustmentBehavior="automatic"
-      refreshing={isRefetching && !isOffline}
+      refreshing={isPulling && !isOffline}
       onRefresh={onRefresh}
       onLoad={onListLoad}
       ListHeaderComponent={
