@@ -1,6 +1,7 @@
 import { DataTable } from '@/components/data-table/data-table';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { TableCard } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -14,6 +15,7 @@ import type {
   AttendanceOverviewSearch,
   AttendanceOverviewState,
 } from '@ramassa/shared/attendance';
+import { useAuth } from '@ramassa/shared/auth';
 import { resolveLocalizedText, type SupportedLanguage } from '@ramassa/shared/i18n';
 
 const noSorting: SortingState = [];
@@ -40,6 +42,8 @@ export function AttendanceOverview({
 }) {
   const { t, i18n } = useTranslation('attendance');
   const navigate = useNavigate({ from: '/attendance' });
+  const { permissions } = useAuth();
+  const canMark = permissions.has('attendance.mark');
   const language = (i18n.resolvedLanguage ?? 'ca') as SupportedLanguage;
   const dateFormatter = useMemo(
     () =>
@@ -103,19 +107,33 @@ export function AttendanceOverview({
         enableSorting: false,
         cell: ({ row }) => {
           const Icon = statusIcon(row.original.state);
+          const occurrenceId = row.original.occurrence_id;
           return (
-            <Badge
-              variant={row.original.state === 'complete' ? 'default' : 'outline'}
-              data-testid={`attendance-status-${row.original.occurrence_id}`}
-            >
-              <Icon aria-hidden="true" />
-              {t(statusKey(row.original.state))}
-            </Badge>
+            <div className="flex items-center justify-between gap-3">
+              <Badge
+                variant={row.original.state === 'complete' ? 'default' : 'outline'}
+                data-testid={`attendance-status-${occurrenceId}`}
+              >
+                <Icon aria-hidden="true" />
+                {t(statusKey(row.original.state))}
+              </Badge>
+              {canMark ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link
+                    to="/attendance/$occurrenceId"
+                    params={{ occurrenceId }}
+                    data-testid={`attendance-open-${occurrenceId}`}
+                  >
+                    {t('markAction')}
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
           );
         },
       },
     ],
-    [dateFormatter, language, t],
+    [canMark, dateFormatter, language, t],
   );
 
   return (
