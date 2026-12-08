@@ -74,7 +74,7 @@
   "statusActionDeactivate": "إلغاء التفعيل",
   "statusChangeFailed": "لم نتمكن من تغيير الحالة. حاولي مرة أخرى.",
   "notesEmpty": "لا توجد ملاحظات عن هذه المشاركة بعد.",
-  "notesAppendOnly": "لا يمكن تعديل الملاحظات أو حذفها: فهي سجل لما عرفه الفريق ومتى.",
+  "notesAppendOnly": "لا يمكن تعديل الملاحظات أو حذفها.",
   "noteAddLabel": "أضيفي ملاحظة",
   "noteAddPlaceholder": "ما الذي يستحق تذكّره من هذه المحادثة؟",
   "noteAddAction": "أضيفي الملاحظة",

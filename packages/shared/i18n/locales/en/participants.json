@@ -87,7 +87,7 @@
   "statusActionDeactivate": "Deactivate",
   "statusChangeFailed": "We could not change the status. Try again.",
   "notesEmpty": "There are no notes about this participant yet.",
-  "notesAppendOnly": "Notes cannot be edited or deleted: they are the record of what the team knew, and when.",
+  "notesAppendOnly": "Notes cannot be edited or deleted.",
   "noteAddLabel": "Add a note",
   "noteAddPlaceholder": "What is worth remembering from this conversation?",
   "noteAddAction": "Add the note",
