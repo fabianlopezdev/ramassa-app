@@ -49,5 +49,9 @@
   "moderationShow": "Show again",
   "moderationReports": "Reports: {{count}}",
   "moderationVideo": "Video",
+  "lightboxPrevious": "Previous",
+  "lightboxNext": "Next",
+  "lightboxClose": "Close",
+  "lightboxCounter": "{{position}} of {{total}}",
   "moderationFailed": "The action could not be completed."
 }

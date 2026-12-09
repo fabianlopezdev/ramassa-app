@@ -49,5 +49,9 @@
   "moderationShow": "إظهار من جديد",
   "moderationReports": "البلاغات: {{count}}",
   "moderationVideo": "فيديو",
+  "lightboxPrevious": "السابق",
+  "lightboxNext": "التالي",
+  "lightboxClose": "إغلاق",
+  "lightboxCounter": "{{position}} من {{total}}",
   "moderationFailed": "تعذّر إكمال الإجراء."
 }

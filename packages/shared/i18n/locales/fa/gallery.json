@@ -49,5 +49,9 @@
   "moderationShow": "نمایش دوباره",
   "moderationReports": "گزارش‌ها: {{count}}",
   "moderationVideo": "ویدیو",
+  "lightboxPrevious": "قبلی",
+  "lightboxNext": "بعدی",
+  "lightboxClose": "بستن",
+  "lightboxCounter": "{{position}} از {{total}}",
   "moderationFailed": "این کار انجام نشد."
 }

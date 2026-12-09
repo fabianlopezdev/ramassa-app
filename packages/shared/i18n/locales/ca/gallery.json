@@ -49,5 +49,9 @@
   "moderationShow": "Torna-ho a mostrar",
   "moderationReports": "Denúncies: {{count}}",
   "moderationVideo": "Vídeo",
+  "lightboxPrevious": "Anterior",
+  "lightboxNext": "Següent",
+  "lightboxClose": "Tanca",
+  "lightboxCounter": "{{position}} de {{total}}",
   "moderationFailed": "No s'ha pogut completar l'acció."
 }

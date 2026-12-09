@@ -8,6 +8,7 @@
  * moderation.
  */
 import { AuthenticatedMediaImage } from '@/components/content/authenticated-media-image';
+import { Lightbox, type LightboxItem } from '@/components/content/lightbox';
 import { GalleryUploadDialog } from '@/components/gallery/gallery-upload-dialog';
 import { EmptyState } from '@/components/layout/empty-state';
 import { Page, PageHeader } from '@/components/layout/page';
@@ -54,6 +55,24 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
     [i18n.resolvedLanguage],
   );
   const mediaWorkerUrl = adminClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL;
+  // The lightbox walks the photos the grid shows under the current filter, in
+  // its order. Videos stay out: the dashboard has no streamable link for them.
+  const lightboxItems = useMemo<LightboxItem[]>(
+    () =>
+      visible
+        .filter((item) => item.file_type === 'image')
+        .map((item) => ({
+          id: item.id,
+          objectKeyOrUrl: item.file_url,
+          alt: item.caption ?? t('mediaBy', { name: item.uploader_first_name }),
+          caption: item.caption,
+          details: `${t('mediaBy', { name: item.uploader_first_name })} · ${dateFormatter.format(new Date(item.created_at))}`,
+        })),
+    [dateFormatter, t, visible],
+  );
+  const [openPhotoId, setOpenPhotoId] = useState<string | null>(null);
+  const [lightboxOpener, setLightboxOpener] = useState<HTMLElement | null>(null);
+  const openPhotoIndex = lightboxItems.findIndex((photo) => photo.id === openPhotoId);
 
   async function run(itemId: string, action: () => Promise<void>) {
     setPendingId(itemId);
@@ -131,6 +150,25 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
                   <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-muted text-sm font-semibold text-neutral-600">
                     {preview === null || mediaWorkerUrl === undefined ? (
                       t('moderationVideo')
+                    ) : item.file_type === 'image' ? (
+                      <button
+                        type="button"
+                        data-testid={`gallery-open-${item.id}`}
+                        aria-label={t('openItem', { name: item.uploader_first_name })}
+                        onClick={(event) => {
+                          setLightboxOpener(event.currentTarget);
+                          setOpenPhotoId(item.id);
+                        }}
+                        className="h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        <AuthenticatedMediaImage
+                          objectKeyOrUrl={preview}
+                          mediaWorkerUrl={mediaWorkerUrl}
+                          accessToken={session?.access_token}
+                          alt={item.caption ?? t('mediaBy', { name: item.uploader_first_name })}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
                     ) : (
                       <AuthenticatedMediaImage
                         objectKeyOrUrl={preview}
@@ -210,6 +248,23 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
           })}
         </ol>
       </section>
+      {mediaWorkerUrl === undefined ? null : (
+        <Lightbox
+          items={lightboxItems}
+          index={openPhotoIndex === -1 ? null : openPhotoIndex}
+          onIndexChange={(nextIndex) => setOpenPhotoId(lightboxItems[nextIndex]?.id ?? null)}
+          onClose={() => setOpenPhotoId(null)}
+          labels={{
+            previous: t('lightboxPrevious'),
+            next: t('lightboxNext'),
+            close: t('lightboxClose'),
+            counter: (position, total) => t('lightboxCounter', { position, total }),
+          }}
+          mediaWorkerUrl={mediaWorkerUrl}
+          accessToken={session?.access_token}
+          returnFocusTo={lightboxOpener}
+        />
+      )}
     </Page>
   );
 }
