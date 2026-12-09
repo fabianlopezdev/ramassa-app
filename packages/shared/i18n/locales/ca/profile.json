@@ -18,6 +18,7 @@
   "languageRestartAction": "Reinicia ara",
   "languageRestartLater": "Més tard",
   "signOutAction": "Tanca la sessió",
+  "appVersion": "Versió",
   "deleteTitle": "Demanar esborrar les meves dades",
   "deleteIntro": "Pots demanar que esborrem tot el que guardem sobre tu. Ho farà l'equip de Ramassà i et respondrà.",
   "deleteReasonLabel": "Vols dir-nos per què? (opcional)",

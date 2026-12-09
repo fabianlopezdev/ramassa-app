@@ -18,6 +18,7 @@
   "languageRestartAction": "أعِد التشغيل الآن",
   "languageRestartLater": "لاحقًا",
   "signOutAction": "تسجيل الخروج",
+  "appVersion": "الإصدار",
   "deleteTitle": "طلب حذف بياناتي",
   "deleteIntro": "يمكنكِ أن تطلبي حذف كل ما نحتفظ به عنكِ. سيتولى ذلك فريق رماسا وسيرد عليكِ.",
   "deleteReasonLabel": "هل تودّين إخبارنا بالسبب؟ (اختياري)",

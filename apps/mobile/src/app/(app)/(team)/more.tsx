@@ -12,6 +12,7 @@ import { ScreenSection } from '@/components/layout/screen-section';
 import { screenContentClassName } from '@/components/layout/screen-spacing';
 import { withScreenEntrance } from '@/components/motion/screen-entrance';
 import { PreviewStartFailed, useStartPreview } from '@/components/preview/preview-as-player';
+import { AppVersionLine } from '@/components/profile/app-version-line';
 import { useTeamLayout } from '@/components/team/team-layout-context';
 import { TeamListRow } from '@/components/team/team-list-row';
 import { useGuardedLogout } from '@/lib/sign-out-guard';
@@ -175,6 +176,7 @@ function TeamMoreScreen() {
             </ScreenSection>
           ))}
           <PreviewStartFailed isShown={preview.hasFailed} />
+          <AppVersionLine />
         </ScrollView>
       </PageWidth>
     </SafeAreaView>

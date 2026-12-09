@@ -21,6 +21,7 @@ import { PublicOrganizationLogo } from '@/components/branding/public-organizatio
 import { ICON_LICENCE } from '@/components/icons/icon';
 import { RaisedHalfCard, RaisedHalfCardRow } from '@/components/layout/raised-half-card';
 import { RaisedIconCard } from '@/components/layout/raised-icon-card';
+import { AppVersionLine } from '@/components/profile/app-version-line';
 import { ProfileScreenFrame } from '@/components/profile/profile-screen-frame';
 import { logout } from '@/lib/auth';
 import { playerNavIcons } from '@/lib/player-nav-icons';
@@ -53,7 +54,8 @@ export default function ProfileScreen() {
     The credits, together and centred in the frame's footer, at the very
     bottom of the phone (RAPP-877): the club's logo (RAPP-907), the funder's
     logo under "Projecte finançat per" that the grant terms ask for (RAPP-64,
-    RAPP-1011), then the icon set's licence credit (RAPP-834). Small type takes
+    RAPP-1011), the icon set's licence credit (RAPP-834), and last the app
+    version with the date of its loaded update (RAPP-1020). Small type takes
     a tight line height, so a wrapped line stays close to the one above.
   */
   const credits = (
@@ -68,6 +70,7 @@ export default function ProfileScreen() {
       >
         {ICON_LICENCE.credit}
       </Text>
+      <AppVersionLine />
     </View>
   );
 
