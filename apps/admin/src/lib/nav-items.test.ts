@@ -164,6 +164,17 @@ test('Formulari de les entitats stays hidden for every permission while the enti
   ).toBe(false);
 });
 
+test('the groups put daily work first: the app, then forms, data and Organització last (RAPP-1017)', () => {
+  expect(STAFF_NAV_GROUPS.map((group) => group.id)).toEqual([
+    'top',
+    'app',
+    'forms',
+    'data',
+    'entities',
+    'organisation',
+  ]);
+});
+
 test('the menu groups by audience, and the app group mirrors the five tabs (RAPP-654, RAPP-999)', () => {
   const byGroup = Object.fromEntries(
     STAFF_NAV_GROUPS.map((group) => [
