@@ -35,9 +35,11 @@
   "documentsIntro": "Àrea privada per a assegurances, inventari i recursos de l'organització. Només el personal i l'administració hi tenen accés.",
   "documentSearch": "Cerca documents",
   "documentUpload": "Puja un document",
+  "chooseDocument": "Tria un document",
   "documentHelp": "PDF, JPG, PNG, WebP, DOC o DOCX. Màxim 10 MB.",
   "documentUploaded": "Document pujat.",
   "documentsEmpty": "No hi ha documents que coincideixin amb la cerca.",
+  "documentsNone": "Encara no hi ha cap document.",
   "download": "Descarrega",
   "fundingNotice": "El reconeixement del finançament de la Generalitat és obligatori i no es pot eliminar des d'aquesta configuració.",
   "team": {

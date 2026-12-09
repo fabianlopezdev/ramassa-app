@@ -1,8 +1,8 @@
+import { FilePicker } from '@/components/content/file-picker';
 import { PhotoFocusField } from '@/components/content/photo-focus-field';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PhotoFocus } from '@ramassa/shared/photo-focus';
 
@@ -61,32 +61,17 @@ export function ImageUploadField({
   const keys = { ...DEFAULT_LABEL_KEYS, ...labelKeys };
   const locked = disabled || state === 'uploading';
 
-  function selectImage(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (file !== undefined) onSelect(file);
-  }
-
   return (
     <Card asChild className="flex flex-col gap-3">
       <fieldset>
         <legend className="px-1 text-sm font-medium">{t(keys.legend)}</legend>
-        <label
-          aria-disabled={disabled ? true : undefined}
-          className={cn(
-            'flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-dashed px-4 text-sm font-medium hover:bg-muted',
-            disabled && 'cursor-not-allowed opacity-50 hover:bg-transparent',
-          )}
-        >
-          {t(keys.choose)}
-          <input
-            className="sr-only"
-            type="file"
-            data-testid={`${fieldId}-image`}
-            accept="image/jpeg,image/png,image/webp"
-            disabled={locked}
-            onChange={selectImage}
-          />
-        </label>
+        <FilePicker
+          label={t(keys.choose)}
+          accept="image/jpeg,image/png,image/webp"
+          onSelect={onSelect}
+          disabled={locked}
+          testId={`${fieldId}-image`}
+        />
         {state === 'uploading' ? (
           <p className="text-sm text-muted-foreground">{t(keys.uploading)}</p>
         ) : null}

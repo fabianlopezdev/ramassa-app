@@ -35,9 +35,11 @@
   "documentsIntro": "A private area for insurance, inventory, and organization resources. Only staff and administrators can access it.",
   "documentSearch": "Search documents",
   "documentUpload": "Upload a document",
+  "chooseDocument": "Choose a document",
   "documentHelp": "PDF, JPG, PNG, WebP, DOC, or DOCX. Maximum 10 MB.",
   "documentUploaded": "Document uploaded.",
   "documentsEmpty": "No documents match the search.",
+  "documentsNone": "There are no documents yet.",
   "download": "Download",
   "fundingNotice": "The Generalitat funding acknowledgment is mandatory and cannot be removed in these settings.",
   "team": {
