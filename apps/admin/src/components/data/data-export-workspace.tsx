@@ -1,5 +1,5 @@
 import { useStepUp } from '@/components/auth/step-up';
-import { AuditChanges } from '@/components/data/audit-changes';
+import { AuditChanges, useAuditValueText } from '@/components/data/audit-changes';
 import { Page } from '@/components/layout/page';
 import { FilterSelect } from '@/components/ui-patterns/filter-select';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { auditElementName } from '@/lib/audit-changes';
 import { auditFormLink, type AuditFormFacts } from '@/lib/audit-form-links';
 import { downloadExportCsv, downloadExportXlsx } from '@/lib/data-export-download';
 import type { DataExportSearch } from '@/lib/data-export-search';
@@ -210,6 +211,7 @@ async function loadAuditPage(
 /** What the row was done to: the type, then its name or title when it still exists. */
 function AuditTarget({ row, forms }: { readonly row: AuditRow; readonly forms: AuditForms }) {
   const { t, i18n } = useTranslation('admin');
+  const showValue = useAuditValueText();
   const language = (i18n.resolvedLanguage ?? 'ca') as SupportedLanguage;
   const title =
     row.target_title === null || row.target_title === undefined
@@ -240,6 +242,10 @@ function AuditTarget({ row, forms }: { readonly row: AuditRow; readonly forms: A
         </Link>
       );
   }
+  // A row the database names nothing for (a notification, a field, a screen) reads
+  // the title or name stored in its changes, when it has one.
+  const elementName = name === null ? auditElementName(row.changes) : null;
+  if (elementName !== null) name = showValue(elementName);
   return (
     <div className="grid gap-0.5">
       <span className="text-xs text-muted-foreground">

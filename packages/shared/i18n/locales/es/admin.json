@@ -413,7 +413,12 @@
     "start_date": "Fecha de inicio",
     "end_date": "Fecha de fin",
     "recipient_count": "Destinatarias",
-    "hidden": "Oculta"
+    "hidden": "Oculta",
+    "created": "Nuevo",
+    "version": "Versión",
+    "is_correction": "Corrección",
+    "body": "Texto",
+    "surface": "Apartado"
   },
   "menuBadge": {
     "incidents_one": "{{count}} incidente abierto",
