@@ -1,4 +1,3 @@
-import { DetailSection } from '@/components/detail/detail-section';
 import { BackLink } from '@/components/layout/back-link';
 import { Page } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
@@ -199,7 +198,11 @@ export function AttendanceOccurrenceReport({ sheet: loaded }: { readonly sheet: 
   );
 }
 
-export function ParticipantAttendanceReport({
+/**
+ * A participant's attendance history without card chrome: it is drawn as the
+ * "Assistència" panel inside the Activitat card (RAPP-1018).
+ */
+export function ParticipantAttendanceHistory({
   stats,
   history,
 }: {
@@ -213,7 +216,8 @@ export function ParticipantAttendanceReport({
     [language],
   );
   return (
-    <DetailSection title={t('participantHistoryTitle')} description={t('reportExcusedHelp')}>
+    <div className="flex flex-col gap-4" data-testid="participant-attendance-history">
+      <p className="text-start text-sm text-muted-foreground">{t('reportExcusedHelp')}</p>
       {stats === null ? (
         <p className="text-sm text-muted-foreground">{t('participantHistoryEmpty')}</p>
       ) : (
@@ -243,6 +247,6 @@ export function ParticipantAttendanceReport({
           </ul>
         </>
       )}
-    </DetailSection>
+    </div>
   );
 }
