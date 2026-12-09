@@ -2,7 +2,13 @@ import { ImageUploadField } from '@/components/content/image-upload-field';
 import { forumCategoryName } from '@/components/forum/forum-post-list';
 import { ErrorNotice } from '@/components/layout/error-notice';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
@@ -156,9 +162,16 @@ export function ForumPostComposer({
             focus={{ file, objectKey: null, value: focus, onChange: setFocus }}
           />
           {errorCode === null ? null : <ErrorNotice>{t(`errors:${errorCode}`)}</ErrorNotice>}
-          <Button type="submit" disabled={busy}>
-            {busy ? t('publishing') : t('publish')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={busy}>
+              {busy ? t('publishing') : t('publish')}
+            </Button>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={busy}>
+                {t('cancel')}
+              </Button>
+            </DialogClose>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

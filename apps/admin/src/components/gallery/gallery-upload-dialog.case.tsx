@@ -112,3 +112,13 @@ test('a photo still too heavy says why and keeps the text', async () => {
   expect((view.getByLabelText('Text opcional') as HTMLTextAreaElement).value).toBe('Partit');
   view.unmount();
 });
+
+test('"Cancel·la" closes the dialog and empties it', async () => {
+  const view = open();
+  fireEvent.change(view.getByLabelText('Text opcional'), { target: { value: 'Partit' } });
+  fireEvent.click(view.getByRole('button', { name: 'Cancel·la' }));
+  await waitFor(() => expect(view.queryByRole('dialog')).toBeNull());
+  fireEvent.click(view.getByRole('button', { name: 'Afegeix a la galeria' }));
+  expect((view.getByLabelText('Text opcional') as HTMLTextAreaElement).value).toBe('');
+  view.unmount();
+});

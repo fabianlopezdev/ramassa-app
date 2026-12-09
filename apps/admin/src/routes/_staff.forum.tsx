@@ -1,7 +1,7 @@
 import { ForumModeration } from '@/components/forum/forum-moderation';
 import { withMediaPlaceholders } from '@/lib/media-placeholders';
 import { supabase } from '@/lib/supabase';
-import { useLiveRoute } from '@/lib/use-live-route';
+import { keepRowsOnFailedRefresh, useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import {
@@ -22,24 +22,31 @@ const forumSearchSchema = z.object({
   post: z.uuid().optional().catch(undefined),
 });
 
+/** A failed timer refresh keeps the rows on screen (RAPP-1013). */
+const liveRows = keepRowsOnFailedRefresh();
+
 export const Route = createFileRoute('/_staff/forum')({
   ssr: false,
   validateSearch: forumSearchSchema,
   loaderDeps: ({ search }) => ({ post: search.post }),
-  loader: async ({ deps }) => {
-    const [queue, categories, posts, thread] = await Promise.all([
-      fetchForumModerationQueue(supabase),
-      fetchForumCategories(supabase),
-      fetchForumPosts(supabase),
-      deps.post === undefined
-        ? Promise.resolve(null)
-        : Promise.all([fetchForumPost(supabase, deps.post), fetchForumReplies(supabase, deps.post)])
-            .then(([post, replies]) => ({ post, replies }))
-            // A post that is gone or out of reach opens nothing.
-            .catch(() => null),
-    ]);
-    return withMediaPlaceholders({ queue, categories, posts, thread });
-  },
+  loader: (args) =>
+    liveRows(args, async ({ deps }) => {
+      const [queue, categories, posts, thread] = await Promise.all([
+        fetchForumModerationQueue(supabase),
+        fetchForumCategories(supabase),
+        fetchForumPosts(supabase),
+        deps.post === undefined
+          ? Promise.resolve(null)
+          : Promise.all([
+              fetchForumPost(supabase, deps.post),
+              fetchForumReplies(supabase, deps.post),
+            ])
+              .then(([post, replies]) => ({ post, replies }))
+              // A post that is gone or out of reach opens nothing.
+              .catch(() => null),
+      ]);
+      return withMediaPlaceholders({ queue, categories, posts, thread });
+    }),
   component: StaffForumPage,
 });
 

@@ -9,15 +9,19 @@ import { RequireAuth } from '@/components/auth/require-auth';
 import { StaffIncidentQueue } from '@/components/incidents/staff-incident-queue';
 import { INCIDENTS_PERMISSIONS } from '@/lib/nav-items';
 import { supabase } from '@/lib/supabase';
-import { useLiveRoute } from '@/lib/use-live-route';
+import { keepRowsOnFailedRefresh, useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
 import { fetchStaffIncidentReports } from '@ramassa/shared/incidents';
 
+/** A failed timer refresh keeps the rows on screen (RAPP-1013). */
+const liveRows = keepRowsOnFailedRefresh();
+
 export const Route = createFileRoute('/_staff/incidents')({
   ssr: false,
-  loader: async ({ abortController }) => ({
-    reports: await fetchStaffIncidentReports(supabase, abortController.signal),
-  }),
+  loader: (args) =>
+    liveRows(args, async ({ abortController }) => ({
+      reports: await fetchStaffIncidentReports(supabase, abortController.signal),
+    })),
   component: StaffIncidentsPage,
 });
 

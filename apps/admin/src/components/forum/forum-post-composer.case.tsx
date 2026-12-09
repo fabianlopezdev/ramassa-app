@@ -102,3 +102,12 @@ test('a category and a text create the post once and open its thread', async () 
   );
   view.unmount();
 });
+
+test('"Cancel·la" closes the composer without publishing', async () => {
+  const calls = createForumPost.mock.calls.length;
+  const view = open();
+  fireEvent.click(view.getByRole('button', { name: 'Cancel·la' }));
+  await waitFor(() => expect(view.queryByRole('dialog')).toBeNull());
+  expect(createForumPost.mock.calls.length).toBe(calls);
+  view.unmount();
+});
