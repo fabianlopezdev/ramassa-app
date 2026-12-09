@@ -38,7 +38,7 @@ import type { LanguageCode } from '@ramassa/shared/schemas';
 import { SECTION_COLOR_CHOICES } from '@ramassa/shared/section-colors';
 import { deleteMediaItem } from '@ramassa/shared/upload-client';
 
-export type ForumPageView = 'posts' | 'reports';
+type ForumPageView = 'posts' | 'reports';
 
 export interface ForumModerationProps {
   readonly queue: readonly ForumModerationQueueRow[];

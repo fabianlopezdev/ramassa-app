@@ -30,7 +30,7 @@ export function PageViewHeader({
   );
 }
 
-export function PageViewTabs({ entry }: { readonly entry: string }) {
+function PageViewTabs({ entry }: { readonly entry: string }) {
   const { t, i18n } = useTranslation('admin');
   const { permissions } = useAuth();
   const navigate = useNavigate();

@@ -3,7 +3,7 @@ import { useCallback, useEffect } from 'react';
 import { AppState } from 'react-native';
 
 /** How often an open screen asks again while she reads it. */
-export const LIVE_REFRESH_MS = 15_000;
+const LIVE_REFRESH_MS = 15_000;
 
 /**
  * A screen that shows what l'equip tècnic publishes asks again when it opens,

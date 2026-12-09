@@ -11,9 +11,9 @@
  */
 import { isSupportedLanguage, type LocalizedContent } from '@ramassa/shared/i18n';
 
-export type AuditChangeValue = string | number | boolean | null | LocalizedContent;
+type AuditChangeValue = string | number | boolean | null | LocalizedContent;
 
-export type AuditChangeLine =
+type AuditChangeLine =
   | { readonly kind: 'diff'; readonly key: string; readonly old: unknown; readonly new: unknown }
   | { readonly kind: 'protected'; readonly key: string }
   | {

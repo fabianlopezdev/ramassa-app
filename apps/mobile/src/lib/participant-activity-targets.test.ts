@@ -39,12 +39,9 @@ describe('what a timeline entry opens (X5)', () => {
     'forum_post',
     'mentoring',
     'incident',
-  ])(
-    '%s does not open for a reader without its permission',
-    (kind) => {
-      expect(activityTarget(kind, can('participants.view'))).toBeNull();
-    },
-  );
+  ])('%s does not open for a reader without its permission', (kind) => {
+    expect(activityTarget(kind, can('participants.view'))).toBeNull();
+  });
 
   test.each<ParticipantActivityKind>(['equipment', 'service_interest', 'referral_update'])(
     '%s has no target to open',

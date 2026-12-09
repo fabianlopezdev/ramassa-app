@@ -29,7 +29,7 @@ import { previewMode } from './supabase';
 
 const SIGNED_OUT = 'signed-out';
 
-export const ownPushNotificationsQueryKey = (userId: string | null) =>
+const ownPushNotificationsQueryKey = (userId: string | null) =>
   ['own-push-notifications', userId ?? SIGNED_OUT] as const;
 
 export interface PushSettings {
