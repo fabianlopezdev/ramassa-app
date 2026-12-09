@@ -5,7 +5,7 @@ import { NotFoundFallback } from '@/components/not-found-fallback';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ADMIN_META_DESCRIPTION } from '@/lib/admin-metadata';
 import { reportAuthError } from '@/lib/auth';
-import { createAdminI18n } from '@/lib/i18n';
+import { createAdminI18n, resolveClientLanguage } from '@/lib/i18n';
 import { getRequestLanguage } from '@/lib/request-language';
 import type { StaffAccessCache } from '@/lib/staff-route-guard';
 import { supabase } from '@/lib/supabase';
@@ -44,7 +44,12 @@ export const Route = createRootRouteWithContext<AdminRouterContext>()({
   }),
   // Resolved once per request on the server (cookie -> Accept-Language -> ca)
   // and dehydrated, so the client hydrates in the language the server rendered.
-  loader: () => getRequestLanguage(),
+  // A reload in the browser (every save calls router.invalidate) reads the same
+  // choice from the cookie and the browser and asks the server nothing: a failed
+  // request here put the whole root behind the error page, which dropped the
+  // signed-in session from memory and showed "Iniciant la sessió" for seconds
+  // after publishing (RAPP-1013). The page keeps the language it shows anyway.
+  loader: () => (typeof document === 'undefined' ? getRequestLanguage() : resolveClientLanguage()),
   notFoundComponent: NotFoundFallback,
   component: RootComponent,
 });

@@ -1,20 +1,24 @@
 import { EventsTable } from '@/components/content/events-table';
 import { supabase } from '@/lib/supabase';
-import { useLiveRoute } from '@/lib/use-live-route';
+import { keepRowsOnFailedRefresh, useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
 import { eventSearchSchema, fetchEventCategories, fetchEvents } from '@ramassa/shared/events';
+
+/** A failed timer refresh keeps the rows on screen (RAPP-1013). */
+const liveRows = keepRowsOnFailedRefresh();
 
 export const Route = createFileRoute('/_staff/content/events/')({
   ssr: false,
   validateSearch: eventSearchSchema,
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => {
-    const [page, categories] = await Promise.all([
-      fetchEvents(supabase, deps),
-      fetchEventCategories(supabase),
-    ]);
-    return { page, categories };
-  },
+  loader: (args) =>
+    liveRows(args, async ({ deps }) => {
+      const [page, categories] = await Promise.all([
+        fetchEvents(supabase, deps),
+        fetchEventCategories(supabase),
+      ]);
+      return { page, categories };
+    }),
   component: EventsPage,
 });
 

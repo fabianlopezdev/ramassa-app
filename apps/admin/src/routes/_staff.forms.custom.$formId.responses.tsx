@@ -9,20 +9,24 @@ import { CustomFormResponsesPage } from '@/components/custom-forms/form-response
 import { loadCustomForm } from '@/lib/custom-forms';
 import { CUSTOM_FORMS_PERMISSIONS } from '@/lib/nav-items';
 import { supabase } from '@/lib/supabase';
-import { useLiveRoute } from '@/lib/use-live-route';
+import { keepRowsOnFailedRefresh, useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
 import { customFormById, fetchSurveyResults } from '@ramassa/shared/intake-builder';
 
+/** A failed timer refresh keeps the rows on screen (RAPP-1013). */
+const liveRows = keepRowsOnFailedRefresh();
+
 export const Route = createFileRoute('/_staff/forms/custom/$formId/responses')({
   ssr: false,
-  loader: async ({ params }) => {
-    const data = await loadCustomForm(params.formId);
-    // A survey's answers, for its results (RAPP-929).
-    const isSurvey = customFormById(data.intakeCatalog, params.formId)?.kind === 'survey';
-    const surveyRows =
-      isSurvey && data.canReadResponses ? await fetchSurveyResults(supabase, params.formId) : [];
-    return { data, surveyRows };
-  },
+  loader: (args) =>
+    liveRows(args, async ({ params }) => {
+      const data = await loadCustomForm(params.formId);
+      // A survey's answers, for its results (RAPP-929).
+      const isSurvey = customFormById(data.intakeCatalog, params.formId)?.kind === 'survey';
+      const surveyRows =
+        isSurvey && data.canReadResponses ? await fetchSurveyResults(supabase, params.formId) : [];
+      return { data, surveyRows };
+    }),
   component: CustomFormResponsesRoute,
 });
 

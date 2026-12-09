@@ -1,3 +1,4 @@
+import { AuthLoading } from '@/components/auth/auth-loading';
 import { ControlCenterHeader } from '@/components/auth/control-center-header';
 import {
   EmailOtpExistingCodeForm,
@@ -10,6 +11,7 @@ import { SecondFactorScreen } from '@/components/auth/second-factor-screen';
 import { usePublicBrandingReady } from '@/components/branding/organization-branding-provider';
 import { LanguageChoiceRow } from '@/components/language-choice-row';
 import { Button } from '@/components/ui/button';
+import { isSignInPending } from '@/lib/login-pending';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { publicOrganizationLogoUrl } from '@/lib/organization-slug';
 import { roleLandingPath } from '@/lib/role-landing';
@@ -41,10 +43,23 @@ type LoginMode = 'otp' | 'existing-code' | 'password';
 function LoginPage() {
   const { t } = useTranslation(['admin', 'auth', 'common']);
   const brandingReady = usePublicBrandingReady();
-  const { session, role, needsSecondFactor } = useAuth();
+  const { session, role, needsSecondFactor, isLoading, isResolvingProfile } = useAuth();
   const search = Route.useSearch();
   const [mode, setMode] = useState<LoginMode>(search.code === 1 ? 'existing-code' : 'otp');
   const [sentToEmail, setSentToEmail] = useState<string | null>(null);
+
+  // A stored session is still being read: the form would flash for a
+  // signed-in member on her way to her landing (RAPP-1013).
+  if (
+    isSignInPending({
+      isLoading,
+      hasSession: session !== null,
+      hasRole: role !== null,
+      isResolvingProfile,
+    })
+  ) {
+    return <AuthLoading label={t('auth:signingIn')} />;
+  }
 
   // Already signed in (a resolved role): send them to their landing. A role
   // with no admin home (a player) gets the terminal no-access state instead of
