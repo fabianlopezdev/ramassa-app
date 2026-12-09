@@ -13,6 +13,8 @@ export interface FilePickerProps {
   readonly label: string;
   readonly accept: string;
   readonly onSelect: (file: File) => void;
+  /** Given, the picker takes several files at once and hands them all here (RAPP-1015). */
+  readonly onSelectMany?: (files: File[]) => void;
   readonly appearance?: 'dropzone' | 'button';
   readonly disabled?: boolean;
   readonly testId?: string;
@@ -25,8 +27,16 @@ export function FilePicker({
   appearance = 'dropzone',
   disabled = false,
   testId,
+  onSelectMany,
 }: FilePickerProps) {
   function selectFile(event: ChangeEvent<HTMLInputElement>) {
+    if (onSelectMany !== undefined) {
+      const files = Array.from(event.target.files ?? []);
+      // Emptied so choosing the same photo again still reports a change.
+      event.target.value = '';
+      if (files.length > 0) onSelectMany(files);
+      return;
+    }
     const file = event.target.files?.[0];
     if (file !== undefined) onSelect(file);
   }
@@ -48,6 +58,7 @@ export function FilePicker({
         type="file"
         data-testid={testId}
         accept={accept}
+        multiple={onSelectMany !== undefined}
         disabled={disabled}
         onChange={selectFile}
       />

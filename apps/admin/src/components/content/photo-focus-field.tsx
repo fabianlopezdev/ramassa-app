@@ -44,7 +44,7 @@ function percent(value: number): string {
 }
 
 /** A local link for a photo picked from the computer, released when it changes. */
-function useFileObjectUrl(file: File | null): string | null {
+export function useFileObjectUrl(file: File | null): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (file === null) {
