@@ -7,7 +7,13 @@ import { ImageUploadField } from '@/components/content/image-upload-field';
 import { ErrorNotice } from '@/components/layout/error-notice';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
@@ -197,9 +203,16 @@ export function GalleryUploadDialog() {
                 : `${t('uploadFailed')} ${t(`errors:${errorCode}`)}`}
             </ErrorNotice>
           )}
-          <Button type="submit" disabled={file === null || uploading || !consent}>
-            {t('publish')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={file === null || uploading || !consent}>
+              {t('publish')}
+            </Button>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={uploading}>
+                {t('cancel')}
+              </Button>
+            </DialogClose>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
