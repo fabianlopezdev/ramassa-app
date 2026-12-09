@@ -413,7 +413,12 @@
     "start_date": "Start date",
     "end_date": "End date",
     "recipient_count": "Recipients",
-    "hidden": "Hidden"
+    "hidden": "Hidden",
+    "created": "New",
+    "version": "Version",
+    "is_correction": "Correction",
+    "body": "Text",
+    "surface": "Section"
   },
   "menuBadge": {
     "incidents_one": "{{count}} open incident",

@@ -45,3 +45,60 @@ test('keys no line shows open as full data on request', () => {
   fireEvent.click(view.getByRole('button', { name: 'Full data' }));
   expect(view.container.textContent).toContain('"screens"');
 });
+
+test('a form publish reads in Catalan with no raw key or id in the cell', () => {
+  const view = render(
+    withI18n(
+      <AuditChanges
+        changes={{
+          asked: 1,
+          season: '10030000-0000-4000-8300-000000000009',
+          version: 1,
+          is_correction: false,
+        }}
+        fieldLabels={{}}
+      />,
+    ),
+  );
+  const lines = [...view.container.querySelectorAll('dl > div')].map((line) => line.textContent);
+  expect(lines).toEqual(['Destinatàries:1', 'Versió:1', 'Correcció:No']);
+  expect(view.container.textContent).not.toContain('10030000');
+  expect(view.getByRole('button', { name: 'Dades completes' })).toBeDefined();
+});
+
+test('a form created reads with the words of the forms screen', () => {
+  const view = render(
+    withI18n(
+      <AuditChanges
+        changes={{
+          kind: 'other',
+          audience: 'all',
+          deadline: '2026-12-20',
+          mandatory: 'optional',
+          repeats_each_season: true,
+          name: { ca: 'Formulari de suggeriments', es: 'Formulario de sugerencias' },
+        }}
+        fieldLabels={{}}
+      />,
+      'es',
+    ),
+  );
+  const text = view.container.textContent ?? '';
+  expect(text).toContain('Formulario de sugerencias');
+  expect(text).not.toContain('optional');
+  expect(text).not.toContain('2026-12-20');
+  expect(view.queryByRole('button')).toBeNull();
+});
+
+test('a notification to a custom group names its audience', () => {
+  const view = render(
+    withI18n(
+      <AuditChanges
+        changes={{ template_id: null, audience_kind: 'custom_group', recipient_count: 3 }}
+        fieldLabels={{}}
+      />,
+    ),
+  );
+  const lines = [...view.container.querySelectorAll('dl > div')].map((line) => line.textContent);
+  expect(lines).toEqual(['Públic:Grup personalitzat', 'Destinatàries:3']);
+});

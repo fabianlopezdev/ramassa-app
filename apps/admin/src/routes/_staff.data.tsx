@@ -17,7 +17,8 @@ function DataPage() {
     <RequireAuth allow={['staff', 'admin']} anyPermission={DATA_PERMISSIONS}>
       <DataExportWorkspace
         search={search}
-        onSearchChange={(next) => void navigate({ search: next })}
+        // A filter keeps the reader where she is on the page (RAPP-1003).
+        onSearchChange={(next) => void navigate({ search: next, resetScroll: false })}
       />
     </RequireAuth>
   );
