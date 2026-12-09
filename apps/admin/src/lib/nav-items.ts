@@ -114,12 +114,16 @@ export const STAFF_NAV_PARENTS = {
   contact: { labelKey: 'nav:tabs.chat', icon: MessageCircle },
 } as const satisfies Record<StaffNavParentId, { labelKey: string; icon: LucideIcon }>;
 
-/** The groups in menu order; the top group has no label. */
+/**
+ * The groups in menu order; the top group has no label. Daily work comes first:
+ * the app's group sits right under the top rows, then forms, data and, last,
+ * the settings of Organització (RAPP-1017).
+ */
 export const STAFF_NAV_GROUPS = [
   { id: 'top', labelKey: null, icon: null },
+  { id: 'app', labelKey: 'nav:staff.groups.app', icon: Smartphone },
   { id: 'forms', labelKey: 'nav:staff.groups.forms', icon: Files },
   { id: 'data', labelKey: 'nav:staff.groups.data', icon: Table2 },
-  { id: 'app', labelKey: 'nav:staff.groups.app', icon: Smartphone },
   { id: 'entities', labelKey: 'nav:staff.groups.entities', icon: Handshake },
   { id: 'organisation', labelKey: 'nav:staff.groups.organisation', icon: Landmark },
 ] as const satisfies readonly {

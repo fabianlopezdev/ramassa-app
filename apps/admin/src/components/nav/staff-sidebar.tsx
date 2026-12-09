@@ -2,6 +2,7 @@ import { FundingCredit } from '@/components/branding/funding-credit';
 import { OrganizationBrand } from '@/components/branding/organization-brand';
 import { PreviewAsPlayer } from '@/components/content/preview-as-player';
 import { MenuCountBadge } from '@/components/nav/menu-count-badge';
+import { staffNavFolds } from '@/components/nav/nav-fold-memory';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Sidebar,
@@ -569,43 +570,23 @@ function NavItemRow({
 // The sidebar's width transition lasts 200 ms (`duration-200` in ui/sidebar.tsx).
 const SIDEBAR_SETTLE_MS = 250;
 
-const FOLD_STORAGE_KEY = 'ramassa.staff-nav.folded';
-
-function readFolded(): readonly string[] {
-  try {
-    const raw = window.localStorage.getItem(FOLD_STORAGE_KEY);
-    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((key) => typeof key === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeFolded(keys: readonly string[]) {
-  try {
-    window.localStorage.setItem(FOLD_STORAGE_KEY, JSON.stringify(keys));
-  } catch {
-    // A blocked store only means the menu opens unfolded next time.
-  }
-}
-
 /**
- * Whether a menu fold is open (RAPP-702): open by default, remembered per
- * browser, opened again when it holds the page she is on, and always open in
- * the icon rail, where the labels are gone and the icons are the only way in.
+ * Whether a menu fold is open (RAPP-702, RAPP-1017): after a reload only the
+ * folds on the path to the current page are open; what she opens or closes by
+ * hand stays until the next reload; a fold opens again when she moves to a page
+ * inside it; and every fold is open in the icon rail, where the labels are gone
+ * and the icons are the only way in.
  */
 function useFoldState(key: string, holdsActive: boolean): [boolean, (open: boolean) => void] {
   const { state, isMobile } = useSidebar();
-  const [isFolded, setIsFolded] = useState(false);
-  useEffect(() => setIsFolded(readFolded().includes(key)), [key]);
-  useEffect(() => {
-    if (holdsActive) setIsFolded(false);
-  }, [holdsActive]);
-  const isRail = state === 'collapsed' && !isMobile;
+  const [isOpen, setIsOpenState] = useState(() => staffNavFolds.isOpen(key, holdsActive));
   const setOpen = (open: boolean) => {
-    setIsFolded(!open);
-    const others = readFolded().filter((each) => each !== key);
-    writeFolded(open ? others : [...others, key]);
+    staffNavFolds.setOpen(key, open);
+    setIsOpenState(open);
   };
-  return [isRail || !isFolded, setOpen];
+  useEffect(() => {
+    setIsOpenState(staffNavFolds.followActive(key, holdsActive));
+  }, [key, holdsActive]);
+  const isRail = state === 'collapsed' && !isMobile;
+  return [isRail || isOpen, setOpen];
 }
