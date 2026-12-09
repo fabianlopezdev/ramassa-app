@@ -12,6 +12,7 @@
   "repliesCount": "{{count}} ردود",
   "repliesCount_one": "{{count}} رد",
   "repliesCount_other": "{{count}} ردود",
+  "noReplies": "لا توجد ردود بعد.",
   "newReplies": "{{count}} ردود جديدة",
   "newReplies_one": "{{count}} رد جديد",
   "newReplies_other": "{{count}} رد جديد",

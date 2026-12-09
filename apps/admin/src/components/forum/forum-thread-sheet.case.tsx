@@ -79,10 +79,15 @@ const SECOND = '00000000-0000-4000-8020-000000000002';
 const HIDDEN = '00000000-0000-4000-8020-000000000003';
 const replies = [reply(FIRST, 1, null), reply(SECOND, 2, FIRST), reply(HIDDEN, 3, null, 'hidden')];
 
-function show() {
+function show(
+  thread: {
+    readonly post: ForumPostRow;
+    readonly replies: readonly ForumReplyRow[];
+  } = { post, replies },
+) {
   return render(
     <I18nextProvider i18n={createAdminI18n('ca')}>
-      <ForumThreadSheet thread={{ post, replies }} categories={[]} />
+      <ForumThreadSheet thread={thread} categories={[]} />
     </I18nextProvider>,
   );
 }
@@ -118,5 +123,21 @@ test('without forum.moderate nobody sees "Respon"', () => {
   permissions = new Set(['gallery.moderate']);
   const view = show();
   expect(view.queryAllByRole('button', { name: 'Respon' })).toHaveLength(0);
+  view.unmount();
+});
+
+test('a post without answers says so, and a pinned post shows Destacada', () => {
+  const view = show({ post: { ...post, is_pinned: true }, replies: [] });
+  expect(view.getByTestId('forum-thread-no-replies').textContent).toBe(
+    'Encara no hi ha cap resposta.',
+  );
+  expect(view.getByText('Destacada')).not.toBeNull();
+  view.unmount();
+});
+
+test('a post with answers shows no empty text and no Destacada when not pinned', () => {
+  const view = show();
+  expect(view.queryByTestId('forum-thread-no-replies')).toBeNull();
+  expect(view.queryByText('Destacada')).toBeNull();
   view.unmount();
 });

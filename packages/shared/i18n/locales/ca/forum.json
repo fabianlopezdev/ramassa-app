@@ -12,6 +12,7 @@
   "repliesCount": "{{count}} respostes",
   "repliesCount_one": "{{count}} resposta",
   "repliesCount_other": "{{count}} respostes",
+  "noReplies": "Encara no hi ha cap resposta.",
   "newReplies": "{{count}} respostes noves",
   "newReplies_one": "{{count}} resposta nova",
   "newReplies_other": "{{count}} respostes noves",

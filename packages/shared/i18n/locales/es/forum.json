@@ -12,6 +12,7 @@
   "repliesCount": "{{count}} respuestas",
   "repliesCount_one": "{{count}} respuesta",
   "repliesCount_other": "{{count}} respuestas",
+  "noReplies": "Todavía no hay ninguna respuesta.",
   "newReplies": "{{count}} respuestas nuevas",
   "newReplies_one": "{{count}} respuesta nueva",
   "newReplies_other": "{{count}} respuestas nuevas",
