@@ -53,5 +53,9 @@
   "moderationShow": "Affiche de nouveau",
   "moderationReports": "Signalements : {{count}}",
   "moderationVideo": "Vidéo",
+  "lightboxPrevious": "Précédente",
+  "lightboxNext": "Suivante",
+  "lightboxClose": "Fermer",
+  "lightboxCounter": "{{position}} sur {{total}}",
   "moderationFailed": "Impossible de terminer l’action."
 }

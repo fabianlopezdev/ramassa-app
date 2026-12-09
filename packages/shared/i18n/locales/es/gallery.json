@@ -53,5 +53,9 @@
   "moderationShow": "Volver a mostrar",
   "moderationReports": "Denuncias: {{count}}",
   "moderationVideo": "Vídeo",
+  "lightboxPrevious": "Anterior",
+  "lightboxNext": "Siguiente",
+  "lightboxClose": "Cerrar",
+  "lightboxCounter": "{{position}} de {{total}}",
   "moderationFailed": "No se ha podido completar la acción."
 }
