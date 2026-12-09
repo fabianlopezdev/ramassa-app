@@ -8,7 +8,7 @@
 
 import { DetailSection } from '@/components/detail/detail-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   activityDetailKey,
@@ -21,6 +21,12 @@ import {
 
 export interface ParticipantActivityProps {
   readonly entries: readonly ParticipantActivityEntry[];
+  /**
+   * The attendance report, for staff allowed to see it. When given it fills the
+   * "Assistència" panel in place of the generic attendance rows, so the history
+   * shows under its own filter only (RAPP-1018).
+   */
+  readonly attendancePanel?: ReactNode;
 }
 
 /**
@@ -48,7 +54,7 @@ const ACTIVITY_FILTERS: readonly ParticipantActivityFilter[] = [
   ...SHOWN_PARTICIPANT_ACTIVITY_KINDS,
 ];
 
-export function ParticipantActivity({ entries }: ParticipantActivityProps) {
+export function ParticipantActivity({ entries, attendancePanel }: ParticipantActivityProps) {
   const { t, i18n } = useTranslation([
     'participants',
     'attendance',
@@ -97,7 +103,9 @@ export function ParticipantActivity({ entries }: ParticipantActivityProps) {
         <div ref={panelsRef} style={heldHeight > 0 ? { minHeight: heldHeight } : undefined}>
           {ACTIVITY_FILTERS.map((activityFilter) => (
             <TabsContent key={activityFilter} value={activityFilter}>
-              {shown.length === 0 ? (
+              {activityFilter === 'attendance' && attendancePanel !== undefined ? (
+                attendancePanel
+              ) : shown.length === 0 ? (
                 <p className="text-start text-sm text-muted-foreground">{t('activityEmpty')}</p>
               ) : (
                 <ol className="flex flex-col gap-3">

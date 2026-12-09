@@ -14,7 +14,7 @@
  * instead of as an optimistic edit that looks saved and is not.
  */
 
-import { ParticipantAttendanceReport } from '@/components/attendance/attendance-report';
+import { ParticipantAttendanceHistory } from '@/components/attendance/attendance-report';
 import { loadAuthenticatedMediaObjectUrl } from '@/components/content/authenticated-media-image';
 import { BackLink } from '@/components/layout/back-link';
 import { Page } from '@/components/layout/page';
@@ -476,10 +476,17 @@ export function ParticipantDetail({
               forceMount
               className="flex flex-col gap-6 data-[state=inactive]:hidden"
             >
-              {permissions.has('attendance.reports') ? (
-                <ParticipantAttendanceReport stats={attendanceStats} history={attendanceHistory} />
-              ) : null}
-              <ParticipantActivity entries={activity} />
+              <ParticipantActivity
+                entries={activity}
+                attendancePanel={
+                  permissions.has('attendance.reports') ? (
+                    <ParticipantAttendanceHistory
+                      stats={attendanceStats}
+                      history={attendanceHistory}
+                    />
+                  ) : undefined
+                }
+              />
             </TabsContent>
           </>
         ) : null}
