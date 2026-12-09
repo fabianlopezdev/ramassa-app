@@ -5,13 +5,25 @@ import {
   raisedSurfaceWrapperStyle,
   useRaisedChoiceFaceStyle,
 } from '@/components/layout/raised-surface';
+import {
+  SEGMENT_LABEL_FULL_SIZE,
+  useSharedLabelFit,
+} from '@/components/layout/use-shared-label-fit';
 import { PressableDepth } from '@/components/motion/pressable-depth';
 import { SelectionTransition } from '@/components/motion/selection-transition';
 import { continuousCorners } from '@/lib/continuous-corners';
+import type { SegmentLabelFit } from '@/lib/segment-label-fit';
 import { formatUnreadBadge } from '@/lib/unread-badge';
 import { useCapToBaselineTrim } from '@/lib/use-cap-to-baseline-trim';
 import { memo, useCallback, useMemo, type JSX } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import { tokens } from '@ramassa/shared/tokens';
 
 /**
@@ -42,6 +54,11 @@ import { tokens } from '@ramassa/shared/tokens';
  * made the bar lose the height of an icon above its label. While any option
  * has a count, the bar keeps room above itself, so the circle is never cut
  * off by what holds it.
+ *
+ * Every label of one bar shares one font size (RAPP-1024): the full size on a
+ * wide phone, and on a narrow one the size at which the widest label fits its
+ * option on one line, so no word breaks inside itself and no option shows a
+ * size of its own. `useSharedLabelFit` measures the labels and picks it.
  */
 export interface SegmentedControlOption<Key extends string> {
   readonly key: Key;
@@ -59,6 +76,8 @@ const { shadowInlineOffset, shadowBlockOffset } = tokens.languageChoice;
 /** From this many options, the icon goes above the label. */
 const STACKED_LAYOUT_MIN_OPTIONS = 3;
 const OPTION_ICON_SIZE = tokens.fontSize['2xl'];
+/** The `border` of an option, on each side at most. */
+const OPTION_BORDER_WIDTH = 1;
 
 // The bar's outer corners belong to its first and last options, matching the
 // `rounded-lg` of the edge under the bar.
@@ -86,6 +105,9 @@ interface SegmentedControlOptionViewProps<Key extends string> extends SegmentedC
   readonly faceStyle: StyleProp<ViewStyle>;
   /** Those outer corners alone, so the yellow fill keeps inside the border. */
   readonly cornerStyle: StyleProp<ViewStyle>;
+  /** The size every label of the bar shares, and how many lines it may take. */
+  readonly labelSizeStyle: TextStyle;
+  readonly labelMaxLines: SegmentLabelFit['maxLines'];
   readonly languageFontClass: string;
   readonly onSelect: (key: Key) => void;
 }
@@ -101,6 +123,8 @@ const SegmentedControlOptionView = memo(function SegmentedControlOptionView<Key 
   isStacked,
   faceStyle,
   cornerStyle,
+  labelSizeStyle,
+  labelMaxLines,
   languageFontClass,
   onSelect,
 }: Omit<SegmentedControlOptionViewProps<Key>, 'key'> & { readonly optionKey: Key }) {
@@ -145,10 +169,10 @@ const SegmentedControlOptionView = memo(function SegmentedControlOptionView<Key 
       )}
       <View className="shrink flex-row items-center justify-center gap-xs">
         <Text
-          numberOfLines={2}
+          numberOfLines={labelMaxLines}
           onTextLayout={isStacked ? labelTrim.onTextLayout : undefined}
-          style={isStacked ? labelTrim.style : undefined}
-          className={`shrink text-center text-lg font-bold ${
+          style={[labelSizeStyle, isStacked ? labelTrim.style : undefined]}
+          className={`shrink text-center font-bold ${
             isSelected ? 'text-neutral-900' : 'text-primary-dark'
           } ${languageFontClass}`}
         >
@@ -224,11 +248,27 @@ export function SegmentedControl<Key extends string>({
     [choiceFaceStyle, isStacked, stackedEdgeStyle],
   );
   const lastIndex = options.length - 1;
+  const hasSideIcon = !isStacked && options.some((option) => option.symbol !== undefined);
+  const labelFit = useSharedLabelFit({
+    labels: options.map((option) => option.label),
+    barEndInset: shadowInlineOffset,
+    labelInset:
+      2 * OPTION_BORDER_WIDTH +
+      2 * tokens.spacing.sm +
+      (hasSideIcon ? OPTION_ICON_SIZE + tokens.spacing.sm : 0),
+    languageFontClass,
+  });
+  const labelSizeStyle = useMemo(
+    () => ({ fontSize: SEGMENT_LABEL_FULL_SIZE * labelFit.fit.scale }),
+    [labelFit.fit.scale],
+  );
   const hasMarks = options.some(
     (option) => option.count !== undefined && formatUnreadBadge(option.count) !== null,
   );
   const bar = (
     <View
+      ref={labelFit.barRef}
+      onLayout={labelFit.onBarLayout}
       testID={testID}
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
@@ -248,10 +288,13 @@ export function SegmentedControl<Key extends string>({
           isLast={index === lastIndex}
           isStacked={isStacked}
           {...positionStyles[optionPosition(index, lastIndex)]}
+          labelSizeStyle={labelSizeStyle}
+          labelMaxLines={labelFit.fit.maxLines}
           languageFontClass={languageFontClass}
           onSelect={onSelect}
         />
       ))}
+      {labelFit.measureLayer}
     </View>
   );
   if (!hasMarks) return bar;
