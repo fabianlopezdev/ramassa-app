@@ -29,7 +29,9 @@ export type PushContentType =
   // A form the team created asks her (RAPP-700): its name is the title, the link her response.
   | 'custom_form'
   // A player reported an incident (RAPP-973): the team's push, with no content and no name.
-  | 'incident_report';
+  | 'incident_report'
+  // Sent from the dashboard page "Notificacions push" (RAPP-1013): the team's words per language.
+  | 'targeted_notification';
 export type LocalizedPushText = Readonly<Partial<Record<PushLanguage, string>>>;
 
 export interface PushContent {
