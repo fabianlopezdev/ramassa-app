@@ -108,6 +108,8 @@ test('the entity filter, the referral numbers and the entities card wait for the
   expect(view.queryByText(/impactReferrals|impactReferralConversion|Referral/)).toBeNull();
   expect(view.queryByText(/impactEntitiesTitle|Collaborating entities/)).toBeNull();
   expect(view.queryByText('Entity Alpha')).toBeNull();
+  expect(view.queryByText(/impactActivityTitle|Community and referrals/)).toBeNull();
+  expect(view.getByRole('heading', { name: 'nav:tabs.community' })).toBeTruthy();
 });
 
 const categoryId = '62000000-0000-4000-8600-000000000001';
