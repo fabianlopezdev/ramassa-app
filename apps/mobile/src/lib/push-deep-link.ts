@@ -113,8 +113,18 @@ export function shouldOpenPushDetail(input: {
   readonly isNavigationReady: boolean;
   /** Her area and permissions are known, live or remembered. */
   readonly isAccessKnown: boolean;
+  /**
+   * The area's stack is mounted, so the screen opens over its start screen and
+   * going back lands there (RAPP-1023). Before it mounts, the screen would be
+   * the only one in the area.
+   */
+  readonly isAreaNavigatorMounted: boolean;
 }): boolean {
   return (
-    input.hasSession && !input.needsOnboarding && input.isNavigationReady && input.isAccessKnown
+    input.hasSession &&
+    !input.needsOnboarding &&
+    input.isNavigationReady &&
+    input.isAccessKnown &&
+    input.isAreaNavigatorMounted
   );
 }

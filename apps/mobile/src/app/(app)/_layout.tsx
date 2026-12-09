@@ -10,6 +10,7 @@ import { NativeModalScope } from '@/components/motion/native-modal-scope';
 import { screenEntranceLayout } from '@/components/motion/screen-entrance';
 import { PushPermissionRationale } from '@/components/push-permission-rationale';
 import { areaHome, awaitsSecondFactor, teamScreens } from '@/lib/account-area';
+import { setAreaNavigatorMounted } from '@/lib/area-navigator-mounted';
 import { useAuthorizationStatus } from '@/lib/authorization';
 import { useMyCustomForms } from '@/lib/custom-forms';
 import { useLaunchSplashDone } from '@/lib/launch-splash-state';
@@ -44,6 +45,19 @@ const noSwipeBackOptions = { gestureEnabled: false, fullScreenGestureEnabled: fa
 // A gallery photo opens over its item screen on black and fades in and out;
 // the lightbox closes itself on a drag or its close button (RAPP-913).
 const photoLightboxOptions = { presentation: 'transparentModal', animation: 'fade' } as const;
+
+/**
+ * Rendered beside the Stack, so its effect runs after the Stack has mounted in
+ * the same commit. A notification tap waits for it, then opens over the start
+ * screen instead of becoming the only screen of the area (RAPP-1023).
+ */
+function AreaNavigatorMountedSignal() {
+  useEffect(() => {
+    setAreaNavigatorMounted(true);
+    return () => setAreaNavigatorMounted(false);
+  }, []);
+  return null;
+}
 
 export default function AppLayout() {
   const { user } = useAuth();
@@ -508,6 +522,7 @@ function AppNavigator() {
           {/* signing-mode-off:end */}
         </Stack>
       </ShellOfflineFrame>
+      <AreaNavigatorMountedSignal />
       {isTeam && permissions.has('attendance.mark') && userId !== null ? (
         <AttendanceSyncWorker userId={userId} />
       ) : null}

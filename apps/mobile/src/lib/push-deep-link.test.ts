@@ -108,6 +108,7 @@ describe('push detail routes', () => {
       needsOnboarding: false,
       isNavigationReady: true,
       isAccessKnown: true,
+      isAreaNavigatorMounted: true,
     };
 
     expect(shouldOpenPushDetail(ready)).toBe(true);
@@ -115,6 +116,19 @@ describe('push detail routes', () => {
     expect(shouldOpenPushDetail({ ...ready, needsOnboarding: true })).toBe(false);
     expect(shouldOpenPushDetail({ ...ready, isNavigationReady: false })).toBe(false);
     expect(shouldOpenPushDetail({ ...ready, isAccessKnown: false })).toBe(false);
+  });
+
+  test('a closed app opens the screen only once the area stack is mounted, so back reaches the start screen (RAPP-1023)', () => {
+    const ready = {
+      hasSession: true,
+      needsOnboarding: false,
+      isNavigationReady: true,
+      isAccessKnown: true,
+      isAreaNavigatorMounted: true,
+    };
+
+    expect(shouldOpenPushDetail({ ...ready, isAreaNavigatorMounted: false })).toBe(false);
+    expect(shouldOpenPushDetail(ready)).toBe(true);
   });
 });
 

@@ -1,4 +1,5 @@
 import { areaHome } from '@/lib/account-area';
+import { useAreaNavigatorMounted } from '@/lib/area-navigator-mounted';
 import {
   pushDetailQueryRoot,
   pushReferralUpdateId,
@@ -68,6 +69,7 @@ export function PushNotificationResponseHandler() {
   const { width } = useWindowDimensions();
   const hasSession = session !== null;
   const navigationState = useRootNavigationState();
+  const isAreaNavigatorMounted = useAreaNavigatorMounted();
   const [pending, setPending] = useState<PendingPushDetail | null>(null);
   const handledResponseIds = useRef(new Set<string>());
   const access = useMemo<PushRouteAccess>(
@@ -118,6 +120,7 @@ export function PushNotificationResponseHandler() {
         needsOnboarding,
         isNavigationReady: navigationState?.key !== undefined,
         isAccessKnown: KNOWN_AREAS.has(area),
+        isAreaNavigatorMounted,
       })
     ) {
       return;
@@ -138,7 +141,15 @@ export function PushNotificationResponseHandler() {
       refetchType: 'all',
     });
     void referralTarget(pending.data, access, route).then((target) => router.push(target));
-  }, [access, area, hasSession, navigationState?.key, needsOnboarding, pending]);
+  }, [
+    access,
+    area,
+    hasSession,
+    isAreaNavigatorMounted,
+    navigationState?.key,
+    needsOnboarding,
+    pending,
+  ]);
 
   return null;
 }
