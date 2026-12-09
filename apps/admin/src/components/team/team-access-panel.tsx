@@ -37,6 +37,7 @@ import { useTranslation } from 'react-i18next';
 import type { StaffMember } from '@ramassa/shared/organization-settings';
 import {
   membersUsingPreset,
+  permissionTextKey,
   presetWithinReach,
   sameCodes,
   shownPermissionsByArea,
@@ -84,9 +85,6 @@ export interface TeamAccessPanelProps {
 }
 
 type Message = ToastMessage;
-
-/** i18next reads `.` as nesting, so a permission code is keyed with `_`. */
-const permissionKey = (code: PermissionCode) => code.replace('.', '_');
 
 export function TeamAccessPanel({
   members,
@@ -852,10 +850,12 @@ function PermissionToggles({
                 data-testid={`permission-${code}`}
               />
               <span>
-                <span className="font-medium">{t(`permissions.${permissionKey(code)}.label`)}</span>
+                <span className="font-medium">
+                  {t(`permissions.${permissionTextKey(code)}.label`)}
+                </span>
                 <br />
                 <span className="text-muted-foreground">
-                  {t(`permissions.${permissionKey(code)}.description`)}
+                  {t(`permissions.${permissionTextKey(code)}.description`)}
                 </span>
               </span>
             </label>

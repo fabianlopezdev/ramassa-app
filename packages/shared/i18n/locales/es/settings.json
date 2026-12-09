@@ -123,6 +123,14 @@
       "label": "Ver datos sensibles",
       "description": "También los cuatro campos cifrados: dirección, código postal, teléfono y número de documento."
     },
+    "participants_view_health": {
+      "label": "Ver datos de salud",
+      "description": "También las respuestas de salud: la respuesta médica de la autorización de la temporada y las preguntas de salud."
+    },
+    "consents_collect": {
+      "label": "Recoger firmas",
+      "description": "Hacer firmar la autorización de la temporada en la tableta y registrar consentimientos dados o retirados."
+    },
     "participants_notes": {
       "label": "Notas del equipo",
       "description": "Leer y escribir las notas internas del equipo sobre una participante."

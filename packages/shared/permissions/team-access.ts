@@ -227,6 +227,12 @@ export function permissionsByArea(): readonly {
   }));
 }
 
+/**
+ * The `settings:permissions.<key>` entry that holds a permission's label and
+ * description. i18next reads `.` as nesting, so the code is keyed with `_`.
+ */
+export const permissionTextKey = (code: PermissionCode): string => code.replace('.', '_');
+
 /** The areas the toggle lists draw; the entities area waits for the entities (RAPP-997). */
 export function shownPermissionsByArea(): ReturnType<typeof permissionsByArea> {
   return permissionsByArea().filter(({ area }) => ENTITIES_ENABLED || area !== 'entities');

@@ -123,6 +123,14 @@
       "label": "Veure dades sensibles",
       "description": "També els quatre camps xifrats: adreça, codi postal, telèfon i número de document."
     },
+    "participants_view_health": {
+      "label": "Veure dades de salut",
+      "description": "També les respostes de salut: la resposta mèdica de l'autorització de la temporada i les preguntes de salut."
+    },
+    "consents_collect": {
+      "label": "Recollir signatures",
+      "description": "Fer signar l'autorització de la temporada a la tauleta i registrar consentiments donats o retirats."
+    },
     "participants_notes": {
       "label": "Notes de l'equip",
       "description": "Llegir i escriure les notes internes de l'equip sobre una participant."

@@ -123,6 +123,14 @@
       "label": "See sensitive details",
       "description": "Also the four encrypted fields: address, postal code, phone and document number."
     },
+    "participants_view_health": {
+      "label": "See health details",
+      "description": "Also the health answers: the medical answer in the season authorization and the health questions."
+    },
+    "consents_collect": {
+      "label": "Collect signatures",
+      "description": "Have the season authorization signed on the tablet and record consents given or withdrawn."
+    },
     "participants_notes": {
       "label": "Team notes",
       "description": "Read and write the team's internal notes on a participant."
