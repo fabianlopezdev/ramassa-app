@@ -519,11 +519,21 @@ function NavItemRow({
       ? null
       : t(ATTENTION_LABEL_KEYS[kind], { count });
   const name = countName === null ? label : `${label}, ${countName}`;
-  // The current page's entry scrolls into sight in the open menu and in the rail (RAPP-999).
+  // The current page's entry scrolls into sight in the open menu and in the rail
+  // (RAPP-999), on a route change and when the menu opens or folds to icons. The
+  // second scroll runs once the sidebar's width transition has settled.
   const linkRef = useRef<HTMLAnchorElement>(null);
+  const { state: sidebarState } = useSidebar();
   useEffect(() => {
-    if (isActive) linkRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [isActive]);
+    const link = linkRef.current;
+    if (!isActive || link === null) return;
+    link.scrollIntoView({ block: 'nearest' });
+    const timer = window.setTimeout(
+      () => link.scrollIntoView({ block: 'nearest' }),
+      SIDEBAR_SETTLE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [isActive, sidebarState]);
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -555,6 +565,9 @@ function NavItemRow({
     </SidebarMenuItem>
   );
 }
+
+// The sidebar's width transition lasts 200 ms (`duration-200` in ui/sidebar.tsx).
+const SIDEBAR_SETTLE_MS = 250;
 
 const FOLD_STORAGE_KEY = 'ramassa.staff-nav.folded';
 

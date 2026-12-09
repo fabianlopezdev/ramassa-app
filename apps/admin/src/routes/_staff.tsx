@@ -40,7 +40,9 @@ function StaffLayout() {
   return (
     <RequireAuth allow={STAFF_ROLES}>
       <DesignRoleGate>
-        <SidebarProvider>
+        {/* The layout renders only in the browser (ssr false), so a reload reads the
+          folded menu back from the cookie the sidebar writes (RAPP-999). */}
+        <SidebarProvider defaultOpen={!document.cookie.includes('sidebar_state=false')}>
           <RouteFocusManager targetId="main-content" />
           <StaffSidebar />
           {/* SidebarInset renders the page's single `main` landmark, so child
