@@ -135,3 +135,11 @@ test('both rows split name and value like every Fitxa row, the action at the end
     expect(valueColumn.lastElementChild?.contains(view.getByTestId(`${row}-action`))).toBe(true);
   }
 });
+
+test('Estat draws like every Fitxa card: an icon before the title, rows inset (RAPP-995)', () => {
+  const view = render(section({}));
+  const card = view.getByTestId('participant-status-section');
+  expect(card.querySelector('header svg')).not.toBeNull();
+  expect(card.querySelector('ul')?.className).toContain('px-5');
+  expect(view.getByTestId('participant-status-active-columns').className).not.toContain('px-5');
+});

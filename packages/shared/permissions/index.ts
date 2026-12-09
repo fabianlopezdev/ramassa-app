@@ -15,6 +15,7 @@ export {
   fetchTeamAccess,
   membersUsingPreset,
   permissionsByArea,
+  permissionTextKey,
   presetWithinReach,
   restorePermissionPresetDefault,
   sameCodes,

@@ -182,7 +182,12 @@ export function ForumThreadSheet({
                   avatarKey={cards.get(post.author_id)?.avatarKey}
                   date={post.created_at}
                 />
-                {categoryLabel === null ? null : <Badge variant="secondary">{categoryLabel}</Badge>}
+                <div className="flex flex-wrap items-center gap-2">
+                  {post.is_pinned ? <Badge variant="outline">{t('pinned')}</Badge> : null}
+                  {categoryLabel === null ? null : (
+                    <Badge variant="secondary">{categoryLabel}</Badge>
+                  )}
+                </div>
               </div>
               <p dir="auto" className="whitespace-pre-wrap text-start text-sm">
                 {post.visibility === 'deleted' || post.content === null
@@ -206,6 +211,14 @@ export function ForumThreadSheet({
                   })
                 : null}
             </article>
+            {entries.length === 0 ? (
+              <p
+                className="text-start text-sm text-muted-foreground"
+                data-testid="forum-thread-no-replies"
+              >
+                {t('noReplies')}
+              </p>
+            ) : null}
             <ol className="space-y-4" data-testid="forum-thread-replies">
               {entries.map((entry) => (
                 <li key={entry.reply.id} className="space-y-3">

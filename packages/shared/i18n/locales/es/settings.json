@@ -35,9 +35,11 @@
   "documentsIntro": "Área privada para seguros, inventario y recursos de la organización. Solo el personal y la administración tienen acceso.",
   "documentSearch": "Buscar documentos",
   "documentUpload": "Subir un documento",
+  "chooseDocument": "Elige un documento",
   "documentHelp": "PDF, JPG, PNG, WebP, DOC o DOCX. Máximo 10 MB.",
   "documentUploaded": "Documento subido.",
   "documentsEmpty": "No hay documentos que coincidan con la búsqueda.",
+  "documentsNone": "Todavía no hay ningún documento.",
   "download": "Descargar",
   "fundingNotice": "El reconocimiento de la financiación de la Generalitat es obligatorio y no se puede eliminar desde esta configuración.",
   "team": {
@@ -122,6 +124,14 @@
     "participants_view_sensitive": {
       "label": "Ver datos sensibles",
       "description": "También los cuatro campos cifrados: dirección, código postal, teléfono y número de documento."
+    },
+    "participants_view_health": {
+      "label": "Ver datos de salud",
+      "description": "También las respuestas de salud: la respuesta médica de la autorización de la temporada y las preguntas de salud."
+    },
+    "consents_collect": {
+      "label": "Recoger firmas",
+      "description": "Hacer firmar la autorización de la temporada en la tableta y registrar consentimientos dados o retirados."
     },
     "participants_notes": {
       "label": "Notas del equipo",

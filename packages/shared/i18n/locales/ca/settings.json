@@ -35,9 +35,11 @@
   "documentsIntro": "Àrea privada per a assegurances, inventari i recursos de l'organització. Només el personal i l'administració hi tenen accés.",
   "documentSearch": "Cerca documents",
   "documentUpload": "Puja un document",
+  "chooseDocument": "Tria un document",
   "documentHelp": "PDF, JPG, PNG, WebP, DOC o DOCX. Màxim 10 MB.",
   "documentUploaded": "Document pujat.",
   "documentsEmpty": "No hi ha documents que coincideixin amb la cerca.",
+  "documentsNone": "Encara no hi ha cap document.",
   "download": "Descarrega",
   "fundingNotice": "El reconeixement del finançament de la Generalitat és obligatori i no es pot eliminar des d'aquesta configuració.",
   "team": {
@@ -122,6 +124,14 @@
     "participants_view_sensitive": {
       "label": "Veure dades sensibles",
       "description": "També els quatre camps xifrats: adreça, codi postal, telèfon i número de document."
+    },
+    "participants_view_health": {
+      "label": "Veure dades de salut",
+      "description": "També les respostes de salut: la resposta mèdica de l'autorització de la temporada i les preguntes de salut."
+    },
+    "consents_collect": {
+      "label": "Recollir signatures",
+      "description": "Fer signar l'autorització de la temporada a la tauleta i registrar consentiments donats o retirats."
     },
     "participants_notes": {
       "label": "Notes de l'equip",

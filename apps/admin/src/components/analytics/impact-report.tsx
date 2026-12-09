@@ -200,7 +200,8 @@ export function ImpactReport({ report }: { readonly report: ImpactReport }) {
         <Card asChild>
           <section>
             <CardTitle asChild>
-              <h3>{t('impactActivityTitle')}</h3>
+              {/* Without the entities the card holds only the forum (RAPP-997). */}
+              <h3>{ENTITIES_ENABLED ? t('impactActivityTitle') : t('nav:tabs.community')}</h3>
             </CardTitle>
             <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
               <div>

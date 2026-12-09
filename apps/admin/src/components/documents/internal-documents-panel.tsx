@@ -5,6 +5,7 @@
  */
 
 import { loadAuthenticatedMediaObjectUrl } from '@/components/content/authenticated-media-image';
+import { FilePicker } from '@/components/content/file-picker';
 import { MessageToast } from '@/components/layout/message-toast';
 import { Page, PageHeader } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,8 @@ import {
 } from '@/components/ui/table';
 import { fileContentType } from '@/lib/file-content-type';
 import { mediaWorkerUrl } from '@/lib/media-worker';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Search } from 'lucide-react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppError } from '@ramassa/shared/errors';
 import type { InternalDocument } from '@ramassa/shared/organization-settings';
@@ -45,6 +47,11 @@ interface InternalDocumentsPanelProps {
 
 type PendingAction = 'document' | 'download';
 
+const SEARCH_DEBOUNCE_MS = 300;
+
+const DOCUMENT_TYPES =
+  'application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
 export function InternalDocumentsPanel({
   documents,
   documentQuery,
@@ -57,8 +64,17 @@ export function InternalDocumentsPanel({
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [query, setQuery] = useState(documentQuery);
+  const [file, setFile] = useState<File | null>(null);
+  const searchId = useId();
 
   useEffect(() => setQuery(documentQuery), [documentQuery]);
+
+  // The list follows the typing, as the participants search does.
+  useEffect(() => {
+    if (query.trim() === documentQuery.trim()) return;
+    const timer = setTimeout(() => void onSearchDocuments(query), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query, documentQuery, onSearchDocuments]);
 
   async function run(action: PendingAction, operation: () => Promise<void>, success?: string) {
     setPending(action);
@@ -78,9 +94,7 @@ export function InternalDocumentsPanel({
 
   function submitDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const file = new FormData(form).get('document');
-    if (!(file instanceof File) || file.size === 0) return;
+    if (file === null || file.size === 0) return;
     void run(
       'document',
       async () => {
@@ -99,7 +113,7 @@ export function InternalDocumentsPanel({
           contentType,
           fileSize: file.size,
         });
-        form.reset();
+        setFile(null);
       },
       t('documentUploaded'),
     );
@@ -128,43 +142,58 @@ export function InternalDocumentsPanel({
       <MessageToast message={message} onClose={() => setMessage(null)} />
 
       <form
-        className="flex gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           void onSearchDocuments(query);
         }}
       >
-        <Input
-          aria-label={t('documentSearch')}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Button type="submit" variant="outline">
-          {t('documentSearch')}
-        </Button>
+        <Field>
+          <FieldLabel htmlFor={searchId} className="sr-only">
+            {t('documentSearch')}
+          </FieldLabel>
+          <div className="relative">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              id={searchId}
+              type="search"
+              value={query}
+              placeholder={t('documentSearch')}
+              className="ps-9"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+        </Field>
       </form>
       <Card asChild className="grid gap-3">
         <form onSubmit={submitDocument} data-testid="document-upload-form">
           <Field>
-            <FieldLabel htmlFor="internal-document-file">{t('documentUpload')}</FieldLabel>
-            <Input
-              id="internal-document-file"
-              name="document"
-              type="file"
-              required
-              accept="application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <FilePicker
+                appearance="button"
+                label={t('chooseDocument')}
+                accept={DOCUMENT_TYPES}
+                onSelect={setFile}
+                disabled={pending !== null}
+                testId="internal-document-file"
+              />
+              <Button type="submit" disabled={pending !== null || file === null}>
+                {pending === 'document' ? t('working') : t('documentUpload')}
+              </Button>
+              {photoHandoff}
+              {file === null ? null : (
+                <span className="min-w-0 truncate text-sm text-muted-foreground">{file.name}</span>
+              )}
+            </div>
             <FieldDescription>{t('documentHelp')}</FieldDescription>
           </Field>
-          <Button type="submit" className="w-fit" disabled={pending !== null}>
-            {pending === 'document' ? t('working') : t('documentUpload')}
-          </Button>
         </form>
       </Card>
-      {photoHandoff}
       {documents.length === 0 ? (
         <Card asChild className="text-sm text-muted-foreground">
-          <p>{t('documentsEmpty')}</p>
+          <p>{documentQuery.trim().length === 0 ? t('documentsNone') : t('documentsEmpty')}</p>
         </Card>
       ) : (
         <TableCard>

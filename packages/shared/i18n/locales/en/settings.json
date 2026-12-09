@@ -35,9 +35,11 @@
   "documentsIntro": "A private area for insurance, inventory, and organization resources. Only staff and administrators can access it.",
   "documentSearch": "Search documents",
   "documentUpload": "Upload a document",
+  "chooseDocument": "Choose a document",
   "documentHelp": "PDF, JPG, PNG, WebP, DOC, or DOCX. Maximum 10 MB.",
   "documentUploaded": "Document uploaded.",
   "documentsEmpty": "No documents match the search.",
+  "documentsNone": "There are no documents yet.",
   "download": "Download",
   "fundingNotice": "The Generalitat funding acknowledgment is mandatory and cannot be removed in these settings.",
   "team": {
@@ -122,6 +124,14 @@
     "participants_view_sensitive": {
       "label": "See sensitive details",
       "description": "Also the four encrypted fields: address, postal code, phone and document number."
+    },
+    "participants_view_health": {
+      "label": "See health details",
+      "description": "Also the health answers: the medical answer in the season authorization and the health questions."
+    },
+    "consents_collect": {
+      "label": "Collect signatures",
+      "description": "Have the season authorization signed on the tablet and record consents given or withdrawn."
     },
     "participants_notes": {
       "label": "Team notes",

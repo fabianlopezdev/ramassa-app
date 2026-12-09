@@ -10,7 +10,6 @@
  * level in the layout).
  */
 
-import { EditorSection } from '@/components/layout/editor-section';
 import { answerSourceText } from '@/components/participants/answer-source';
 import {
   CustomAnswerValueView,
@@ -20,6 +19,7 @@ import {
   FieldAnswerEditor,
   type FieldAnswerChanges,
 } from '@/components/participants/field-answer-editor';
+import { FitxaSection } from '@/components/participants/fitxa-section';
 import { ProfileAnswerRow, type RowChoice } from '@/components/participants/profile-answer-row';
 import { Button } from '@/components/ui/button';
 import {
@@ -96,9 +96,9 @@ export function ProfileSection({
     );
   const isEditingSection = showEditors || fields.some((field) => field.id === context.editingId);
   return (
-    <EditorSection
+    <FitxaSection
       title={textIn(section.title, language)}
-      leading={<Icon aria-hidden className="size-5 text-primary" />}
+      icon={Icon}
       actions={
         canEditSection ? (
           <Button
@@ -116,21 +116,17 @@ export function ProfileSection({
           </Button>
         ) : undefined
       }
-      isFlush
-      className="[&>header]:mx-5 [&>header]:px-0"
       testId={`fitxa-section-${section.key}`}
     >
-      <ul className="flex flex-col divide-y px-5 py-2">
-        {fields.map((field) => (
-          <FitxaFieldRow
-            key={field.id}
-            field={field}
-            context={context}
-            showEditAction={isEditingSection}
-          />
-        ))}
-      </ul>
-    </EditorSection>
+      {fields.map((field) => (
+        <FitxaFieldRow
+          key={field.id}
+          field={field}
+          context={context}
+          showEditAction={isEditingSection}
+        />
+      ))}
+    </FitxaSection>
   );
 }
 
