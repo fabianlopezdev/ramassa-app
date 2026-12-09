@@ -8,7 +8,7 @@
 
 import { DetailSection } from '@/components/detail/detail-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   activityDetailKey,
@@ -59,6 +59,15 @@ export function ParticipantActivity({ entries }: ParticipantActivityProps) {
   ]);
   const locale = i18n.resolvedLanguage ?? 'ca';
   const [filter, setFilter] = useState<ParticipantActivityFilter>('all');
+  // The list keeps the tallest height it has had, so a filter with fewer rows never
+  // shortens the page under the reader and sends her back to the top (RAPP-1003).
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const [heldHeight, setHeldHeight] = useState(0);
+  function pickFilter(next: ParticipantActivityFilter) {
+    const height = panelsRef.current?.offsetHeight ?? 0;
+    setHeldHeight((held) => Math.max(held, height));
+    setFilter(next);
+  }
 
   const shown = filterParticipantActivity(entries, filter);
   const titleText = (entry: ParticipantActivityEntry) => {
@@ -74,7 +83,7 @@ export function ParticipantActivity({ entries }: ParticipantActivityProps) {
     <DetailSection title={t('sectionActivity')} description={t('activityIntro')}>
       <Tabs
         value={filter}
-        onValueChange={(next) => setFilter(next as ParticipantActivityFilter)}
+        onValueChange={(next) => pickFilter(next as ParticipantActivityFilter)}
         className="gap-4"
       >
         <TabsList variant="line" className="flex-wrap">
@@ -85,36 +94,38 @@ export function ParticipantActivity({ entries }: ParticipantActivityProps) {
           ))}
         </TabsList>
 
-        {ACTIVITY_FILTERS.map((activityFilter) => (
-          <TabsContent key={activityFilter} value={activityFilter}>
-            {shown.length === 0 ? (
-              <p className="text-start text-sm text-muted-foreground">{t('activityEmpty')}</p>
-            ) : (
-              <ol className="flex flex-col gap-3">
-                {shown.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="flex flex-col gap-0.5"
-                    data-testid={`participant-activity-${entry.kind}-${entry.id}`}
-                  >
-                    <p className="text-start text-sm font-medium">{titleText(entry)}</p>
-                    <p className="text-start text-xs text-muted-foreground">
-                      {t(ACTIVITY_LABEL_KEYS[entry.kind])}
-                      {' · '}
-                      {new Date(entry.occurred_at).toLocaleString(locale)}
-                    </p>
-                    {entry.detail === null ? null : (
-                      <p className="text-start text-sm text-muted-foreground">
-                        {/* Most sources store a code the catalogs translate. */}
-                        {detailText(entry)}
+        <div ref={panelsRef} style={heldHeight > 0 ? { minHeight: heldHeight } : undefined}>
+          {ACTIVITY_FILTERS.map((activityFilter) => (
+            <TabsContent key={activityFilter} value={activityFilter}>
+              {shown.length === 0 ? (
+                <p className="text-start text-sm text-muted-foreground">{t('activityEmpty')}</p>
+              ) : (
+                <ol className="flex flex-col gap-3">
+                  {shown.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex flex-col gap-0.5"
+                      data-testid={`participant-activity-${entry.kind}-${entry.id}`}
+                    >
+                      <p className="text-start text-sm font-medium">{titleText(entry)}</p>
+                      <p className="text-start text-xs text-muted-foreground">
+                        {t(ACTIVITY_LABEL_KEYS[entry.kind])}
+                        {' · '}
+                        {new Date(entry.occurred_at).toLocaleString(locale)}
                       </p>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </TabsContent>
-        ))}
+                      {entry.detail === null ? null : (
+                        <p className="text-start text-sm text-muted-foreground">
+                          {/* Most sources store a code the catalogs translate. */}
+                          {detailText(entry)}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </TabsContent>
+          ))}
+        </div>
       </Tabs>
     </DetailSection>
   );

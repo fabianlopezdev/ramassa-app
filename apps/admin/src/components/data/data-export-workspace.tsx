@@ -220,7 +220,13 @@ function AuditTarget({ row }: { readonly row: AuditRow }) {
   );
 }
 
-function AuditTable({ page }: { readonly page: AuditLogPage | null }) {
+function AuditTable({
+  page,
+  isLoading,
+}: {
+  readonly page: AuditLogPage | null;
+  readonly isLoading: boolean;
+}) {
   const { t, i18n } = useTranslation('admin');
   const language = i18n.resolvedLanguage ?? 'ca';
   const dateFormatter = useMemo(
@@ -242,7 +248,7 @@ function AuditTable({ page }: { readonly page: AuditLogPage | null }) {
     return <p className="text-sm text-muted-foreground">{t('auditEmpty')}</p>;
   const cell = 'align-top break-words whitespace-normal';
   return (
-    <TableCard>
+    <TableCard aria-busy={isLoading} className={isLoading ? 'opacity-60' : undefined}>
       <Table className="table-fixed">
         <colgroup>
           <col className="w-36" />
@@ -309,6 +315,7 @@ export function DataExportWorkspace({
   const [notice, setNotice] = useState<string | null>(null);
   const [auditPage, setAuditPage] = useState<AuditLogPage | null>(null);
   const [auditError, setAuditError] = useState(false);
+  const [auditLoading, setAuditLoading] = useState(true);
   const [actors, setActors] = useState<readonly AuditLogActor[]>([]);
   const startId = useId();
   const endId = useId();
@@ -359,7 +366,9 @@ export function DataExportWorkspace({
 
   useEffect(() => {
     let cancelled = false;
-    setAuditPage(null);
+    // The rows on screen stay until the new ones arrive, so the page keeps its height
+    // and the reader keeps her place (RAPP-1003).
+    setAuditLoading(true);
     setAuditError(false);
     void safeAsync(() =>
       fetchAuditLogPage(supabase, {
@@ -374,6 +383,7 @@ export function DataExportWorkspace({
       }),
     ).then((result) => {
       if (cancelled) return;
+      setAuditLoading(false);
       if (result.ok) setAuditPage(result.value);
       else setAuditError(true);
     });
@@ -548,7 +558,7 @@ export function DataExportWorkspace({
             {t('auditFailed')}
           </p>
         ) : (
-          <AuditTable page={auditPage} />
+          <AuditTable page={auditPage} isLoading={auditLoading} />
         )}
         {auditPage?.has_more &&
         auditPage.next_cursor_created_at !== null &&
