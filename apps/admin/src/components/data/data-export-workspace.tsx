@@ -16,6 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { auditFormLink, type AuditFormFacts } from '@/lib/audit-form-links';
 import { downloadExportCsv, downloadExportXlsx } from '@/lib/data-export-download';
 import type { DataExportSearch } from '@/lib/data-export-search';
 import { isReversedPeriod, isUsableOpenPeriod } from '@/lib/date-period';
@@ -174,9 +175,40 @@ function FullExportControls({
 }
 
 type AuditRow = AuditLogPage['rows'][number];
+type AuditForms = ReadonlyMap<string, AuditFormFacts>;
+const NO_AUDIT_FORMS: AuditForms = new Map();
+
+/**
+ * The kind of each form a page's rows name, so a row opens the page where that
+ * form is edited. A failed read leaves the titles without a link.
+ */
+async function fetchAuditForms(page: AuditLogPage): Promise<AuditForms> {
+  const ids = [
+    ...new Set(
+      page.rows.filter((row) => row.target_type === 'custom_form').map((row) => row.target_id),
+    ),
+  ];
+  if (ids.length === 0) return NO_AUDIT_FORMS;
+  const { data, error } = await supabase
+    .from('custom_forms')
+    .select('id, kind, system_key')
+    .in('id', ids);
+  if (error) return NO_AUDIT_FORMS;
+  return new Map(
+    data.map((form) => [form.id, { id: form.id, kind: form.kind, systemKey: form.system_key }]),
+  );
+}
+
+/** One page of the audit log with the forms its rows name. */
+async function loadAuditPage(
+  request: Parameters<typeof fetchAuditLogPage>[1],
+): Promise<{ readonly page: AuditLogPage; readonly forms: AuditForms }> {
+  const page = await fetchAuditLogPage(supabase, request);
+  return { page, forms: await fetchAuditForms(page) };
+}
 
 /** What the row was done to: the type, then its name or title when it still exists. */
-function AuditTarget({ row }: { readonly row: AuditRow }) {
+function AuditTarget({ row, forms }: { readonly row: AuditRow; readonly forms: AuditForms }) {
   const { t, i18n } = useTranslation('admin');
   const language = (i18n.resolvedLanguage ?? 'ca') as SupportedLanguage;
   const title =
@@ -197,19 +229,17 @@ function AuditTarget({ row }: { readonly row: AuditRow }) {
       </Link>
     );
   else if (row.target_name) name = row.target_name;
-  else if (title !== undefined)
+  else if (title !== undefined) {
+    const link = row.target_type === 'custom_form' ? auditFormLink(forms.get(row.target_id)) : null;
     name =
-      row.target_type === 'custom_form' ? (
-        <Link
-          to="/forms/custom/$formId"
-          params={{ formId: row.target_id }}
-          className="font-medium underline-offset-4 hover:underline"
-        >
+      link === null ? (
+        title
+      ) : (
+        <Link {...link} className="font-medium underline-offset-4 hover:underline">
           {title}
         </Link>
-      ) : (
-        title
       );
+  }
   return (
     <div className="grid gap-0.5">
       <span className="text-xs text-muted-foreground">
@@ -222,9 +252,11 @@ function AuditTarget({ row }: { readonly row: AuditRow }) {
 
 function AuditTable({
   page,
+  forms,
   isLoading,
 }: {
   readonly page: AuditLogPage | null;
+  readonly forms: AuditForms;
   readonly isLoading: boolean;
 }) {
   const { t, i18n } = useTranslation('admin');
@@ -284,7 +316,7 @@ function AuditTable({
                   {t(auditActionLabelKey(row.action), { defaultValue: row.action })}
                 </TableCell>
                 <TableCell className={cell}>
-                  <AuditTarget row={row} />
+                  <AuditTarget row={row} forms={forms} />
                 </TableCell>
                 <TableCell className={cell}>
                   <AuditChanges changes={row.changes} fieldLabels={row.field_labels} />
@@ -314,6 +346,7 @@ export function DataExportWorkspace({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [auditPage, setAuditPage] = useState<AuditLogPage | null>(null);
+  const [auditForms, setAuditForms] = useState<AuditForms>(NO_AUDIT_FORMS);
   const [auditError, setAuditError] = useState(false);
   const [auditLoading, setAuditLoading] = useState(true);
   const [actors, setActors] = useState<readonly AuditLogActor[]>([]);
@@ -371,7 +404,7 @@ export function DataExportWorkspace({
     setAuditLoading(true);
     setAuditError(false);
     void safeAsync(() =>
-      fetchAuditLogPage(supabase, {
+      loadAuditPage({
         ...(search.actor === undefined ? {} : { actorId: search.actor }),
         ...(search.action === undefined ? {} : { action: search.action }),
         ...(search.targetType === undefined ? {} : { targetType: search.targetType }),
@@ -384,8 +417,10 @@ export function DataExportWorkspace({
     ).then((result) => {
       if (cancelled) return;
       setAuditLoading(false);
-      if (result.ok) setAuditPage(result.value);
-      else setAuditError(true);
+      if (result.ok) {
+        setAuditPage(result.value.page);
+        setAuditForms(result.value.forms);
+      } else setAuditError(true);
     });
     return () => {
       cancelled = true;
@@ -405,8 +440,11 @@ export function DataExportWorkspace({
     if (result.ok) {
       const exportData = result.value;
       setNotice(t('exportComplete', { count: exportData.rows.length }));
-      const refreshed = await safeAsync(() => fetchAuditLogPage(supabase, {}));
-      if (refreshed.ok) setAuditPage(refreshed.value);
+      const refreshed = await safeAsync(() => loadAuditPage({}));
+      if (refreshed.ok) {
+        setAuditPage(refreshed.value.page);
+        setAuditForms(refreshed.value.forms);
+      }
     } else {
       setNotice(result.error.code === 'AUTH-9' ? t('errors:AUTH-9') : t('exportFailed'));
     }
@@ -558,7 +596,7 @@ export function DataExportWorkspace({
             {t('auditFailed')}
           </p>
         ) : (
-          <AuditTable page={auditPage} isLoading={auditLoading} />
+          <AuditTable page={auditPage} forms={auditForms} isLoading={auditLoading} />
         )}
         {auditPage?.has_more &&
         auditPage.next_cursor_created_at !== null &&
