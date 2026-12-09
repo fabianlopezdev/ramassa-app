@@ -11,11 +11,12 @@
  * it is open, in the card otherwise.
  */
 
-import { EditorSection } from '@/components/layout/editor-section';
 import { ConfirmDialog } from '@/components/onboarding/confirm-dialog';
+import { FitxaSection } from '@/components/participants/fitxa-section';
 import { ProfileAnswerRow } from '@/components/participants/profile-answer-row';
 import { Button } from '@/components/ui/button';
 import { safeAsync } from '@/lib/observability';
+import { UserCog } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ParticipantRecord } from '@ramassa/shared/participants';
@@ -39,6 +40,7 @@ const statusRow = {
   onToggleEdit: () => undefined,
   isEditing: false,
   canEdit: false,
+  inset: true,
 } as const;
 
 export function ParticipantStatusSection({
@@ -84,84 +86,90 @@ export function ParticipantStatusSection({
   }
 
   return (
-    <EditorSection title={t('statusSection.title')} isFlush testId="participant-status-section">
-      <ul className="flex flex-col divide-y">
-        {canChangeStatus ? (
-          <ProfileAnswerRow
-            {...statusRow}
-            name={t('statusSection.profile')}
-            value={participant.is_active ? t('rowActive') : t('rowInactive')}
-            testId="participant-status-active"
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isChangingStatus}
-                onClick={() => {
-                  if (participant.is_active) setIsConfirmOpen(true);
-                  else void setActive(true);
-                }}
-                data-testid="participant-status-active-action"
-              >
-                {participant.is_active ? t('statusActionDeactivate') : t('statusActionActivate')}
-              </Button>
-            }
-          />
-        ) : null}
-        {canChangeForum ? (
-          <ProfileAnswerRow
-            {...statusRow}
-            name={t('statusSection.forum')}
-            value={participant.is_forum_banned ? t('forumBanned') : t('statusSection.forumAllowed')}
-            testId="participant-status-forum"
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isChangingForum}
-                onClick={() => void toggleForum()}
-                data-testid="participant-status-forum-action"
-              >
-                {participant.is_forum_banned
-                  ? t('forumPostingEnableAction')
-                  : t('forumPostingDisableAction')}
-              </Button>
-            }
-          />
-        ) : null}
-      </ul>
-      {statusError && !isConfirmOpen ? (
-        <p role="alert" className="px-5 py-3 text-start text-sm text-destructive">
-          {t('statusChangeFailed')}
-        </p>
+    <FitxaSection
+      title={t('statusSection.title')}
+      icon={UserCog}
+      testId="participant-status-section"
+      after={
+        <>
+          {statusError && !isConfirmOpen ? (
+            <p role="alert" className="px-5 py-3 text-start text-sm text-destructive">
+              {t('statusChangeFailed')}
+            </p>
+          ) : null}
+          {forumError ? (
+            <p role="alert" className="px-5 py-3 text-start text-sm text-destructive">
+              {t('forumPostingStatusChangeFailed')}
+            </p>
+          ) : null}
+          <ConfirmDialog
+            isOpen={isConfirmOpen}
+            onOpenChange={(open) => (isChangingStatus ? undefined : setIsConfirmOpen(open))}
+            title={t('profile.deactivateTitle', { name })}
+            description={t('profile.deactivateBody')}
+            action={t('statusActionDeactivate')}
+            isBusy={isChangingStatus}
+            onConfirm={() => {
+              void setActive(false).then((isDone) => {
+                if (isDone) setIsConfirmOpen(false);
+              });
+            }}
+          >
+            {/* The dialog hides the page behind it, so a refusal is said inside it. */}
+            {statusError ? (
+              <p role="alert" className="text-start text-sm text-destructive">
+                {t('statusChangeFailed')}
+              </p>
+            ) : null}
+          </ConfirmDialog>
+        </>
+      }
+    >
+      {canChangeStatus ? (
+        <ProfileAnswerRow
+          {...statusRow}
+          name={t('statusSection.profile')}
+          value={participant.is_active ? t('rowActive') : t('rowInactive')}
+          testId="participant-status-active"
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isChangingStatus}
+              onClick={() => {
+                if (participant.is_active) setIsConfirmOpen(true);
+                else void setActive(true);
+              }}
+              data-testid="participant-status-active-action"
+            >
+              {participant.is_active ? t('statusActionDeactivate') : t('statusActionActivate')}
+            </Button>
+          }
+        />
       ) : null}
-      {forumError ? (
-        <p role="alert" className="px-5 py-3 text-start text-sm text-destructive">
-          {t('forumPostingStatusChangeFailed')}
-        </p>
+      {canChangeForum ? (
+        <ProfileAnswerRow
+          {...statusRow}
+          name={t('statusSection.forum')}
+          value={participant.is_forum_banned ? t('forumBanned') : t('statusSection.forumAllowed')}
+          testId="participant-status-forum"
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isChangingForum}
+              onClick={() => void toggleForum()}
+              data-testid="participant-status-forum-action"
+            >
+              {participant.is_forum_banned
+                ? t('forumPostingEnableAction')
+                : t('forumPostingDisableAction')}
+            </Button>
+          }
+        />
       ) : null}
-      <ConfirmDialog
-        isOpen={isConfirmOpen}
-        onOpenChange={(open) => (isChangingStatus ? undefined : setIsConfirmOpen(open))}
-        title={t('profile.deactivateTitle', { name })}
-        description={t('profile.deactivateBody')}
-        action={t('statusActionDeactivate')}
-        isBusy={isChangingStatus}
-        onConfirm={() => {
-          void setActive(false).then((isDone) => {
-            if (isDone) setIsConfirmOpen(false);
-          });
-        }}
-      >
-        {/* The dialog hides the page behind it, so a refusal is said inside it. */}
-        {statusError ? (
-          <p role="alert" className="text-start text-sm text-destructive">
-            {t('statusChangeFailed')}
-          </p>
-        ) : null}
-      </ConfirmDialog>
-    </EditorSection>
+    </FitxaSection>
   );
 }
