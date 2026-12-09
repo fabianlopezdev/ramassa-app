@@ -15,11 +15,10 @@ import { describe, expect, test } from 'bun:test';
 const SOURCE_ROOT = join(import.meta.dir, '..', '..');
 
 /**
- * Raw tables with no row actions: two reports drawn for print, and the chart's
+ * Raw tables with no row actions: a report drawn for print, and the chart's
  * data table that only screen readers read.
  */
 const RAW_TABLES_ALLOWED = new Set([
-  'components/attendance/attendance-report.tsx',
   'components/analytics/impact-report.tsx',
   'components/analytics/impact-trend-chart.tsx',
 ]);

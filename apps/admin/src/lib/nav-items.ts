@@ -81,7 +81,7 @@ export type StaffNavGroupId = 'top' | 'forms' | 'data' | 'app' | 'entities' | 'o
 export type StaffNavParentId = 'legal' | 'home' | 'activities' | 'community' | 'help' | 'contact';
 
 /** One more page that is the same menu entry, shown as a sibling view of it (RAPP-999). */
-export interface StaffNavView {
+interface StaffNavView {
   readonly to: string;
   readonly anyPermission?: readonly PermissionCode[];
   /** The view's name in the page's view switch. */

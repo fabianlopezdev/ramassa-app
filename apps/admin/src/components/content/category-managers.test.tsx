@@ -50,7 +50,7 @@ const serviceCategory = parseServiceCategoryRow({
 test('the guide categories screen lists each category with its colour and its actions', () => {
   const screen = render(withI18n(<GuideCategoryManager initialCategories={guideCategories} />));
 
-  expect(screen.getByText('Categories de la base de coneixement')).toBeTruthy();
+  expect(screen.getByText('Categories de les guies')).toBeTruthy();
   for (const category of guideCategories) {
     const row = screen.getByTestId(`guide-category-row-${category.id}`);
     expect(row.textContent).toContain(category.name.ca ?? category.slug);
