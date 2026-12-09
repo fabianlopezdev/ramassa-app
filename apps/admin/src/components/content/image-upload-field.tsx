@@ -22,6 +22,10 @@ const DEFAULT_LABEL_KEYS: Readonly<Record<ImageUploadLabel, string>> = {
 export interface ImageUploadFieldProps {
   readonly state: ImageUploadState;
   readonly onSelect: (file: File) => void;
+  /** Given, the picker takes several photos at once (RAPP-1015). */
+  readonly onSelectMany?: (files: File[]) => void;
+  /** Shown above the frame picker while photos are ready, for example the chosen photos. */
+  readonly selection?: ReactNode;
   /** Left out, the field offers no remove button (RAPP-1005). */
   readonly onRemove?: () => void;
   readonly fieldId?: string;
@@ -49,6 +53,8 @@ export interface ImageUploadFieldProps {
 export function ImageUploadField({
   state,
   onSelect,
+  onSelectMany,
+  selection,
   onRemove,
   fieldId = 'announcement',
   translationNamespace = 'announcements',
@@ -69,6 +75,7 @@ export function ImageUploadField({
           label={t(keys.choose)}
           accept="image/jpeg,image/png,image/webp"
           onSelect={onSelect}
+          onSelectMany={onSelectMany}
           disabled={locked}
           testId={`${fieldId}-image`}
         />
@@ -78,6 +85,7 @@ export function ImageUploadField({
         {state === 'ready' ? (
           <p className="text-sm text-muted-foreground">{t(keys.ready)}</p>
         ) : null}
+        {state === 'ready' && selection !== undefined ? selection : null}
         {state === 'stored' && preview !== undefined ? preview : null}
         {state === 'stored' ? (
           <p className="text-sm text-muted-foreground">{t(keys.stored)}</p>
