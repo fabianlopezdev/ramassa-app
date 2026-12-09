@@ -18,6 +18,7 @@
   "languageRestartAction": "اکنون دوباره اجرا کن",
   "languageRestartLater": "بعداً",
   "signOutAction": "خروج از حساب",
+  "appVersion": "نسخه",
   "deleteTitle": "درخواست حذف داده‌هایم",
   "deleteIntro": "می‌توانید بخواهید هرچه دربارهٔ شما نگه داشته‌ایم پاک کنیم. تیم راماسا این کار را انجام می‌دهد و به شما پاسخ می‌دهد.",
   "deleteReasonLabel": "می‌خواهید دلیلش را بگویید؟ (اختیاری)",

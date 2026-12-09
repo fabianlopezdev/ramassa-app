@@ -18,6 +18,7 @@
   "languageRestartAction": "Redémarre maintenant",
   "languageRestartLater": "Plus tard",
   "signOutAction": "Ferme la session",
+  "appVersion": "Version",
   "deleteTitle": "Demander la suppression de mes données",
   "deleteIntro": "Tu peux demander que nous supprimions tout ce que nous gardons sur toi. L’équipe de Ramassà s’en occupera et te répondra.",
   "deleteReasonLabel": "Veux-tu nous dire pourquoi ? (facultatif)",

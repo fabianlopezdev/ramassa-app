@@ -18,6 +18,7 @@
   "languageRestartAction": "Restart now",
   "languageRestartLater": "Later",
   "signOutAction": "Sign out",
+  "appVersion": "Version",
   "deleteTitle": "Ask us to delete my data",
   "deleteIntro": "You can ask us to delete everything we keep about you. The Ramassà team will do it and will get back to you.",
   "deleteReasonLabel": "Do you want to tell us why? (optional)",
