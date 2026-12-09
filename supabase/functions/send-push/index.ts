@@ -1,7 +1,6 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import {
   AppError,
-  buildExpoMessage,
   chunkItems,
   classifyExpoOutcome,
   EXPO_RECEIPT_BATCH_SIZE,
@@ -12,12 +11,16 @@ import {
   shouldRetryPushDelivery,
   toAppError,
   type ExpoOutcome,
-  type ExpoPushMessage,
-  type LocalizedPushText,
   type PushAppErrorCode,
-  type PushContent,
-  type PushContentType,
 } from '../_shared/push.ts';
+import {
+  parseDeliveryClaims,
+  prepareDeliveryBatch,
+  unreadableDeliveryResults,
+  type DeliveryResult,
+  type ParsedDeliveryClaims,
+  type PushDeliveryClaim,
+} from './claims.ts';
 
 const EXPO_SEND_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts';
@@ -36,21 +39,6 @@ interface RpcClient {
   rpc(name: string, args: Record<string, unknown>): PromiseLike<RpcResult>;
 }
 
-interface PushDeliveryClaim {
-  readonly delivery_id: string;
-  readonly publication_id: string;
-  readonly push_token_id: string;
-  readonly recipient_id: string;
-  readonly token: string;
-  readonly language: string;
-  readonly content_type: PushContentType;
-  readonly content_id: string;
-  readonly title: LocalizedPushText | null;
-  readonly body: LocalizedPushText | null;
-  readonly expires_at: string | null;
-  readonly attempt_count: number;
-}
-
 interface PushReceiptClaim {
   readonly delivery_id: string;
   readonly push_token_id: string | null;
@@ -64,14 +52,6 @@ interface ExpoSendResponse {
 
 interface ExpoReceiptResponse {
   readonly data?: unknown;
-}
-
-interface DeliveryResult {
-  readonly delivery_id: string;
-  readonly state: 'ticketed' | 'retry' | 'failed' | 'pruned';
-  readonly ticket_id?: string;
-  readonly error_code?: string;
-  readonly next_attempt_at?: string;
 }
 
 interface ReceiptResult {
@@ -170,45 +150,6 @@ function objectRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
-}
-
-function parseDeliveryClaims(value: unknown): readonly PushDeliveryClaim[] {
-  if (!Array.isArray(value)) throw new AppError('PUSH-7');
-
-  return value.map((item) => {
-    const row = objectRecord(item);
-    if (
-      row === null ||
-      typeof row.delivery_id !== 'string' ||
-      typeof row.publication_id !== 'string' ||
-      typeof row.push_token_id !== 'string' ||
-      typeof row.recipient_id !== 'string' ||
-      typeof row.token !== 'string' ||
-      typeof row.language !== 'string' ||
-      (row.content_type !== 'announcement' &&
-        row.content_type !== 'event' &&
-        row.content_type !== 'message' &&
-        row.content_type !== 'forum_flag' &&
-        row.content_type !== 'referral_update' &&
-        row.content_type !== 'mentoring_update' &&
-        row.content_type !== 'custom_form' &&
-        row.content_type !== 'incident_report') ||
-      typeof row.content_id !== 'string' ||
-      (row.content_type === 'message' ||
-      row.content_type === 'forum_flag' ||
-      row.content_type === 'referral_update' ||
-      row.content_type === 'mentoring_update' ||
-      row.content_type === 'incident_report'
-        ? row.title !== null || row.body !== null
-        : objectRecord(row.title) === null) ||
-      (row.body !== null && objectRecord(row.body) === null) ||
-      (row.expires_at !== null && typeof row.expires_at !== 'string') ||
-      typeof row.attempt_count !== 'number'
-    ) {
-      throw new AppError('PUSH-7');
-    }
-    return row as unknown as PushDeliveryClaim;
-  });
 }
 
 function parseReceiptClaims(value: unknown): readonly PushReceiptClaim[] {
@@ -310,6 +251,38 @@ function pushErrorCode(error: AppError, fallback: PushAppErrorCode): PushAppErro
   return error.domain === 'PUSH' ? (error.code as PushAppErrorCode) : fallback;
 }
 
+/**
+ * A claimed row the function cannot read fails on its own, so the rest of the
+ * batch is still sent. The log holds ids and counts only, so tokens and words stay out of it.
+ */
+async function failUnreadableDeliveries(
+  client: RpcClient,
+  workerId: string,
+  claims: ParsedDeliveryClaims,
+  metrics: PushMetrics,
+): Promise<void> {
+  const { unreadableDeliveryIds, unrecordableCount } = claims;
+  if (unreadableDeliveryIds.length === 0 && unrecordableCount === 0) return;
+  console.warn(
+    JSON.stringify({
+      event: 'push_delivery_unreadable',
+      code: 'PUSH-3',
+      deliveryIds: unreadableDeliveryIds,
+      withoutDeliveryId: unrecordableCount,
+    }),
+  );
+
+  const results = unreadableDeliveryResults(unreadableDeliveryIds);
+  try {
+    await recordDeliveryResults(client, workerId, results);
+    results.forEach((result) => addResultMetric(metrics, result.state));
+  } catch {
+    console.error(
+      JSON.stringify({ event: 'push_delivery_unreadable_not_recorded', code: 'PUSH-7' }),
+    );
+  }
+}
+
 async function sendClaimedDeliveries(
   client: RpcClient,
   workerId: string,
@@ -317,29 +290,11 @@ async function sendClaimedDeliveries(
   metrics: PushMetrics,
 ): Promise<void> {
   for (const claimChunk of chunkItems(claims, EXPO_SEND_BATCH_SIZE)) {
-    const messages: ExpoPushMessage[] = [];
-    const validClaims: PushDeliveryClaim[] = [];
-    const invalidResults: DeliveryResult[] = [];
-
-    for (const claim of claimChunk) {
-      try {
-        const content: PushContent = {
-          contentType: claim.content_type,
-          contentId: claim.content_id,
-          title: claim.title,
-          body: claim.body,
-          expiresAt: claim.expires_at,
-        };
-        messages.push(buildExpoMessage(claim.token, content, claim.language));
-        validClaims.push(claim);
-      } catch {
-        invalidResults.push({
-          delivery_id: claim.delivery_id,
-          state: 'failed',
-          error_code: 'PUSH-3',
-        });
-      }
-    }
+    const {
+      messages,
+      sendableClaims: validClaims,
+      invalidResults,
+    } = prepareDeliveryBatch(claimChunk);
 
     await recordDeliveryResults(client, workerId, invalidResults);
     invalidResults.forEach((result) => addResultMetric(metrics, result.state));
@@ -465,8 +420,13 @@ async function dispatchPush(client: RpcClient): Promise<PushMetrics> {
   });
   if (deliveryResult.error !== null) throw new AppError('PUSH-7', { cause: deliveryResult.error });
   const deliveryClaims = parseDeliveryClaims(deliveryResult.data);
-  metrics.claimed = deliveryClaims.length;
-  await sendClaimedDeliveries(client, workerId, deliveryClaims, metrics);
+  if (deliveryClaims === null) throw new AppError('PUSH-7');
+  metrics.claimed =
+    deliveryClaims.readable.length +
+    deliveryClaims.unreadableDeliveryIds.length +
+    deliveryClaims.unrecordableCount;
+  await failUnreadableDeliveries(client, workerId, deliveryClaims, metrics);
+  await sendClaimedDeliveries(client, workerId, deliveryClaims.readable, metrics);
 
   const receiptResult = await client.rpc('claim_push_receipts', {
     claiming_worker_id: workerId,
