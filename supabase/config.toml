@@ -227,7 +227,7 @@ otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
-# Sign-in code email (RAPP-13, RAPP-67): Ramassà branding + Generalitat funding
+# Sign-in code email (RAPP-13, RAPP-67, RAPP-1037): the club shield and colours + Generalitat funding
 # acknowledgment, Catalan (the grant-mandated default language, ADR-006).
 # Staff and entity invitations (RAPP-225) reuse it: the subject and body switch
 # to the invitation wording while the account's metadata holds `invitation`.

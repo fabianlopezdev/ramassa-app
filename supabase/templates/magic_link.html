@@ -1,9 +1,11 @@
 <!doctype html>
 <!--
   Email OTP message (RAPP-67). Catalan is the default language (grant, ADR-006).
-  Email clients strip <style>/CSS variables, so colours are inlined here; the
-  values mirror packages/shared/tokens (primary #0077B6, gold #FFD166, neutrals)
-  and are the one place in the repo where inlined hex is expected, not a token.
+  Email clients strip <style>/CSS variables, so colours are inlined here: the
+  club's navy #001F60 and gold #FFD166, with the neutrals of
+  packages/shared/tokens. It is the one place in the repo where inlined hex is
+  expected, not a token. The shield and the funder's identification are the
+  dashboard's own files, loaded from {{ .SiteURL }}/images.
   Supabase substitutes {{ .Token }} with the six-digit one-time code.
 
   Invitations (RAPP-225): a staff or entity invitation writes
@@ -44,8 +46,45 @@
             "
           >
             <tr>
-              <td style="background-color: #0077b6; padding: 24px 32px">
-                <span style="color: #ffffff; font-size: 22px; font-weight: 700">Ramassà</span>
+              <td style="background-color: #001f60; padding: 20px 32px">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td
+                      width="48"
+                      height="48"
+                      align="center"
+                      valign="middle"
+                      style="
+                        width: 48px;
+                        height: 48px;
+                        background-color: #ffffff;
+                        border-radius: 12px;
+                      "
+                    >
+                      <img
+                        src="{{ .SiteURL }}/images/club-shield.png"
+                        width="29"
+                        height="32"
+                        alt=""
+                        style="display: block; border: 0; margin: 0 auto"
+                      />
+                    </td>
+                    <td
+                      valign="middle"
+                      style="padding-left: 14px; color: #ffffff; font-size: 20px; font-weight: 700"
+                    >
+                      {{ with .Data.invitation }}{{ .org_name }}{{ else }}Ramassà{{ end }}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td
+                height="4"
+                style="height: 4px; line-height: 4px; font-size: 0; background-color: #ffd166"
+              >
+                &nbsp;
               </td>
             </tr>
             <tr>
@@ -68,8 +107,12 @@
                 </p>
                 <p
                   style="
+                    display: inline-block;
                     margin: 0 0 24px;
-                    color: #0077b6;
+                    padding: 12px 12px 12px 20px;
+                    background-color: #f1f5f9;
+                    border-radius: 12px;
+                    color: #001f60;
                     font-size: 32px;
                     font-weight: 700;
                     letter-spacing: 8px;
@@ -83,7 +126,7 @@
                     href="{{ $.SiteURL }}/login?code=1"
                     style="
                       display: inline-block;
-                      background-color: #0077b6;
+                      background-color: #001f60;
                       color: #ffffff;
                       font-size: 16px;
                       font-weight: 700;
@@ -115,8 +158,12 @@
                 </p>
                 <p
                   style="
+                    display: inline-block;
                     margin: 0 0 24px;
-                    color: #0077b6;
+                    padding: 12px 12px 12px 20px;
+                    background-color: #f1f5f9;
+                    border-radius: 12px;
+                    color: #001f60;
                     font-size: 32px;
                     font-weight: 700;
                     letter-spacing: 8px;
@@ -130,7 +177,7 @@
                     href="{{ $.SiteURL }}/login?code=1"
                     style="
                       display: inline-block;
-                      background-color: #0077b6;
+                      background-color: #001f60;
                       color: #ffffff;
                       font-size: 16px;
                       font-weight: 700;
@@ -162,8 +209,12 @@
                 </p>
                 <p
                   style="
+                    display: inline-block;
                     margin: 0 0 24px;
-                    color: #0077b6;
+                    padding: 12px 12px 12px 20px;
+                    background-color: #f1f5f9;
+                    border-radius: 12px;
+                    color: #001f60;
                     font-size: 32px;
                     font-weight: 700;
                     letter-spacing: 8px;
@@ -177,7 +228,7 @@
                     href="{{ $.SiteURL }}/login?code=1"
                     style="
                       display: inline-block;
-                      background-color: #0077b6;
+                      background-color: #001f60;
                       color: #ffffff;
                       font-size: 16px;
                       font-weight: 700;
@@ -202,8 +253,12 @@
                 </p>
                 <p
                   style="
+                    display: inline-block;
                     margin: 0 0 24px;
-                    color: #0077b6;
+                    padding: 12px 12px 12px 20px;
+                    background-color: #f1f5f9;
+                    border-radius: 12px;
+                    color: #001f60;
                     font-size: 32px;
                     font-weight: 700;
                     letter-spacing: 8px;
@@ -220,13 +275,32 @@
               </td>
             </tr>
             <tr>
-              <td
-                style="padding: 20px 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0"
-              >
-                <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #94a3b8">
-                  Projecte finançat per la Generalitat de Catalunya, Departament de Drets Socials i
-                  Inclusió.
+              <td style="padding: 20px 32px; background-color: #001f60">
+                <p
+                  style="
+                    margin: 0 0 8px;
+                    font-size: 11px;
+                    font-weight: 600;
+                    letter-spacing: 0.6px;
+                    text-transform: uppercase;
+                    color: #c7d2e8;
+                  "
+                >
+                  Projecte finançat per
                 </p>
+                <img
+                  src="{{ .SiteURL }}/images/generalitat-drets-socials-blanc.png"
+                  width="223"
+                  height="40"
+                  alt="Generalitat de Catalunya, Departament de Drets Socials i Inclusió"
+                  style="
+                    display: block;
+                    border: 0;
+                    color: #ffffff;
+                    font-size: 11px;
+                    line-height: 13px;
+                  "
+                />
               </td>
             </tr>
           </table>
