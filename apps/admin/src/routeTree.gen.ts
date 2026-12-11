@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EntityRouteImport } from './routes/_entity'
 import { Route as StaffRouteImport } from './routes/_staff'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as StaffAccountRouteImport } from './routes/_staff.account'
 import { Route as StaffAttendanceRouteImport } from './routes/_staff.attendance'
@@ -110,6 +111,11 @@ const EntityRoute = EntityRouteImport.update({
 } as any)
 const StaffRoute = StaffRouteImport.update({
   id: '/_staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -588,6 +594,7 @@ const StaffFormsCustomFormIdVersionsVersionKeyRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/account': typeof StaffAccountRoute
   '/attendance': typeof StaffAttendanceRouteWithChildren
@@ -677,6 +684,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/account': typeof StaffAccountRoute
   '/dashboard': typeof StaffDashboardRoute
@@ -764,6 +772,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_entity': typeof EntityRouteWithChildren
   '/_staff': typeof StaffRouteWithChildren
+  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/_staff/account': typeof StaffAccountRoute
   '/_staff/attendance': typeof StaffAttendanceRouteWithChildren
@@ -855,6 +864,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/join'
     | '/login'
     | '/account'
     | '/attendance'
@@ -944,6 +954,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/join'
     | '/login'
     | '/account'
     | '/dashboard'
@@ -1030,6 +1041,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_entity'
     | '/_staff'
+    | '/join'
     | '/login'
     | '/_staff/account'
     | '/_staff/attendance'
@@ -1122,6 +1134,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EntityRoute: typeof EntityRouteWithChildren
   StaffRoute: typeof StaffRouteWithChildren
+  JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
 }
 
@@ -1146,6 +1159,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof StaffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -2003,6 +2023,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EntityRoute: EntityRouteWithChildren,
   StaffRoute: StaffRouteWithChildren,
+  JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport

@@ -307,7 +307,8 @@
     "invite": {
       "create": "Ha creado una invitación",
       "renew": "Ha renovado una invitación",
-      "revoke": "Ha anulado una invitación"
+      "revoke": "Ha anulado una invitación",
+      "join_link": "Invitación creada con el enlace compartido"
     },
     "player_preview": {
       "start": "Ha abierto la vista de jugadora"

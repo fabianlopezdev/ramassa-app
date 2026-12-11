@@ -9,6 +9,7 @@ import {
   createStartHandler,
   defaultStreamHandler,
 } from '@tanstack/react-start/server';
+import { isJoinPagePath, JOIN_PAGE_HEADERS } from './lib/join-link';
 import { buildContentSecurityPolicy, withSecurityHeaders } from './lib/security-headers';
 
 // The inner entry turns a thrown error into Start's error response, so error
@@ -25,7 +26,16 @@ const contentSecurityPolicy = buildContentSecurityPolicy({
 
 export default createServerEntry({
   async fetch(request, options) {
-    const response = await startEntry.fetch(request, options);
-    return withSecurityHeaders(response, contentSecurityPolicy);
+    const response = withSecurityHeaders(
+      await startEntry.fetch(request, options),
+      contentSecurityPolicy,
+    );
+    // The public join page (RAPP-1056) sends no referrer and is never cached.
+    if (isJoinPagePath(new URL(request.url).pathname)) {
+      for (const [name, value] of Object.entries(JOIN_PAGE_HEADERS)) {
+        response.headers.set(name, value);
+      }
+    }
+    return response;
   },
 });

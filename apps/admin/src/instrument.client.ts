@@ -9,6 +9,7 @@
 
 import * as Sentry from '@sentry/tanstackstart-react';
 import { redactPii } from '@ramassa/shared/logger';
+import { withoutJoinToken } from './lib/join-link';
 
 // Literal member access so Vite statically replaces the values at build time.
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
@@ -23,7 +24,21 @@ Sentry.init({
   sendDefaultPii: false,
   // Release = commit SHA (injected by the build; RAPP-68 owns CI wiring).
   ...(commitSha === undefined ? {} : { release: commitSha }),
+  // The join page keeps its token in the address fragment (RAPP-1056): it is
+  // cut from every address the SDK records.
+  beforeBreadcrumb(breadcrumb) {
+    if (breadcrumb.data !== undefined) {
+      for (const key of ['url', 'from', 'to'] as const) {
+        const value: unknown = breadcrumb.data[key];
+        if (typeof value === 'string') breadcrumb.data[key] = withoutJoinToken(value);
+      }
+    }
+    return breadcrumb;
+  },
   beforeSend(event) {
+    if (event.request?.url !== undefined) {
+      event.request.url = withoutJoinToken(event.request.url);
+    }
     // Last-resort net over whatever the SDK collected on its own; primary
     // protection is the logger redacting before anything reaches Sentry.
     if (event.extra !== undefined) {

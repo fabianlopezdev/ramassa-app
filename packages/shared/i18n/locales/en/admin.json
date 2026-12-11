@@ -307,7 +307,8 @@
     "invite": {
       "create": "Created an invitation",
       "renew": "Renewed an invitation",
-      "revoke": "Revoked an invitation"
+      "revoke": "Revoked an invitation",
+      "join_link": "Invitation created through the shared link"
     },
     "player_preview": {
       "start": "Opened the player preview"
