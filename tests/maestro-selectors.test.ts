@@ -398,12 +398,20 @@ describe('Maestro selector contracts', () => {
 
     const events = await Bun.file(path.join(repoRoot, '.maestro/events-signup.yaml')).text();
     expect(events).toMatch(/CALENDAR_VIEW_ACTION[\s\S]*?player-events-calendar/);
+    // Since RAPP-908 she answers with two buttons, yes and no, and the chosen
+    // answer shows as the selected button. A seeded yes is turned into a no
+    // first, so the flow proves both answers.
+    const selected = (action: string) => String.raw`text: '\^\$\{${action}\}\$'\n\s+selected: true`;
     expect(events).toMatch(
-      /notVisible: '\^\$\{CONFIRM_ACTION\}\$'[\s\S]*?tapOn: '\^\$\{CANCEL_ACTION\}\$'[\s\S]*?visible: '\^\$\{CONFIRM_ACTION\}\$'/,
+      new RegExp(
+        String.raw`when:\n\s+visible:\n\s+${selected('CONFIRM_ACTION')}[\s\S]*?tapOn: '\^\$\{DECLINE_ACTION\}\$'[\s\S]*?${selected('DECLINE_ACTION')}`,
+      ),
     );
-    expect(events).toMatch(/CONFIRM_ACTION[\s\S]*?CONFIRMED_STATUS/);
+    // Her yes survives a cold start, so the server stored it.
     expect(events).toMatch(
-      /CONFIRMED_STATUS[\s\S]*?- runFlow: _relaunch\.yaml[\s\S]*?CONFIRMED_STATUS/,
+      new RegExp(
+        String.raw`- tapOn: '\^\$\{CONFIRM_ACTION\}\$'\n- extendedWaitUntil:\n\s+visible:\n\s+${selected('CONFIRM_ACTION')}[\s\S]*?- runFlow: _relaunch\.yaml[\s\S]*?- assertVisible:\n\s+${selected('CONFIRM_ACTION')}\n?$`,
+      ),
     );
 
     const eventsCapture = await Bun.file(
