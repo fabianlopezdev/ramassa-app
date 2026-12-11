@@ -85,6 +85,19 @@ export const BUILTIN_PRESET_KEYS = ['coach', 'staff', 'admin', 'onboarding_desig
 
 export type BuiltinPresetKey = (typeof BUILTIN_PRESET_KEYS)[number];
 
+/**
+ * Built-in profiles Equip tècnic no longer offers (RAPP-1046). The design
+ * profile was made for testing the onboarding: it stays in the database and
+ * in this catalog, and the database functions that name it keep working, but
+ * the team lists on the dashboard and on the phone leave it out.
+ */
+const HIDDEN_BUILTIN_PRESET_KEYS: readonly BuiltinPresetKey[] = ['onboarding_design'];
+
+/** Whether Equip tècnic lists this profile; the club's own profiles always show. */
+export function isShownPreset(builtinKey: BuiltinPresetKey | null): boolean {
+  return builtinKey === null || !HIDDEN_BUILTIN_PRESET_KEYS.includes(builtinKey);
+}
+
 const STAFF_DEFAULT_AREAS: readonly PermissionArea[] = [
   'material',
   'attendance',

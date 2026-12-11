@@ -5,6 +5,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import { ENTITY_EMAIL, queryDatabase, signIn, STAFF_EMAIL } from './session';
 
 const CATEGORY_ID = '5eed0000-0000-4000-8009-000000000001';
@@ -75,6 +76,8 @@ async function submitService(
 }
 
 test.describe.serial('staff service submission review queue', () => {
+  // The review queue is closed while the entities wait (RAPP-1041).
+  test.skip(!ENTITIES_ENABLED, 'the service review queue waits for the entities');
   test.afterAll(() => {
     if (createdServiceIds.length > 0) {
       queryDatabase(

@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { BUILTIN_PRESET_DEFAULTS, PERMISSION_CATALOG, type PermissionCode } from './catalog';
+import {
+  BUILTIN_PRESET_DEFAULTS,
+  isShownPreset,
+  PERMISSION_CATALOG,
+  type PermissionCode,
+} from './catalog';
 import {
   fetchTeamAccess,
   membersUsingPreset,
@@ -84,6 +89,19 @@ test('permissionsByArea lists every permission once, in catalog order', () => {
   expect(codes).toEqual(PERMISSION_CATALOG.map(({ code }) => code));
 });
 
+test('Equip tècnic shows Coach, Staff, Admin and the club profiles, never the design profile (RAPP-1046)', () => {
+  expect(isShownPreset('coach')).toBe(true);
+  expect(isShownPreset('staff')).toBe(true);
+  expect(isShownPreset('admin')).toBe(true);
+  expect(isShownPreset(null)).toBe(true);
+  expect(isShownPreset('onboarding_design')).toBe(false);
+  // Hidden from the lists only: the catalog keeps its defaults for the database.
+  expect(BUILTIN_PRESET_DEFAULTS.onboarding_design).toEqual([
+    'test_players.manage',
+    'onboarding.design',
+  ]);
+});
+
 describe('fetchTeamAccess', () => {
   function clientWith(tables: Record<string, unknown[]>) {
     return {
@@ -126,6 +144,40 @@ describe('fetchTeamAccess', () => {
       'feedback.view',
     ]);
     expect(result.members[0]!.presetId).toBe(coach.id);
+  });
+
+  test('the design profile leaves every team list, and the person who holds it reads as custom (RAPP-1046)', async () => {
+    const design = '29000000-0000-4000-8000-000000000004';
+    const holder = '5eed0000-0000-4000-8000-000000000003';
+    const result = await fetchTeamAccess(
+      clientWith({
+        permission_presets: [
+          { id: design, builtin_key: 'onboarding_design', name: null },
+          { id: coach.id, builtin_key: 'coach', name: null },
+          { id: '29000000-0000-4000-8000-000000000009', builtin_key: null, name: 'Material' },
+        ],
+        permission_preset_permissions: [
+          { preset_id: design, permission_code: 'onboarding.design' },
+          { preset_id: design, permission_code: 'test_players.manage' },
+        ],
+        team_member_access: [{ profile_id: holder, preset_id: design }],
+        team_member_permissions: [
+          { profile_id: holder, permission_code: 'onboarding.design' },
+          { profile_id: holder, permission_code: 'test_players.manage' },
+        ],
+      }),
+    );
+    expect(result.presets.map((preset) => preset.builtinKey ?? preset.name)).toEqual([
+      'coach',
+      'Material',
+    ]);
+    const [member] = result.members;
+    expect(member?.presetId).toBeNull();
+    expect([...(member?.permissions ?? [])].sort()).toEqual([
+      'onboarding.design',
+      'test_players.manage',
+    ]);
+    expect(summarizeAccess(member!, result.presets)).toEqual({ kind: 'custom' });
   });
 
   test('a database error becomes DB-1', async () => {

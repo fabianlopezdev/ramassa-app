@@ -18,6 +18,7 @@ import { supabase } from '@/lib/supabase';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import { AppError, type AppErrorCode } from '@ramassa/shared/errors';
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
 import {
@@ -87,9 +88,12 @@ export function ServicesTable({
           </p>
         </div>
         <div className="flex gap-2">
-          <Button asChild variant="outline">
-            <Link to="/content/services/reviews">{t('services:reviewQueueAction')}</Link>
-          </Button>
+          {/* The partner entities' proposals wait for the entities (RAPP-1041). */}
+          {ENTITIES_ENABLED ? (
+            <Button asChild variant="outline">
+              <Link to="/content/services/reviews">{t('services:reviewQueueAction')}</Link>
+            </Button>
+          ) : null}
           <Button asChild variant="outline">
             <Link to="/content/services/categories">{t('services:categoriesAction')}</Link>
           </Button>
