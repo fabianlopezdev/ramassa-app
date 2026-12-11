@@ -5,6 +5,7 @@
  * attendance still gets the list. Late loans have no permission of their own:
  * the database returns the storeroom every late loan and anyone else her own.
  */
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import type { PermissionCode } from '@ramassa/shared/permissions';
 
 export type PendingQueue =
@@ -47,13 +48,28 @@ const PENDING_QUEUE_RULES: readonly {
   { queue: 'monthlyCount', rule: [['equipment.count']] },
 ];
 
-export function pendingQueues(permissions: ReadonlySet<PermissionCode>): readonly PendingQueue[] {
-  return PENDING_QUEUE_RULES.filter(({ rule }) => holds(permissions, rule)).map(
-    ({ queue }) => queue,
-  );
+/**
+ * The services partner entities send wait for entities to roll out
+ * (RAPP-1041): while they are off, their review row is hidden.
+ */
+const rulesInUse = (entitiesEnabled: boolean) =>
+  entitiesEnabled
+    ? PENDING_QUEUE_RULES
+    : PENDING_QUEUE_RULES.filter(({ queue }) => queue !== 'serviceReviews');
+
+export function pendingQueues(
+  permissions: ReadonlySet<PermissionCode>,
+  entitiesEnabled: boolean = ENTITIES_ENABLED,
+): readonly PendingQueue[] {
+  return rulesInUse(entitiesEnabled)
+    .filter(({ rule }) => holds(permissions, rule))
+    .map(({ queue }) => queue);
 }
 
 /** Whether any queue is opened by a permission she holds (late loans are not). */
-export function hasPermittedQueue(permissions: ReadonlySet<PermissionCode>): boolean {
-  return PENDING_QUEUE_RULES.some(({ rule }) => rule !== null && holds(permissions, rule));
+export function hasPermittedQueue(
+  permissions: ReadonlySet<PermissionCode>,
+  entitiesEnabled: boolean = ENTITIES_ENABLED,
+): boolean {
+  return rulesInUse(entitiesEnabled).some(({ rule }) => rule !== null && holds(permissions, rule));
 }

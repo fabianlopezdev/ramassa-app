@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { PermissionCode } from '@ramassa/shared/permissions';
-import { pendingQueues } from './today';
+import { hasPermittedQueue, pendingQueues } from './today';
 
 const codes = (...list: PermissionCode[]) => new Set<PermissionCode>(list);
 
@@ -23,6 +23,7 @@ test('every queue in a fixed order, each with its own permission (RAPP-795)', ()
         'messages.inbox',
         'equipment.count',
       ),
+      true,
     ),
   ).toEqual([
     'serviceReviews',
@@ -66,4 +67,12 @@ test('stock below zero for whoever counts or hands out; the monthly count for wh
     'monthlyCount',
   ]);
   expect(pendingQueues(codes('equipment.receive'))).toEqual(['lateLoans']);
+});
+
+test('the review of services partner entities send waits for entities to roll out (RAPP-1041)', () => {
+  const reviewer = codes('services.review', 'knowledge.edit');
+  expect(pendingQueues(reviewer, false)).toEqual(['stories', 'lateLoans']);
+  expect(pendingQueues(reviewer, true)).toEqual(['serviceReviews', 'stories', 'lateLoans']);
+  expect(hasPermittedQueue(codes('services.review'), false)).toBe(false);
+  expect(hasPermittedQueue(codes('services.review'), true)).toBe(true);
 });

@@ -23,6 +23,7 @@
  * only More tools starts on the large-button home. The notice that points to
  * the web shows only when the app has no screen at all for her.
  */
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import type { PermissionCode } from '@ramassa/shared/permissions';
 import { hasPermittedQueue } from './today';
 
@@ -34,9 +35,14 @@ export type ContentKind = 'announcements' | 'events' | 'knowledge' | 'services' 
 /**
  * The content types a person manages (RAPP-340 announcements, RAPP-342
  * events, RAPP-343 knowledge, RAPP-344 services, RAPP-345 the review queue of
- * services that partner entities submit).
+ * services that partner entities submit). The review queue waits for entities
+ * to roll out (RAPP-1041): while they are off it is hidden, and no data or
+ * route goes with it.
  */
-export function contentKinds(permissions: ReadonlySet<PermissionCode>): readonly ContentKind[] {
+export function contentKinds(
+  permissions: ReadonlySet<PermissionCode>,
+  entitiesEnabled: boolean = ENTITIES_ENABLED,
+): readonly ContentKind[] {
   const kinds: ContentKind[] = [];
   if (permissions.has('announcements.edit') || permissions.has('announcements.publish')) {
     kinds.push('announcements');
@@ -48,7 +54,7 @@ export function contentKinds(permissions: ReadonlySet<PermissionCode>): readonly
   if (permissions.has('services.edit') || permissions.has('services.publish')) {
     kinds.push('services');
   }
-  if (permissions.has('services.review')) kinds.push('reviews');
+  if (entitiesEnabled && permissions.has('services.review')) kinds.push('reviews');
   return kinds;
 }
 
