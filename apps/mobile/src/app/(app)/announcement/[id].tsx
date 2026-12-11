@@ -15,6 +15,7 @@ import { resolveMediaImageSource } from '@/lib/media-source';
 import { mobileClientEnv } from '@/lib/supabase';
 import { useMarkAnnouncementSeen } from '@/lib/use-home-attention';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +37,8 @@ export default function AnnouncementDetailScreen() {
   const query = usePlayerAnnouncements();
   const { data, refetch } = query;
   const retry = useCallback(() => void refetch(), [refetch]);
+  // A change l'equip tècnic makes shows on the open avís by itself (RAPP-1034).
+  useLiveRefresh(refetch);
   const announcement = data?.find((row) => row.id === id);
   useMarkAnnouncementSeen(announcement?.id);
   const title =

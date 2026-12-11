@@ -28,6 +28,8 @@ import { useStaffCards } from '@/lib/staff-cards';
 import { mobileClientEnv } from '@/lib/supabase';
 import { useForumPostWash } from '@/lib/use-forum-post-wash';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useMarkForumPostSeen } from '@/lib/use-tab-news';
 import { FlashList, type FlashListRef, type ListRenderItemInfo } from '@shopify/flash-list';
 import { useNetworkState } from 'expo-network';
@@ -185,9 +187,14 @@ export default function ForumPostDetailScreen() {
     (targetId: string) => setFlagTarget({ targetType: 'post', targetId }),
     [],
   );
-  const refresh = useCallback(() => {
-    void Promise.all([refetchPost(), refetchReplies()]);
-  }, [refetchPost, refetchReplies]);
+  const refresh = useCallback(
+    () => Promise.all([refetchPost(), refetchReplies()]),
+    [refetchPost, refetchReplies],
+  );
+  // A reply that arrives while the post is open shows by itself (RAPP-1034).
+  // The spinner is for her own pull only, so the quiet refresh never moves the list.
+  const { isPulling, onRefresh } = usePullRefresh(refresh);
+  useLiveRefresh(refresh);
   const retryPost = useCallback(() => void refetchPost(), [refetchPost]);
   const retryReplies = useCallback(() => void refetchReplies(), [refetchReplies]);
 
@@ -575,8 +582,8 @@ export default function ForumPostDetailScreen() {
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         onLayout={measureList}
-        refreshing={(postQuery.isRefetching || repliesQuery.isRefetching) && isOnline}
-        onRefresh={refresh}
+        refreshing={isPulling && isOnline}
+        onRefresh={onRefresh}
         ListHeaderComponent={
           imageSource === null ? (
             threadHead
