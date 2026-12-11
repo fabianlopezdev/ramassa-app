@@ -144,6 +144,21 @@ test('the lightbox shows what the item screen showed, and a single tap hides it 
   expect(item).toContain('<GalleryItemActions item={item} surface="page" onDeleted={back} />');
 });
 
+test('an open photo offers its download through the share sheet the app already has (RAPP-1036)', () => {
+  // Only on a photo in the lightbox; the video page has no download.
+  expect(itemActions).toMatch(
+    /surface === 'photo' \? \(\s*<RaisedActionButton\s+testID="gallery-download"\s+size="compact"/,
+  );
+  expect(itemActions).toContain("label={t('gallery:download')}");
+  expect(itemActions).toContain('isDisabled={shareMutation.isPending}');
+  expect(itemActions).toContain("Alert.alert(t('gallery:downloadFailed'))");
+  // One file per share call, through the shared helper that deletes the cached copy.
+  expect(playerGallery).toContain('export function useShareGalleryPhoto(');
+  expect(playerGallery).toContain("import { shareFile } from './share-file';");
+  expect(playerGallery).toContain('await shareFile(');
+  expect(playerGallery).not.toContain('expo-media-library');
+});
+
 test('upload requires consent and exposes determinate progress plus retry', () => {
   expect(upload).toContain('gallery-consent-acknowledgment');
   expect(upload).toContain('gallery-upload-progress');

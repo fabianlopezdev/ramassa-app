@@ -107,6 +107,30 @@ export function filterGallery(
   );
 }
 
+const GALLERY_PHOTO_CONTENT_TYPES: Readonly<Record<string, string>> = {
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+};
+
+/**
+ * How a gallery photo is saved when someone downloads it (RAPP-1036): under
+ * the random name the media Worker gave the file, which carries nobody's
+ * name, with the image type its extension names. The phone and the dashboard
+ * both read it here.
+ */
+export function galleryPhotoDownload(item: Pick<MediaItemRow, 'file_url'>): {
+  readonly fileName: string;
+  readonly contentType: string;
+} {
+  const fileName = item.file_url.split('/').pop() ?? item.file_url;
+  const extension = fileName.split('.').pop()?.toLowerCase() ?? '';
+  return {
+    fileName,
+    contentType: GALLERY_PHOTO_CONTENT_TYPES[extension] ?? 'application/octet-stream',
+  };
+}
+
 export async function fetchMediaItems(
   client: SupabaseClient<Database>,
   options: { readonly signal?: AbortSignal } = {},

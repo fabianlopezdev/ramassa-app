@@ -62,3 +62,32 @@ test('the lightbox moves through the list with arrows and keys, and closes (RAPP
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(screen.queryByTestId('lightbox')).toBeNull();
 });
+
+test('a list that offers downloads saves the open photo under its file name (RAPP-1036)', () => {
+  const downloadable = photos.map((photo) => ({
+    ...photo,
+    downloadFileName: `${photo.id}.jpg`,
+  }));
+  const view = render(
+    <Lightbox
+      items={downloadable}
+      index={1}
+      onIndexChange={() => undefined}
+      onClose={() => undefined}
+      labels={{ ...labels, download: 'Download' }}
+      mediaWorkerUrl="https://media.example.test"
+      accessToken="token"
+    />,
+  );
+  const link = screen.getByTestId('lightbox-download');
+  expect(link.tagName).toBe('A');
+  expect(link.getAttribute('href')).toBe('https://example.test/photo-2.jpg');
+  expect(link.getAttribute('download')).toBe('photo-2.jpg');
+  expect(link.textContent).toBe('Download');
+  view.unmount();
+});
+
+test('a photo without a download label shows no download button (RAPP-1036)', () => {
+  render(<Harness start={0} onClose={() => undefined} />);
+  expect(screen.queryByTestId('lightbox-download')).toBeNull();
+});

@@ -2,14 +2,19 @@
  * What an opened gallery item offers under its title (RAPP-931): who shared
  * it, the report flag for anyone who may report it (RAPP-892), and for her
  * own items, or for the staff, who can see it and the delete button. The
- * video screen shows it under the player; the lightbox shows it on a photo.
+ * video screen shows it under the player; the lightbox shows it on a photo,
+ * with a download button that opens the share sheet (RAPP-1036).
  */
 import { SelectionChoiceCard } from '@/components/auth/selection-choice-card';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
 import { ForumFlagButton } from '@/components/forum/forum-flag-button';
 import { ForumFlagDialog } from '@/components/forum/forum-flag-dialog';
 import { playHaptic } from '@/lib/haptics/haptics';
-import { useDeleteGalleryItem, useSetGalleryPrivacy } from '@/lib/player-gallery';
+import {
+  useDeleteGalleryItem,
+  useSetGalleryPrivacy,
+  useShareGalleryPhoto,
+} from '@/lib/player-gallery';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -44,6 +49,8 @@ export function GalleryItemActions({
   const deleteMutation = useDeleteGalleryItem(item.id);
   const mutatePrivacy = privacyMutation.mutate;
   const deleteItem = deleteMutation.mutateAsync;
+  const shareMutation = useShareGalleryPhoto(item);
+  const sharePhoto = shareMutation.mutate;
   const [flagTarget, setFlagTarget] = useState<Pick<
     ForumFlagInput,
     'targetType' | 'targetId'
@@ -92,6 +99,17 @@ export function GalleryItemActions({
     ]);
   }, [deleteItem, onDeleted, t]);
 
+  const downloadPhoto = useCallback(
+    () =>
+      sharePhoto(t('gallery:download'), {
+        onError: () => {
+          playHaptic('error');
+          Alert.alert(t('gallery:downloadFailed'));
+        },
+      }),
+    [sharePhoto, t],
+  );
+
   const sharedByClass = `flex-1 text-start text-sm ${SHARED_BY_CLASS[surface]} ${languageFontClass}`;
   return (
     <>
@@ -99,6 +117,15 @@ export function GalleryItemActions({
         <Text className={sharedByClass}>
           {t('gallery:mediaBy', { name: item.uploader_first_name })}
         </Text>
+        {surface === 'photo' ? (
+          <RaisedActionButton
+            testID="gallery-download"
+            size="compact"
+            label={t('gallery:download')}
+            onPress={downloadPhoto}
+            isDisabled={shareMutation.isPending}
+          />
+        ) : null}
         {canManage ? null : (
           <ForumFlagButton
             testID="gallery-flag"

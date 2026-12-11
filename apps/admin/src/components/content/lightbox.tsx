@@ -2,11 +2,16 @@
  * A full-window viewer for a list of photos (RAPP-1016), shared by every
  * dashboard photo list. The caller owns which photo is open: `index` null
  * means closed. Only the photo on screen loads its full file; its blurhash
- * stand-in shows until the file arrives.
+ * stand-in shows until the file arrives. A list that offers downloads gives
+ * each photo a file name and the button its label (RAPP-1036).
  */
-import { useMediaImageSource } from '@/components/content/authenticated-media-image';
+import {
+  useAuthenticatedMediaUrl,
+  useMediaImageSource,
+} from '@/components/content/authenticated-media-image';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
 export interface LightboxItem {
@@ -17,6 +22,8 @@ export interface LightboxItem {
   readonly caption?: string | null;
   /** One line under the photo, such as who shared it and when. */
   readonly details?: string;
+  /** The name the photo is saved under; with `labels.download`, the photo can be downloaded. */
+  readonly downloadFileName?: string;
 }
 
 interface LightboxLabels {
@@ -24,6 +31,7 @@ interface LightboxLabels {
   readonly next: string;
   readonly close: string;
   readonly counter: (position: number, total: number) => string;
+  readonly download?: string;
 }
 
 export interface LightboxProps {
@@ -58,6 +66,45 @@ function LightboxImage({
       data-testid="lightbox-image"
       className="max-h-full max-w-full object-contain"
     />
+  );
+}
+
+/**
+ * Saves the open photo (RAPP-1036). It hands over the file the lightbox already
+ * fetched through the media Worker with the viewer's session, so no public
+ * address is made for it. Until the file has arrived the button stays in its
+ * place, disabled, so nothing moves when it is ready.
+ */
+function LightboxDownload({
+  item,
+  label,
+  fileName,
+  mediaWorkerUrl,
+  accessToken,
+}: {
+  readonly item: LightboxItem;
+  readonly label: string;
+  readonly fileName: string;
+  readonly mediaWorkerUrl: string;
+  readonly accessToken: string | undefined;
+}) {
+  const fileUrl = useAuthenticatedMediaUrl(item.objectKeyOrUrl, mediaWorkerUrl, accessToken);
+  const content = (
+    <>
+      <Download aria-hidden />
+      {label}
+    </>
+  );
+  return fileUrl === null ? (
+    <Button type="button" variant="secondary" size="lg" disabled data-testid="lightbox-download">
+      {content}
+    </Button>
+  ) : (
+    <Button asChild variant="secondary" size="lg">
+      <a href={fileUrl} download={fileName} data-testid="lightbox-download">
+        {content}
+      </a>
+    </Button>
   );
 }
 
@@ -157,6 +204,18 @@ export function Lightbox({
             </p>
             {current.details === undefined ? null : (
               <p className="text-white/80">{current.details}</p>
+            )}
+            {labels.download === undefined || current.downloadFileName === undefined ? null : (
+              <div className="ms-auto">
+                <LightboxDownload
+                  key={current.id}
+                  item={current}
+                  label={labels.download}
+                  fileName={current.downloadFileName}
+                  mediaWorkerUrl={mediaWorkerUrl}
+                  accessToken={accessToken}
+                />
+              </div>
             )}
             {current.caption === null || current.caption === undefined ? null : (
               <p className="w-full whitespace-pre-wrap" dir="auto">

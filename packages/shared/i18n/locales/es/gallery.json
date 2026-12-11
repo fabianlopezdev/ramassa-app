@@ -36,6 +36,8 @@
   "empty": "Todavía no hay contenido compartido.",
   "openItem": "Abrir el contenido de {{name}}",
   "mediaBy": "Compartido por {{name}}",
+  "download": "Descargar",
+  "downloadFailed": "No se ha podido descargar la foto. Comprueba la conexión y vuelve a intentarlo.",
   "delete": "Eliminar",
   "deleteTitle": "¿Quieres eliminar este contenido?",
   "deleteBody": "La foto o el vídeo y su miniatura se eliminarán definitivamente.",
