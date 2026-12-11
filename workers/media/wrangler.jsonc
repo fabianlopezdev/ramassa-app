@@ -97,14 +97,17 @@
       },
     },
     "production": {
+      // The club's own Cloudflare account (RAPP-79, RAPP-1052). Pinned so a
+      // production deploy can never land on the Fabulous Apps account: wrangler
+      // fails when the signed-in profile cannot reach this account.
+      "account_id": "92646a56f7615d79c2a98e3b1733d414",
       "vars": {
         "UPLOAD_MODE": "r2-presigned",
         // Overridden at deploy time with the commit SHA (see package.json).
         "SENTRY_RELEASE": "",
         "R2_BUCKET_NAME": "ramassa-media-production",
-        // Set to the CLIENT's Cloudflare account ID at migration (prod lives on
-        // their account, not Fabián's — decided 2026-07-23). Empty until then.
-        "R2_ACCOUNT_ID": "",
+        // The club's own Cloudflare account (decided 2026-07-23, RAPP-79).
+        "R2_ACCOUNT_ID": "92646a56f7615d79c2a98e3b1733d414",
         // Set to the Frankfurt project URL + publishable key when prod hosting
         // lands (RAPP-11). The publishable key is public by design (it is in the
         // client bundle too); only the R2 credentials are secrets.
@@ -116,6 +119,9 @@
         {
           "binding": "MEDIA_BUCKET",
           "bucket_name": "ramassa-media-production",
+          // EU jurisdiction (ADR-011), like `cors:production` and the S3 host
+          // in env.ts. Without it the binding looks for a bucket outside the EU.
+          "jurisdiction": "eu",
         },
       ],
       "ratelimits": [

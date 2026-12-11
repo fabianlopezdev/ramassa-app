@@ -61,6 +61,10 @@
       },
     },
     "production": {
+      // The club's own Cloudflare account (RAPP-79, RAPP-1052). Pinned so a
+      // production deploy can never land on the Fabulous Apps account: wrangler
+      // fails when the signed-in profile cannot reach this account.
+      "account_id": "92646a56f7615d79c2a98e3b1733d414",
       "vars": {
         "TRANSLATION_PROVIDER": "deepl",
         "SUPABASE_URL": "",
