@@ -7,6 +7,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import { Toaster } from '@/components/ui/sonner';
 import { logout } from '@/lib/auth';
 import { designRoleRedirect } from '@/lib/design-role-access';
+import { entityOnlyPageForward } from '@/lib/entity-only-pages';
 import { movedSettingsTab } from '@/lib/moved-settings-tabs';
 import { guardStaffRoute } from '@/lib/staff-route-guard';
 import { supabase } from '@/lib/supabase';
@@ -22,10 +23,14 @@ export const Route = createFileRoute('/_staff')({
   // The second-factor step and the design role's redirect are thrown before
   // any child loader runs, so a page never asks the database for data it
   // would refuse (RAPP-615). A Settings tab that became its own page
-  // (RAPP-654) forwards first, so the guard judges the page it now lives on.
+  // (RAPP-654) forwards first, so the guard judges the page it now lives on,
+  // and so does a page closed until the entities roll out (RAPP-1041).
   beforeLoad: ({ location, context }) => {
     const moved = movedSettingsTab(location.pathname, location.search);
     if (moved !== null) throw redirect({ ...moved, replace: true });
+    // A page only the entities fill is closed while they wait (RAPP-1041).
+    const entityOnlyForward = entityOnlyPageForward(location.pathname);
+    if (entityOnlyForward !== null) throw redirect({ to: entityOnlyForward, replace: true });
     return guardStaffRoute(supabase, context.staffAccess, location);
   },
   component: StaffLayout,
