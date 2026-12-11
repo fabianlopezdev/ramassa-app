@@ -12,6 +12,7 @@ import { AppError, databaseErrorCode } from '../errors';
 import type { Database } from '../types/database';
 import {
   BUILTIN_PRESET_KEYS,
+  isShownPreset,
   PERMISSION_AREAS,
   PERMISSION_CATALOG,
   type BuiltinPresetKey,
@@ -72,6 +73,11 @@ const BUILTIN_ORDER: Record<BuiltinPresetKey, number> = {
 /**
  * Every preset and every team member's toggles in the caller's organization.
  * Readable only with team.manage (row policies); anyone else gets empty lists.
+ *
+ * The one place every team list reads from, on the dashboard and on the
+ * phone: a hidden built-in profile (RAPP-1046) is left out of `presets`, and
+ * a person whose last applied profile is a hidden one reads as custom access
+ * with her own toggles, so no list or picker can show it.
  */
 export async function fetchTeamAccess(client: Client): Promise<{
   readonly presets: readonly PermissionPreset[];
@@ -102,9 +108,12 @@ export async function fetchTeamAccess(client: Client): Promise<{
       .map((row) => [row.profile_id, row.preset_id]),
   );
 
-  const parsedPresets = z
-    .array(presetRowSchema)
-    .parse(presets.data ?? [])
+  const presetRows = z.array(presetRowSchema).parse(presets.data ?? []);
+  const hiddenPresetIds = new Set(
+    presetRows.filter((row) => !isShownPreset(row.builtin_key)).map((row) => row.id),
+  );
+  const parsedPresets = presetRows
+    .filter((row) => !hiddenPresetIds.has(row.id))
     .map((row) => ({
       id: row.id,
       builtinKey: row.builtin_key,
@@ -122,9 +131,13 @@ export async function fetchTeamAccess(client: Client): Promise<{
     });
 
   const memberIds = new Set([...codesByMember.keys(), ...presetByMember.keys()]);
+  const shownPresetOf = (profileId: string): string | null => {
+    const presetId = presetByMember.get(profileId) ?? null;
+    return presetId !== null && hiddenPresetIds.has(presetId) ? null : presetId;
+  };
   const members = [...memberIds].map((profileId) => ({
     profileId,
-    presetId: presetByMember.get(profileId) ?? null,
+    presetId: shownPresetOf(profileId),
     permissions: codesByMember.get(profileId) ?? new Set<PermissionCode>(),
   }));
 
