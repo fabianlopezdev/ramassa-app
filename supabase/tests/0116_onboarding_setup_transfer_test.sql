@@ -338,8 +338,14 @@ select results_eq(
        from public.form_blocks b
        left join public.intake_screens s on s.org_id = b.org_id and s.title ->> 'ca' = 'Totes les preguntes'
       where b.org_id = '5eed0000-0000-4000-8000-0000000006a0'
+        -- The legal forms' own blocks come with every organization and stay out of the file.
+        and b.surface <> 'custom_form'
         and b.body ->> 'ca' <> 'Accepto les normes de convivència.' order by b.surface $$,
-  $$ values ('entity_form', null::boolean, '{"ca": "La jugadora hi està d''acord"}'::jsonb, 0),
+  -- Since RAPP-938 an entity form block lands on the referral form's first
+  -- screen, in the place it shares with the fields, which the file carries.
+  $$ values ('entity_form', false, '{"ca": "La jugadora hi està d''acord"}'::jsonb,
+             (select (b ->> 'sort_order')::integer from run, jsonb_array_elements(doc -> 'signature_blocks') b
+               where label = 'first' and b ->> 'surface' = 'entity_form')),
             ('onboarding', true, '{"ca": "Autoritzo el transport", "ar": "أوافق على النقل"}'::jsonb, 2) $$,
   'the signature blocks arrive on their new screen and form, text and place kept (RAPP-690)'
 );
@@ -437,25 +443,20 @@ select throws_ok(
 -- A preview that would fail says why, and still writes nothing.
 set local request.jwt.claims = '{"sub": "5eed0000-0000-4000-8000-0000000006a1", "role": "authenticated", "aal": "aal2", "amr": [{"method": "totp", "timestamp": 4102444800}]}';
 reset role;
-delete from public.intake_screens where org_id = '5eed0000-0000-4000-8000-0000000006a0';
-delete from public.profile_fields where org_id = '5eed0000-0000-4000-8000-0000000006a0' and kind = 'custom';
--- The app questions' wording and required flags live on their placements (RAPP-666).
-update public.field_placements p
-   set label_override = null, help_override = null
-  from public.profile_fields f
- where f.id = p.field_id and f.org_id = '5eed0000-0000-4000-8000-0000000006a0' and f.kind = 'builtin';
-select private.set_app_question_required('5eed0000-0000-4000-8000-0000000006a0', q.question,
-         q.question = any (private.default_required_intake_questions()))
-  from unnest(private.wizard_intake_questions()) q(question)
- where not (q.question = any (private.locked_required_intake_questions()));
-delete from public.intake_builtin_screens where org_id = '5eed0000-0000-4000-8000-0000000006a0';
-delete from public.intake_flow_orders where org_id = '5eed0000-0000-4000-8000-0000000006a0';
-delete from public.intake_state_presets where org_id = '5eed0000-0000-4000-8000-0000000006a0';
-update public.organizations set document_step_explanation = null where id = '5eed0000-0000-4000-8000-0000000006a0';
-delete from public.app_terms_versions where org_id = '5eed0000-0000-4000-8000-0000000006a0' and published_at is null;
-delete from public.authorization_versions where org_id = '5eed0000-0000-4000-8000-0000000006a0';
-delete from public.seasons where org_id = '5eed0000-0000-4000-8000-0000000006a0';
-delete from public.form_blocks where org_id = '5eed0000-0000-4000-8000-0000000006a0';
+-- Since the legal texts became forms (20261104150000, 20261104160000) their
+-- signatures can never be deleted, so the organization is not emptied by hand
+-- any more: an admin of a new organization takes over, made as production makes
+-- one, whose trigger rows the import accepts (RAPP-1053).
+insert into public.organizations (id, name, slug, primary_color)
+values ('5eed0000-0000-4000-8000-0000000006b0', 'Producció de prova bis', 'prova-621-bis', '#001F60');
+insert into auth.users (id, email) values ('5eed0000-0000-4000-8000-0000000006b1', 'admin-621-bis@example.test');
+insert into public.profiles (id, org_id, role, first_name, last_name)
+values ('5eed0000-0000-4000-8000-0000000006b1', '5eed0000-0000-4000-8000-0000000006b0', 'admin', 'Admin', 'Bis')
+on conflict (id) do update set org_id = excluded.org_id, role = excluded.role;
+insert into public.team_member_permissions (org_id, profile_id, permission_code)
+values ('5eed0000-0000-4000-8000-0000000006b0', '5eed0000-0000-4000-8000-0000000006b1', 'settings.organization')
+on conflict do nothing;
+set local request.jwt.claims = '{"sub": "5eed0000-0000-4000-8000-0000000006b1", "role": "authenticated", "aal": "aal2", "amr": [{"method": "totp", "timestamp": 4102444800}]}';
 set local role authenticated;
 select ok(
   (select (p ->> 'can_import')::boolean
@@ -483,7 +484,8 @@ select ok(
 reset role;
 select is(
   (select count(*)::integer from public.profile_fields
-    where org_id = '5eed0000-0000-4000-8000-0000000006a0' and kind = 'custom'),
+    where org_id = '5eed0000-0000-4000-8000-0000000006b0' and kind = 'custom'
+      and not coalesce(system_key = any (private.authorization_field_keys()), false)),
   0,
   'and nothing was written'
 );

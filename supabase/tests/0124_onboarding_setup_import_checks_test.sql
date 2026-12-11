@@ -105,9 +105,11 @@ select ok(
 -- 2. The counts -----------------------------------------------------------------------------------------
 
 -- The file has the bundled terms, three published authorization versions
--- (two older copies added) and an app terms draft.
+-- (two older copies added), no authorization draft and an app terms draft.
+-- Every organization holds an authorization draft since 20261104160000, so
+-- the file drops it to keep three published versions to choose from.
 reset role;
-update run set doc = jsonb_set(
+update run set doc = jsonb_set(jsonb_set(
     jsonb_set(doc, '{authorization,published}',
               (doc -> 'authorization' -> 'published')
               || jsonb_build_array(
@@ -115,7 +117,8 @@ update run set doc = jsonb_set(
                    (doc -> 'authorization' -> 'published' -> 0) || '{"version_number": 3}'::jsonb)),
     '{app_terms,draft}',
     jsonb_build_object('content', jsonb_set(doc -> 'app_terms' -> 'published' -> 0 -> 'content',
-                                            '{body}', '{"ca": "Termes nous."}')))
+                                            '{body}', '{"ca": "Termes nous."}'))),
+    '{authorization,draft}', 'null')
  where label = 'base';
 set local role authenticated;
 select is(
@@ -165,26 +168,19 @@ select ok(
   'and the audit row says the same'
 );
 
--- Empty the organization again for the refusals.
-delete from public.intake_screens where org_id = '5eed0000-0000-4000-8000-0000000006c0';
-delete from public.profile_fields where org_id = '5eed0000-0000-4000-8000-0000000006c0' and kind = 'custom';
-delete from public.form_blocks where org_id = '5eed0000-0000-4000-8000-0000000006c0';
--- The app questions' wording and required flags live on their placements (RAPP-666).
-update public.field_placements p
-   set label_override = null, help_override = null
-  from public.profile_fields f
- where f.id = p.field_id and f.org_id = '5eed0000-0000-4000-8000-0000000006c0' and f.kind = 'builtin';
-select private.set_app_question_required('5eed0000-0000-4000-8000-0000000006c0', q.question,
-         q.question = any (private.default_required_intake_questions()))
-  from unnest(private.wizard_intake_questions()) q(question)
- where not (q.question = any (private.locked_required_intake_questions()));
-delete from public.intake_builtin_screens where org_id = '5eed0000-0000-4000-8000-0000000006c0';
-delete from public.intake_flow_orders where org_id = '5eed0000-0000-4000-8000-0000000006c0';
-delete from public.intake_state_presets where org_id = '5eed0000-0000-4000-8000-0000000006c0';
-update public.organizations set document_step_explanation = null where id = '5eed0000-0000-4000-8000-0000000006c0';
-delete from public.app_terms_versions where org_id = '5eed0000-0000-4000-8000-0000000006c0' and published_at is null;
-delete from public.authorization_versions where org_id = '5eed0000-0000-4000-8000-0000000006c0';
-delete from public.seasons where org_id = '5eed0000-0000-4000-8000-0000000006c0';
+-- A new organization for the refusals, made as production makes one: the
+-- legal signatures of the first can never be deleted to empty it again, and
+-- the import accepts a new organization's trigger rows (RAPP-1053).
+insert into public.organizations (id, name, slug, primary_color)
+values ('5eed0000-0000-4000-8000-0000000006c2', 'Producció de prova 2 bis', 'prova-621-b-bis', '#001F60');
+insert into auth.users (id, email) values ('5eed0000-0000-4000-8000-0000000006c3', 'admin-621-b-bis@example.test');
+insert into public.profiles (id, org_id, role, first_name, last_name)
+values ('5eed0000-0000-4000-8000-0000000006c3', '5eed0000-0000-4000-8000-0000000006c2', 'admin', 'Admin', 'Bis')
+on conflict (id) do update set org_id = excluded.org_id, role = excluded.role;
+insert into public.team_member_permissions (org_id, profile_id, permission_code)
+values ('5eed0000-0000-4000-8000-0000000006c2', '5eed0000-0000-4000-8000-0000000006c3', 'settings.organization')
+on conflict do nothing;
+set local request.jwt.claims = '{"sub": "5eed0000-0000-4000-8000-0000000006c3", "role": "authenticated", "aal": "aal2", "amr": [{"method": "totp", "timestamp": 4102444800}]}';
 set local role authenticated;
 
 -- 3. Clear refusals --------------------------------------------------------------------------------------
@@ -246,7 +242,8 @@ select throws_ok(
 reset role;
 select is(
   (select count(*)::integer from public.audit_log
-    where action = 'onboarding.import' and org_id = '5eed0000-0000-4000-8000-0000000006c0'),
+    where action = 'onboarding.import'
+      and org_id in ('5eed0000-0000-4000-8000-0000000006c0', '5eed0000-0000-4000-8000-0000000006c2')),
   1,
   'no empty import is recorded'
 );
