@@ -1,10 +1,12 @@
 /**
  * One knowledge resource as a player sees it: category, title, author, cover,
- * the block body with its video, a story's photos and the external link, in
+ * the block body with its video, a story's photos and the external link, or a
+ * document's PDF to open (RAPP-1039), in
  * the reader's language. The player screen draws a stored resource with it,
  * and the team's editor draws its unsaved draft with it (RAPP-373), so the
  * preview is the player's own layout.
  */
+import { KnowledgeFileButton } from '@/components/knowledge/knowledge-file-button';
 import { PlayerStructuredContent } from '@/components/knowledge/player-structured-content';
 import { PressableScale } from '@/components/motion/pressable-scale';
 import { AuthorLine } from '@/components/people/person-avatar';
@@ -19,6 +21,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { resolveLocalizedText, useLanguage, type LocalizedContent } from '@ramassa/shared/i18n';
 import {
   resolveLocalizedKnowledgeBlocks,
+  type KnowledgeFile,
   type LocalizedKnowledgeBody,
 } from '@ramassa/shared/knowledge';
 import { tokens } from '@ramassa/shared/tokens';
@@ -41,6 +44,8 @@ export interface KnowledgeArticleContent {
   readonly videoUrl: string | null;
   readonly externalUrl: string | null;
   readonly storyImageUrls: readonly string[];
+  /** A document's uploaded file (RAPP-1039), in place of a written body. */
+  readonly file?: KnowledgeFile | null;
 }
 
 export function KnowledgeArticle({
@@ -131,6 +136,9 @@ export function KnowledgeArticle({
           accessToken={accessToken}
           unavailableLabel={t('knowledge:contentUnavailable')}
         />
+      )}
+      {article.file === undefined || article.file === null ? null : (
+        <KnowledgeFileButton file={article.file} title={title} />
       )}
       {storyImageSources.map(({ key, source }, index) => (
         <View key={key} className="overflow-hidden rounded-md" style={imageFrameStyle}>

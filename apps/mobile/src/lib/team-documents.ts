@@ -10,33 +10,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import { useAuth } from '@ramassa/shared/auth';
-import { AppError } from '@ramassa/shared/errors';
 import {
   registerInternalDocument,
   searchInternalDocuments,
   type InternalDocument,
 } from '@ramassa/shared/organization-settings';
 import { UPLOAD_CONTENT_TYPES, uploadContentTypeSchema } from '@ramassa/shared/schemas';
-import { buildMediaObjectUrl } from '@ramassa/shared/upload-client';
-import { documentFileName, documentUti } from './document-file';
+import { mediaWorkerUrl, openStoredDocument, sessionAccessToken } from './open-stored-document';
 import { readFileBytes } from './read-file-bytes';
-import { shareFile } from './share-file';
-import { mobileClientEnv, supabase } from './supabase';
+import { supabase } from './supabase';
 import { uploadFile } from './uploads';
 
 const documentsRoot = (userId: string) => ['team', userId, 'documents'] as const;
-
-async function accessToken(): Promise<string> {
-  const { data, error } = await supabase.auth.getSession();
-  if (error || data.session === null) throw new AppError('AUTH-2');
-  return data.session.access_token;
-}
-
-function mediaWorkerUrl(): string {
-  const url = mobileClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL;
-  if (url === undefined) throw new AppError('UPLOAD-1');
-  return url;
-}
 
 export function useInternalDocuments(query: string) {
   const { user } = useAuth();
@@ -53,19 +38,11 @@ export function useDocumentActions(dialogTitle: string) {
   const queryClient = useQueryClient();
 
   const open = useMutation({
-    mutationFn: async (document: InternalDocument) => {
-      const response = await fetch(buildMediaObjectUrl(mediaWorkerUrl(), document.object_key), {
-        headers: { authorization: `Bearer ${await accessToken()}` },
-      });
-      if (!response.ok) throw new AppError('UPLOAD-1');
-      await shareFile({
-        name: documentFileName(document.name),
-        content: new Uint8Array(await response.arrayBuffer()),
-        mimeType: document.content_type,
-        uti: documentUti(document.content_type),
+    mutationFn: (document: InternalDocument) =>
+      openStoredDocument(
+        { objectKey: document.object_key, name: document.name, contentType: document.content_type },
         dialogTitle,
-      });
-    },
+      ),
   });
 
   /** Resolves false when the person closes the picker without a file. */
@@ -81,7 +58,7 @@ export function useDocumentActions(dialogTitle: string) {
       const bytes = await readFileBytes(asset.uri);
       const uploaded = await uploadFile({
         mediaWorkerUrl: mediaWorkerUrl(),
-        accessToken: await accessToken(),
+        accessToken: await sessionAccessToken(),
         folder: 'documents',
         file: { data: bytes, contentType, byteLength: bytes.byteLength },
       });

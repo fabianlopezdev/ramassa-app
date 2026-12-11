@@ -4,6 +4,10 @@
  * editor, and the step from the form to the resource the database stores, with
  * the web admin's rules.
  *
+ * A document in the base documents can be an uploaded PDF instead
+ * (RAPP-1039): the form keeps which kind it is, and the file itself is chosen
+ * on the screen and uploaded at save, as a step photo is.
+ *
  * The source blocks (Catalan, or the story's own language) carry the
  * structure. Any change to them drops the translated bodies, which must be
  * generated and approved again, as on the web admin. A translated body keeps
@@ -20,6 +24,7 @@ import {
   type KnowledgeArticleListRow,
   type KnowledgeBlock,
   type KnowledgeContentType,
+  type KnowledgeFile,
   type LocalizedKnowledgeBody,
 } from '@ramassa/shared/knowledge';
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
@@ -43,6 +48,10 @@ const formBlockSchema = z.discriminatedUnion('type', [
 ]);
 
 export type FormBlock = z.infer<typeof formBlockSchema>;
+
+/** A document is written here, or it is an uploaded file (RAPP-1039). */
+export const DOCUMENT_KINDS = ['written', 'file'] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 export type FormBlockType = FormBlock['type'];
 
 const knowledgeDraftSchema = z.object({
@@ -58,6 +67,7 @@ const knowledgeDraftSchema = z.object({
   publishedAt: z.string().nullable(),
   expiresAt: z.string().nullable(),
   titleTranslations: z.record(z.string(), z.string()).optional(),
+  documentKind: z.enum(DOCUMENT_KINDS).optional(),
 });
 
 export type KnowledgeDraft = z.infer<typeof knowledgeDraftSchema>;
@@ -101,9 +111,12 @@ export function startingKnowledgeDraft(
 ): KnowledgeDraft {
   const source = knowledgeSourceLanguage(article);
   const body = Object.fromEntries(
-    Object.entries(article?.body ?? { [source]: [{ type: 'paragraph', text: '' }] }).map(
-      ([language, blocks]) => [language, (blocks as KnowledgeBlock[]).map(toFormBlock)],
-    ),
+    // A document stored as a file (RAPP-1039) has no body: writing it starts from one paragraph.
+    Object.entries(
+      article !== undefined && Object.keys(article.body).length > 0
+        ? article.body
+        : { [source]: [{ type: 'paragraph', text: '' }] },
+    ).map(([language, blocks]) => [language, (blocks as KnowledgeBlock[]).map(toFormBlock)]),
   );
   return {
     categoryId: article?.category_id ?? firstCategoryId,
@@ -120,6 +133,7 @@ export function startingKnowledgeDraft(
     mode: initialKnowledgeMode(article, now),
     publishedAt: article?.published_at ?? null,
     expiresAt: article?.expires_at ?? null,
+    documentKind: (article?.file_object_key ?? null) === null ? 'written' : 'file',
   };
 }
 
@@ -276,13 +290,17 @@ export function areKnowledgeTranslationsApproved(
   form: KnowledgeDraft,
   titleReview: TranslationReview | undefined,
   source: SupportedLanguage,
+  /** A document with a file has only its title to translate (RAPP-1039). */
+  hasFile = false,
 ): boolean {
   return (
     titleReview !== undefined &&
     isTranslationReviewPublishable(titleReview) &&
-    knowledgeTargetLanguages(source).every(
-      (language) => form.approvedLanguages.includes(language) && form.body[language] !== undefined,
-    )
+    (hasFile ||
+      knowledgeTargetLanguages(source).every(
+        (language) =>
+          form.approvedLanguages.includes(language) && form.body[language] !== undefined,
+      ))
   );
 }
 
@@ -344,32 +362,38 @@ export function toKnowledgeInput(
     readonly stored: KnowledgeArticleListRow | undefined;
     readonly canPublish: boolean;
     readonly stepImageUrls?: Readonly<Record<number, string>>;
+    /** The document's file (RAPP-1039): given, it replaces the written body. */
+    readonly file?: KnowledgeFile | null;
     readonly now?: Date;
   },
 ): KnowledgeArticleInput {
   const now = context.now ?? new Date();
   const { stored, canPublish } = context;
+  const file = context.file ?? null;
   const source = knowledgeSourceLanguage(stored);
   const publishing = isKnowledgePublishing(form, stored, canPublish);
   const images = context.stepImageUrls ?? {};
-  // Only approved translations are stored, as for the title.
-  const body = Object.fromEntries(
-    Object.entries(form.body).flatMap(([language, blocks]) =>
-      language === source || form.approvedLanguages.includes(language as SupportedLanguage)
-        ? [
-            [
-              language,
-              (blocks ?? []).map((block, index) => {
-                const stored = toStoredBlock(block);
-                return stored.type === 'step' && images[index] !== undefined
-                  ? { ...stored, imageUrl: images[index] }
-                  : stored;
-              }),
-            ],
-          ]
-        : [],
-    ),
-  ) as LocalizedKnowledgeBody;
+  // Only approved translations are stored, as for the title. A file has none.
+  const body: LocalizedKnowledgeBody =
+    file !== null
+      ? {}
+      : (Object.fromEntries(
+          Object.entries(form.body).flatMap(([language, blocks]) =>
+            language === source || form.approvedLanguages.includes(language as SupportedLanguage)
+              ? [
+                  [
+                    language,
+                    (blocks ?? []).map((block, index) => {
+                      const stored = toStoredBlock(block);
+                      return stored.type === 'step' && images[index] !== undefined
+                        ? { ...stored, imageUrl: images[index] }
+                        : stored;
+                    }),
+                  ],
+                ]
+              : [],
+          ),
+        ) as LocalizedKnowledgeBody);
   const isStory = stored?.content_type === 'participant_story';
   return {
     categoryId: form.categoryId,
@@ -382,12 +406,17 @@ export function toKnowledgeInput(
       ),
     },
     body,
+    file,
     imageUrl: stored?.image_url ?? null,
     // The phone keeps the cover and its focus as stored (RAPP-932).
     imageFocus: photoFocusFromColumns(stored?.image_focus_x, stored?.image_focus_y),
-    videoUrl: form.videoUrl.trim() || null,
-    externalUrl: form.externalUrl.trim() || null,
-    contentType: (isStory ? 'participant_story' : form.contentType) as KnowledgeContentType,
+    videoUrl: file !== null ? null : form.videoUrl.trim() || null,
+    externalUrl: file !== null ? null : form.externalUrl.trim() || null,
+    contentType: (isStory
+      ? 'participant_story'
+      : file !== null
+        ? 'article'
+        : form.contentType) as KnowledgeContentType,
     storyStatus: nextStoryPublicationState(stored?.story_status ?? null, publishing),
     authorId: stored?.author_id ?? null,
     submissionLanguage: stored?.submission_language ?? null,

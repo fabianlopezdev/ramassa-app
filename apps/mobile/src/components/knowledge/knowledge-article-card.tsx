@@ -12,7 +12,9 @@ import { resolveLocalizedText, useLanguage } from '@ramassa/shared/i18n';
 import type { KnowledgeArticleListRow, KnowledgeContentType } from '@ramassa/shared/knowledge';
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
 
-function typeTranslationKey(contentType: KnowledgeContentType) {
+function typeTranslationKey(contentType: KnowledgeContentType, hasFile: boolean) {
+  // A document can be a PDF (RAPP-1039): the card says so.
+  if (hasFile) return 'knowledge:typeFile' as const;
   if (contentType === 'tutorial') return 'knowledge:typeTutorial' as const;
   if (contentType === 'video') return 'knowledge:typeVideo' as const;
   if (contentType === 'external_link') return 'knowledge:typeExternalLink' as const;
@@ -74,7 +76,7 @@ export const KnowledgeArticleCard = memo(function KnowledgeArticleCard({
 
   const isStory = article.content_type === 'participant_story';
   const hasPhoto = imageSource !== null;
-  const type = t(typeTranslationKey(article.content_type));
+  const type = t(typeTranslationKey(article.content_type, article.file_object_key !== null));
   const attribution =
     article.author_first_name === null
       ? null

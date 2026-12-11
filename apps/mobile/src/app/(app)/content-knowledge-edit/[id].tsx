@@ -9,8 +9,11 @@
  * publishing now, requesting changes and declining sit on its detail
  * (RAPP-801).
  *
+ * A document in the base documents can be a PDF instead of a written body
+ * (RAPP-1039): she chooses the kind, then the file from the phone's files.
+ *
  * The form is kept on the device while she writes (`knowledge-draft.ts`); a
- * chosen step photo is not kept, as it is uploaded only at save. Without
+ * chosen step photo or file is not kept, as it is uploaded only at save. Without
  * `knowledge.publish` the publication is shown and kept as it is.
  */
 import { AnnouncementFeedSkeleton } from '@/components/announcements/feed-states';
@@ -51,6 +54,7 @@ import {
   areKnowledgeTranslationsApproved,
   clearKnowledgeDraft,
   completeSourceBlocks,
+  DOCUMENT_KINDS,
   draftKnowledgeBody,
   emptyBlock,
   generatedBody,
@@ -69,17 +73,22 @@ import {
   withSourceBlocks,
   withTranslatedBlocks,
   writeKnowledgeDraft,
+  type DocumentKind,
   type FormBlock,
   type FormBlockType,
   type KnowledgeDraft,
 } from '@/lib/knowledge-draft';
 import { safeAsync } from '@/lib/observability';
+import { mediaWorkerUrl, sessionAccessToken } from '@/lib/open-stored-document';
+import { readFileBytes } from '@/lib/read-file-bytes';
 import { privateStorage } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
 import { generateDrafts, translateText } from '@/lib/translation-worker';
+import { uploadFile } from '@/lib/uploads';
 import { useAccountAccess } from '@/lib/use-account-access';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { useQueryClient } from '@tanstack/react-query';
+import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -87,23 +96,56 @@ import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@ramassa/shared/auth';
 import { AppError, getErrorMessageKey, type AppErrorCode } from '@ramassa/shared/errors';
+import { formatFileSize } from '@ramassa/shared/file-size';
 import { LANGUAGE_NATIVE_NAMES } from '@ramassa/shared/i18n';
 import {
   createKnowledgeArticle,
+  isAcceptedKnowledgeFile,
   KNOWLEDGE_CONTENT_TYPES,
+  KNOWLEDGE_FILE_CONTENT_TYPES,
+  knowledgeArticleFile,
   knowledgeArticleInputSchema,
   MAX_KNOWLEDGE_TITLE_LENGTH,
   translateKnowledgeBody,
   updateKnowledgeArticle,
   type KnowledgeArticleListRow,
   type KnowledgeCategoryRow,
+  type KnowledgeFile,
 } from '@ramassa/shared/knowledge';
 import { useTranslationReview } from '@ramassa/shared/translation/react';
 
 const MODE_KEYS = { draft: 'modeDraft', now: 'modeNow', scheduled: 'modeScheduled' } as const;
 const STAFF_TYPES = KNOWLEDGE_CONTENT_TYPES.filter((type) => type !== 'participant_story');
+const DOCUMENT_KIND_KEYS = { written: 'kindWritten', file: 'typeFile' } as const;
 
-type FormError = AppErrorCode | 'invalid';
+type FormError = AppErrorCode | 'invalid' | 'FILE-REQUIRED';
+
+/** A PDF chosen from the phone's files, uploaded at save (RAPP-1039). */
+interface PickedFile {
+  readonly uri: string;
+  readonly name: string;
+  readonly size: number;
+}
+
+/** A stand-in key for a chosen file that is not uploaded yet, so checks see a file. */
+const PENDING_FILE_KEY = 'pending-upload';
+
+async function uploadPickedFile(picked: PickedFile): Promise<KnowledgeFile> {
+  const bytes = await readFileBytes(picked.uri);
+  const uploaded = await uploadFile({
+    mediaWorkerUrl: mediaWorkerUrl(),
+    accessToken: await sessionAccessToken(),
+    folder: 'knowledge-base',
+    file: { data: bytes, contentType: 'application/pdf', byteLength: bytes.byteLength },
+  });
+  if (!uploaded.ok) throw uploaded.error;
+  return {
+    objectKey: uploaded.value.objectKey,
+    name: picked.name,
+    contentType: 'application/pdf',
+    size: bytes.byteLength,
+  };
+}
 
 function KnowledgeForm({
   articleId,
@@ -114,7 +156,7 @@ function KnowledgeForm({
   readonly article: KnowledgeArticleListRow | undefined;
   readonly categories: readonly KnowledgeCategoryRow[];
 }) {
-  const { t } = useTranslation('knowledge');
+  const { t, i18n } = useTranslation('knowledge');
   const { t: tAnnouncements } = useTranslation('announcements');
   const { t: tErrors } = useTranslation('errors');
   const { t: tCommon } = useTranslation('common');
@@ -132,6 +174,13 @@ function KnowledgeForm({
     () => restored ?? startingKnowledgeDraft(article, categories[0]?.id ?? ''),
   );
   const [pendingPhotos, setPendingPhotos] = useState<Record<number, PickedPhoto>>({});
+  const storedFile = article === undefined ? null : knowledgeArticleFile(article);
+  const [pickedFile, setPickedFile] = useState<PickedFile | null>(null);
+  const [isPickingFile, setIsPickingFile] = useState(false);
+  const sizes = useMemo(
+    () => new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 1 }),
+    [i18n.resolvedLanguage],
+  );
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -150,6 +199,15 @@ function KnowledgeForm({
     reviewOptions(form.title, restored?.titleTranslations ?? article?.title ?? null),
   );
   const sourceBlocks = form.body[source] ?? [];
+  // The choice is offered for the base documents, and kept for a stored file
+  // wherever it was moved (RAPP-1039).
+  const offersFile =
+    !isStory &&
+    (categories.find((category) => category.id === form.categoryId)?.is_base_documents === true ||
+      storedFile !== null);
+  const isFile = offersFile && form.documentKind === 'file';
+  const shownFile =
+    pickedFile ?? (storedFile === null ? null : { name: storedFile.name, size: storedFile.size });
   // The player preview of this draft (RAPP-373): its unsaved text in every language.
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const previewTitle = draftLocalizedContent(form.title, titleReview.review, source);
@@ -199,9 +257,55 @@ function KnowledgeForm({
   };
 
   const completeBlocks = completeSourceBlocks(sourceBlocks, pendingSet);
-  const canGenerate = form.title.trim().length > 0 && completeBlocks !== null;
+  const canGenerate = form.title.trim().length > 0 && (isFile || completeBlocks !== null);
+
+  const pickFile = async () => {
+    setError(null);
+    setIsPickingFile(true);
+    const picked = await safeAsync(
+      () =>
+        DocumentPicker.getDocumentAsync({
+          type: [...KNOWLEDGE_FILE_CONTENT_TYPES],
+          copyToCacheDirectory: true,
+        }),
+      { code: 'UPLOAD-1', context: { operation: 'pick-knowledge-file' } },
+    );
+    setIsPickingFile(false);
+    if (!picked.ok) {
+      setError(picked.error.code);
+      return;
+    }
+    const asset = picked.value.canceled ? undefined : picked.value.assets[0];
+    if (asset === undefined) return;
+    const contentType = asset.mimeType ?? '';
+    const size = asset.size ?? 0;
+    if (!isAcceptedKnowledgeFile({ contentType, size })) {
+      setError(contentType === 'application/pdf' ? 'UPLOAD-3' : 'UPLOAD-2');
+      playHaptic('warning');
+      return;
+    }
+    touch();
+    setPickedFile({ uri: asset.uri, name: asset.name, size });
+  };
+
+  /** Only the title is translated for a file. */
+  const generateTitle = async () => {
+    setError(null);
+    touch();
+    setIsGenerating(true);
+    const titleFailure = await generateDrafts(
+      [{ source: form.title, start: titleReview.start }],
+      source,
+    );
+    setIsGenerating(false);
+    if (titleFailure !== null) setError(titleFailure);
+  };
 
   const generate = async () => {
+    if (isFile) {
+      await generateTitle();
+      return;
+    }
     if (completeBlocks === null) return;
     setError(null);
     touch();
@@ -238,20 +342,39 @@ function KnowledgeForm({
 
   const save = async () => {
     setError(null);
+    if (isFile && shownFile === null) {
+      setError('FILE-REQUIRED');
+      playHaptic('warning');
+      return;
+    }
     if (
       isKnowledgePublishing(form, article, canPublish) &&
-      !areKnowledgeTranslationsApproved(form, titleReview.review, source)
+      !areKnowledgeTranslationsApproved(form, titleReview.review, source, isFile)
     ) {
       setError('TRANSLATION-4');
       playHaptic('warning');
       return;
     }
     const context = { stored: article, canPublish };
+    const placeholderFile: KnowledgeFile | null = !isFile
+      ? null
+      : pickedFile === null
+        ? storedFile
+        : {
+            objectKey: PENDING_FILE_KEY,
+            name: pickedFile.name,
+            contentType: 'application/pdf',
+            size: pickedFile.size,
+          };
     // Checked with stand-ins first, so nothing is uploaded for a form that cannot save.
     const placeholders = Object.fromEntries([...pendingSet].map((index) => [index, PENDING_IMAGE]));
     const checked = safeAsync(
       async () =>
-        toKnowledgeInput(form, titleReview.review, { ...context, stepImageUrls: placeholders }),
+        toKnowledgeInput(form, titleReview.review, {
+          ...context,
+          stepImageUrls: placeholders,
+          file: placeholderFile,
+        }),
       { code: 'VALIDATION-1', context: { operation: 'check-knowledge' } },
     );
     const preview = await checked;
@@ -267,8 +390,10 @@ function KnowledgeForm({
     setIsSaving(true);
     const result = await safeAsync(
       async () => {
+        const file =
+          isFile && pickedFile !== null ? await uploadPickedFile(pickedFile) : placeholderFile;
         const uploaded = await Promise.all(
-          Object.entries(pendingPhotos).map(
+          (isFile ? [] : Object.entries(pendingPhotos)).map(
             async ([index, photo]) =>
               [Number(index), await uploadContentImage('knowledge-base', photo)] as const,
           ),
@@ -276,6 +401,7 @@ function KnowledgeForm({
         const input = toKnowledgeInput(form, titleReview.review, {
           ...context,
           stepImageUrls: Object.fromEntries(uploaded),
+          file,
         });
         if (!knowledgeArticleInputSchema.safeParse(input).success)
           throw new AppError('VALIDATION-1');
@@ -301,7 +427,9 @@ function KnowledgeForm({
         ? t('invalidForm')
         : error === 'TRANSLATION-4'
           ? t('translationRequired')
-          : tErrors(getErrorMessageKey(error));
+          : error === 'FILE-REQUIRED'
+            ? t('fileRequired')
+            : tErrors(getErrorMessageKey(error));
 
   return (
     <WizardFrame
@@ -342,28 +470,48 @@ function KnowledgeForm({
           ))}
         </View>
       </View>
-      <View className="gap-xs">
-        <FieldLabel>{t('fieldContentType')}</FieldLabel>
-        {isStory ? (
-          <Text className={`text-start text-md text-neutral-800 ${fontClass}`}>
-            {t('typeParticipantStory')}
-          </Text>
-        ) : (
+      {offersFile ? (
+        <View className="gap-xs">
+          <FieldLabel>{t('fieldDocumentKind')}</FieldLabel>
           <View className="flex-row flex-wrap gap-sm">
-            {STAFF_TYPES.map((type) => (
+            {DOCUMENT_KINDS.map((kind) => (
               <ChoiceOption
-                key={type}
-                testID={`knowledge-type-${type}`}
-                value={type}
-                label={t(KNOWLEDGE_TYPE_KEYS[type])}
-                selected={type === form.contentType}
-                onSelect={(contentType) => set({ contentType })}
+                key={kind}
+                testID={`knowledge-document-kind-${kind}`}
+                value={kind}
+                label={t(DOCUMENT_KIND_KEYS[kind])}
+                selected={kind === (isFile ? 'file' : 'written')}
+                onSelect={(documentKind: DocumentKind) => set({ documentKind })}
                 languageFontClass={fontClass}
               />
             ))}
           </View>
-        )}
-      </View>
+        </View>
+      ) : null}
+      {isFile ? null : (
+        <View className="gap-xs">
+          <FieldLabel>{t('fieldContentType')}</FieldLabel>
+          {isStory ? (
+            <Text className={`text-start text-md text-neutral-800 ${fontClass}`}>
+              {t('typeParticipantStory')}
+            </Text>
+          ) : (
+            <View className="flex-row flex-wrap gap-sm">
+              {STAFF_TYPES.map((type) => (
+                <ChoiceOption
+                  key={type}
+                  testID={`knowledge-type-${type}`}
+                  value={type}
+                  label={t(KNOWLEDGE_TYPE_KEYS[type])}
+                  selected={type === form.contentType}
+                  onSelect={(contentType) => set({ contentType })}
+                  languageFontClass={fontClass}
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      )}
 
       <MultilingualField
         testIDPrefix="knowledge-title"
@@ -380,14 +528,35 @@ function KnowledgeForm({
         maxLength={MAX_KNOWLEDGE_TITLE_LENGTH}
         {...reviewHandlers(titleReview, touch)}
       />
-      <KnowledgeSourceBlocks
-        blocks={sourceBlocks}
-        pendingPhotos={pendingSet}
-        onEdit={setEditingIndex}
-        onMove={moveSourceBlock}
-        onRemove={removeSourceBlock}
-        onAdd={addBlock}
-      />
+      {isFile ? (
+        <View className="gap-sm" testID="knowledge-file">
+          {shownFile === null ? null : (
+            <Text
+              testID="knowledge-file-name"
+              className={`text-start text-md text-neutral-900 ${fontClass}`}
+              numberOfLines={2}
+            >
+              {`${shownFile.name} · ${formatFileSize(shownFile.size, sizes)}`}
+            </Text>
+          )}
+          <RaisedActionButton
+            testID="knowledge-file-choose"
+            label={shownFile === null ? t('chooseFile') : t('replaceFile')}
+            icon="document"
+            onPress={() => void pickFile()}
+            isDisabled={isPickingFile || isSaving}
+          />
+        </View>
+      ) : (
+        <KnowledgeSourceBlocks
+          blocks={sourceBlocks}
+          pendingPhotos={pendingSet}
+          onEdit={setEditingIndex}
+          onMove={moveSourceBlock}
+          onRemove={removeSourceBlock}
+          onAdd={addBlock}
+        />
+      )}
       <RaisedActionButton
         testID="knowledge-generate"
         label={isGenerating ? t('generatingTranslations') : t('generateTranslations')}
@@ -397,39 +566,45 @@ function KnowledgeForm({
       <Text className={`text-start text-sm text-neutral-600 ${fontClass}`}>
         {t('translationHelp')}
       </Text>
-      <KnowledgeTranslatedBodies
-        body={form.body}
-        languages={targets}
-        approvedLanguages={form.approvedLanguages}
-        onChange={(language, blocks) =>
-          update((current) => withTranslatedBlocks(current, language, blocks))
-        }
-        onApprove={(language) =>
-          update((current) => ({
-            ...current,
-            approvedLanguages: [...new Set([...current.approvedLanguages, language])],
-          }))
-        }
-      />
+      {isFile ? null : (
+        <KnowledgeTranslatedBodies
+          body={form.body}
+          languages={targets}
+          approvedLanguages={form.approvedLanguages}
+          onChange={(language, blocks) =>
+            update((current) => withTranslatedBlocks(current, language, blocks))
+          }
+          onApprove={(language) =>
+            update((current) => ({
+              ...current,
+              approvedLanguages: [...new Set([...current.approvedLanguages, language])],
+            }))
+          }
+        />
+      )}
 
-      <AuthTextField
-        testID="knowledge-video-url"
-        label={t('fieldVideo')}
-        value={form.videoUrl}
-        onChangeText={(videoUrl) => set({ videoUrl })}
-        keyboardType="url"
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <AuthTextField
-        testID="knowledge-external-url"
-        label={t('fieldExternal')}
-        value={form.externalUrl}
-        onChangeText={(externalUrl) => set({ externalUrl })}
-        keyboardType="url"
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
+      {isFile ? null : (
+        <>
+          <AuthTextField
+            testID="knowledge-video-url"
+            label={t('fieldVideo')}
+            value={form.videoUrl}
+            onChangeText={(videoUrl) => set({ videoUrl })}
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <AuthTextField
+            testID="knowledge-external-url"
+            label={t('fieldExternal')}
+            value={form.externalUrl}
+            onChangeText={(externalUrl) => set({ externalUrl })}
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        </>
+      )}
 
       <View className="gap-sm">
         <FieldLabel>{t('modeLabel')}</FieldLabel>
@@ -483,7 +658,8 @@ function KnowledgeForm({
         visible={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
         isMissing={(language) =>
-          (previewTitle[language] ?? '').trim().length === 0 || previewBody[language] === undefined
+          (previewTitle[language] ?? '').trim().length === 0 ||
+          (!isFile && previewBody[language] === undefined)
         }
       >
         <KnowledgeArticle
@@ -492,11 +668,14 @@ function KnowledgeForm({
             categoryName:
               categories.find((category) => category.id === form.categoryId)?.name ?? {},
             authorFirstName: article?.author_first_name ?? null,
-            body: previewBody,
+            body: isFile ? {} : previewBody,
             imageUrl: article?.image_url ?? null,
-            videoUrl: form.videoUrl.trim().length === 0 ? null : form.videoUrl.trim(),
-            externalUrl: form.externalUrl.trim().length === 0 ? null : form.externalUrl.trim(),
+            videoUrl: isFile || form.videoUrl.trim().length === 0 ? null : form.videoUrl.trim(),
+            externalUrl:
+              isFile || form.externalUrl.trim().length === 0 ? null : form.externalUrl.trim(),
             storyImageUrls: article?.story_image_urls ?? [],
+            // A file chosen here opens once it is saved; the stored one opens now.
+            file: isFile && pickedFile === null ? storedFile : null,
           }}
           accessToken={session?.access_token}
           onOpenExternal={() => undefined}
@@ -504,7 +683,10 @@ function KnowledgeForm({
       </DraftPreviewSheet>
 
       {error === null || errorMessage === null ? null : (
-        <FailureNotice code={error === 'invalid' ? 'VALIDATION-1' : error} message={errorMessage} />
+        <FailureNotice
+          code={error === 'invalid' || error === 'FILE-REQUIRED' ? 'VALIDATION-1' : error}
+          message={errorMessage}
+        />
       )}
 
       <KnowledgeBlockSheet

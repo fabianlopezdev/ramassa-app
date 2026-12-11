@@ -3,6 +3,8 @@ import {
   applyStepImageUrls,
   canTransitionStoryStatus,
   hasAlignedKnowledgeBlocks,
+  isAcceptedKnowledgeFile,
+  knowledgeArticleFile,
   knowledgeArticleInputSchema,
   knowledgeCategoryInputSchema,
   nextStoryPublicationState,
@@ -155,6 +157,96 @@ describe('knowledge article validation', () => {
         publishedAt: '2026-08-05T14:00:00.000Z',
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('a document in Ajuda as an uploaded file (RAPP-1039)', () => {
+  const file = {
+    objectKey:
+      '5eed0000-0000-4000-8000-000000000000/knowledge-base/5eed0000-0000-4000-8000-000000000002/2026/12/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf',
+    name: 'Codi de conducta.pdf',
+    contentType: 'application/pdf' as const,
+    size: 240_000,
+  };
+  const document = {
+    categoryId: '5eed0000-0000-4000-8004-000000000001',
+    title: completeTitle,
+    body: {},
+    file,
+    imageUrl: null,
+    imageFocus: null,
+    videoUrl: null,
+    externalUrl: null,
+    contentType: 'article' as const,
+    storyStatus: null,
+    authorId: null,
+    reviewerNote: null,
+    isPublished: true,
+    publishedAt: '2026-12-12T10:00:00.000Z',
+    expiresAt: null,
+  };
+
+  test('publishes with its title in every language and no written body', () => {
+    expect(knowledgeArticleInputSchema.safeParse(document).success).toBe(true);
+  });
+
+  test('a file and a written body never go together', () => {
+    expect(
+      knowledgeArticleInputSchema.safeParse({ ...document, body: translatedBlocks }).success,
+    ).toBe(false);
+  });
+
+  test('a written document without a file still needs its body', () => {
+    expect(knowledgeArticleInputSchema.safeParse({ ...document, file: null }).success).toBe(false);
+  });
+
+  test('a file needs its title in every language to publish', () => {
+    expect(
+      knowledgeArticleInputSchema.safeParse({ ...document, title: { ca: completeTitle.ca } })
+        .success,
+    ).toBe(false);
+    expect(
+      knowledgeArticleInputSchema.safeParse({
+        ...document,
+        title: { ca: completeTitle.ca },
+        isPublished: false,
+        publishedAt: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  test('only a PDF within the internal documents limit is accepted', () => {
+    expect(isAcceptedKnowledgeFile({ contentType: 'application/pdf', size: 240_000 })).toBe(true);
+    expect(isAcceptedKnowledgeFile({ contentType: 'application/msword', size: 240_000 })).toBe(
+      false,
+    );
+    expect(isAcceptedKnowledgeFile({ contentType: 'application/pdf', size: 10_485_761 })).toBe(
+      false,
+    );
+    expect(
+      knowledgeArticleInputSchema.safeParse({
+        ...document,
+        file: { ...file, contentType: 'application/msword' },
+      }).success,
+    ).toBe(false);
+  });
+
+  test('a stored row gives its file, or null when it is written', () => {
+    const row = {
+      file_object_key: file.objectKey,
+      file_name: file.name,
+      file_content_type: file.contentType,
+      file_size: file.size,
+    };
+    expect(knowledgeArticleFile(row)).toEqual(file);
+    expect(
+      knowledgeArticleFile({
+        file_object_key: null,
+        file_name: null,
+        file_content_type: null,
+        file_size: null,
+      }),
+    ).toBeNull();
   });
 });
 

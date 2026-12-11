@@ -30,9 +30,9 @@ import {
 } from '@ramassa/shared/knowledge';
 import { tokens } from '@ramassa/shared/tokens';
 import {
-  KNOWLEDGE_TYPE_KEYS,
   knowledgeStatusKey,
   knowledgeTitle,
+  knowledgeTypeKey,
   STORY_STATUS_KEYS,
 } from './knowledge-labels';
 
@@ -66,7 +66,7 @@ function KnowledgeRow({
   const status = t(knowledgeStatusKey(row));
   const detail = [
     row.category.name.ca,
-    t(KNOWLEDGE_TYPE_KEYS[row.content_type]),
+    t(knowledgeTypeKey(row)),
     row.author_first_name === null
       ? null
       : t('participantAttribution', { name: row.author_first_name }),

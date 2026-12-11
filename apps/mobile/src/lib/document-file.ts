@@ -29,10 +29,3 @@ export function documentFileName(name: string): string {
     .trim();
   return cleaned.length === 0 || cleaned === '.' || cleaned === '..' ? 'document' : cleaned;
 }
-
-/** A document's size for the list: KB under one megabyte, MB from there. */
-export function documentSize(bytes: number, format: Intl.NumberFormat): string {
-  const kilobytes = bytes / 1024;
-  if (kilobytes < 1024) return `${format.format(Math.max(1, Math.round(kilobytes)))} KB`;
-  return `${format.format(kilobytes / 1024)} MB`;
-}

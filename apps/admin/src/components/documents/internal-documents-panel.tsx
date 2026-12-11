@@ -4,7 +4,7 @@
  * page under Organització.
  */
 
-import { loadAuthenticatedMediaObjectUrl } from '@/components/content/authenticated-media-image';
+import { downloadMediaObject } from '@/components/content/authenticated-media-image';
 import { FilePicker } from '@/components/content/file-picker';
 import { MessageToast } from '@/components/layout/message-toast';
 import { Page, PageHeader } from '@/components/layout/page';
@@ -122,16 +122,12 @@ export function InternalDocumentsPanel({
   function downloadDocument(document: InternalDocument) {
     void run('download', async () => {
       if (accessToken === undefined || mediaWorkerUrl.length === 0) throw new AppError('AUTH-2');
-      const objectUrl = await loadAuthenticatedMediaObjectUrl({
+      await downloadMediaObject({
         objectKey: document.object_key,
         mediaWorkerUrl,
         accessToken,
+        fileName: document.name,
       });
-      const anchor = window.document.createElement('a');
-      anchor.href = objectUrl;
-      anchor.download = document.name;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
     });
   }
 

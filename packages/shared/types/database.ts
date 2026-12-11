@@ -3471,6 +3471,10 @@ export type Database = {
           created_by: string | null;
           expires_at: string | null;
           external_url: string | null;
+          file_content_type: string | null;
+          file_name: string | null;
+          file_object_key: string | null;
+          file_size: number | null;
           id: string;
           image_focus_x: number | null;
           image_focus_y: number | null;
@@ -3501,6 +3505,10 @@ export type Database = {
           created_by?: string | null;
           expires_at?: string | null;
           external_url?: string | null;
+          file_content_type?: string | null;
+          file_name?: string | null;
+          file_object_key?: string | null;
+          file_size?: number | null;
           id?: string;
           image_focus_x?: number | null;
           image_focus_y?: number | null;
@@ -3531,6 +3539,10 @@ export type Database = {
           created_by?: string | null;
           expires_at?: string | null;
           external_url?: string | null;
+          file_content_type?: string | null;
+          file_name?: string | null;
+          file_object_key?: string | null;
+          file_size?: number | null;
           id?: string;
           image_focus_x?: number | null;
           image_focus_y?: number | null;
