@@ -40,6 +40,17 @@
       "android": {
         "buildType": "app-bundle"
       }
+    },
+    "production-link": {
+      "distribution": "internal",
+      "environment": "production",
+      "autoIncrement": true,
+      "env": {
+        "RAMASSA_UPDATES_CHANNEL": "off"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {

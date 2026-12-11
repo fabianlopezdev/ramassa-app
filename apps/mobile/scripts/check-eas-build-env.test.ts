@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
-import { checkEasBuildEnv } from './check-eas-build-env';
+import {
+  checkEasBuildEnv,
+  isProductionBuildProfile,
+  PRODUCTION_BUILD_PROFILES,
+} from './check-eas-build-env';
 
 const SCRIPT = join(import.meta.dir, 'check-eas-build-env.ts');
 
@@ -165,5 +169,123 @@ describe('a native production build never carries the test sign-in flag (RAPP-61
       scripts: Record<string, string>;
     };
     expect(manifest.scripts['eas-build-pre-install']).toBe('bun scripts/check-eas-build-env.ts');
+  });
+});
+
+describe('the install link build is checked like the store build (RAPP-1052)', () => {
+  test('both production profiles are listed, and any other "production" name counts too', () => {
+    expect(PRODUCTION_BUILD_PROFILES).toEqual(['production', 'production-link']);
+    for (const profile of ['production', 'production-link', 'production-next']) {
+      expect(isProductionBuildProfile(profile)).toBe(true);
+    }
+    for (const profile of ['staging', 'staging-ios', 'preview', 'development', '']) {
+      expect(isProductionBuildProfile(profile)).toBe(false);
+    }
+  });
+
+  test('production-link builds with its production addresses, updates off or on', () => {
+    for (const channel of [undefined, 'off', 'production']) {
+      expect(() =>
+        checkEasBuildEnv({
+          ...PRODUCTION_ADDRESSES,
+          EAS_BUILD_PROFILE: 'production-link',
+          ...(channel === undefined ? {} : { RAMASSA_UPDATES_CHANNEL: channel }),
+        }),
+      ).not.toThrow();
+    }
+    expect(
+      runHook({
+        ...PRODUCTION_ADDRESSES,
+        EAS_BUILD_PROFILE: 'production-link',
+        RAMASSA_UPDATES_CHANNEL: 'off',
+      }),
+    ).toBe(0);
+  });
+
+  test('production-link is refused under the same conditions as production', () => {
+    const link = { ...PRODUCTION_ADDRESSES, EAS_BUILD_PROFILE: 'production-link' };
+    expect(() => checkEasBuildEnv({ ...link, EXPO_PUBLIC_TEST_SIGN_IN: 'true' })).toThrow(
+      'EXPO_PUBLIC_TEST_SIGN_IN',
+    );
+    expect(() => checkEasBuildEnv({ ...link, APP_VARIANT: 'staging' })).toThrow('APP_VARIANT');
+    expect(() => checkEasBuildEnv({ EAS_BUILD_PROFILE: 'production-link' })).toThrow(
+      'EXPO_PUBLIC_SUPABASE_URL',
+    );
+    expect(() => checkEasBuildEnv({ ...link, EXPO_PUBLIC_SUPABASE_ANON_KEY: '' })).toThrow(
+      'EXPO_PUBLIC_SUPABASE_ANON_KEY',
+    );
+    const misdirected = [
+      ['EXPO_PUBLIC_SUPABASE_URL', 'https://lzxqzpwetvvmybzbigly.supabase.co'],
+      ['EXPO_PUBLIC_SUPABASE_URL', 'http://localhost:54321'],
+      ['EXPO_PUBLIC_MEDIA_WORKER_URL', 'https://ramassa-media-staging.fabian-c63.workers.dev'],
+      ['EXPO_PUBLIC_MEDIA_WORKER_URL', 'http://ramassa-media-production.ramassa.workers.dev'],
+    ] as const;
+    for (const [name, value] of misdirected) {
+      expect(() => checkEasBuildEnv({ ...link, [name]: value })).toThrow(name);
+    }
+    expect(runHook({ EAS_BUILD_PROFILE: 'production-link' })).toBe(1);
+    expect(runHook({ ...link, APP_VARIANT: 'staging' })).toBe(1);
+  });
+
+  test('a production build with an unknown update channel is refused', () => {
+    for (const channel of ['staging', 'on', 'prod']) {
+      expect(() =>
+        checkEasBuildEnv({
+          ...PRODUCTION_ADDRESSES,
+          EAS_BUILD_PROFILE: 'production-link',
+          RAMASSA_UPDATES_CHANNEL: channel,
+        }),
+      ).toThrow('RAMASSA_UPDATES_CHANNEL');
+    }
+  });
+
+  test('a staging variant build with production addresses is refused, whatever the profile name', () => {
+    for (const profile of ['staging', 'preview', 'link']) {
+      expect(() =>
+        checkEasBuildEnv({
+          ...PRODUCTION_ADDRESSES,
+          EAS_BUILD_PROFILE: profile,
+          APP_VARIANT: 'staging',
+        }),
+      ).toThrow('staging variant');
+      expect(() =>
+        checkEasBuildEnv({
+          EAS_BUILD_PROFILE: profile,
+          APP_VARIANT: 'staging',
+          EXPO_PUBLIC_MEDIA_WORKER_URL: PRODUCTION_ADDRESSES.EXPO_PUBLIC_MEDIA_WORKER_URL,
+        }),
+      ).toThrow('EXPO_PUBLIC_MEDIA_WORKER_URL');
+    }
+    expect(
+      runHook({ ...PRODUCTION_ADDRESSES, EAS_BUILD_PROFILE: 'staging', APP_VARIANT: 'staging' }),
+    ).toBe(1);
+  });
+
+  test('a staging variant build with the real app update channel is refused', () => {
+    expect(() =>
+      checkEasBuildEnv({
+        EAS_BUILD_PROFILE: 'staging',
+        APP_VARIANT: 'staging',
+        RAMASSA_UPDATES_CHANNEL: 'production',
+      }),
+    ).toThrow('RAMASSA_UPDATES_CHANNEL');
+  });
+
+  test('the staging variant with the staging addresses still builds', () => {
+    expect(() =>
+      checkEasBuildEnv({
+        EAS_BUILD_PROFILE: 'staging',
+        APP_VARIANT: 'staging',
+        EXPO_PUBLIC_SUPABASE_URL: 'https://lzxqzpwetvvmybzbigly.supabase.co',
+        EXPO_PUBLIC_MEDIA_WORKER_URL: 'https://ramassa-media-staging.fabian-c63.workers.dev',
+      }),
+    ).not.toThrow();
+    expect(() =>
+      checkEasBuildEnv({
+        EAS_BUILD_PROFILE: 'development',
+        APP_VARIANT: 'staging',
+        EXPO_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+      }),
+    ).not.toThrow();
   });
 });
