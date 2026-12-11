@@ -7,11 +7,11 @@ import { ForumOwnPostActions, ForumOwnPostIcons } from '@/components/forum/forum
 import { ForumPlainText } from '@/components/forum/forum-plain-text';
 import { ForumReplyComposer } from '@/components/forum/forum-reply-composer';
 import { ForumThreadMessage } from '@/components/forum/forum-thread-message';
-import { Badge } from '@/components/layout/badge';
 import { PageWidth } from '@/components/layout/content-width';
 import { NativeScreenHeader } from '@/components/layout/native-screen-header';
 import { PhotoHero } from '@/components/layout/photo-hero';
 import { ActionScreen } from '@/components/layout/screen-action';
+import { StaffBadge } from '@/components/people/staff-badge';
 import { buildReplyThread, threadRows, type ForumThreadRow } from '@/lib/forum-reply-thread';
 import { resolveMediaImageSource } from '@/lib/media-source';
 import { isNetworkStateOnline } from '@/lib/network-status';
@@ -104,14 +104,9 @@ export default function ForumPostDetailScreen() {
   const staffBadge = useCallback(
     (authorId: string, testID: string) =>
       staffCards.has(authorId) ? (
-        <Badge
-          label={t('forum:staffBadge')}
-          tone="brandSoft"
-          languageFontClass={languageFontClass}
-          testID={testID}
-        />
+        <StaffBadge languageFontClass={languageFontClass} testID={testID} />
       ) : undefined,
-    [languageFontClass, staffCards, t],
+    [languageFontClass, staffCards],
   );
   const staffSuffix = useCallback(
     (authorId: string) => (staffCards.has(authorId) ? `. ${t('forum:staffBadge')}` : ''),
