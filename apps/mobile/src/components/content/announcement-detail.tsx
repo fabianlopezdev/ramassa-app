@@ -3,7 +3,8 @@
  * text, and pinning and deleting as the web admin's list has them. Deleting is
  * for `announcements.publish` holders, as the database requires, and asks
  * first. A screen of its own on a phone; the right half of the list on a
- * tablet. Edit opens the editor (RAPP-341).
+ * tablet. Edit opens the editor (RAPP-341). Once players have it, the screen
+ * says who has opened it (RAPP-1048).
  */
 import {
   AnnouncementEmptyState,
@@ -11,6 +12,7 @@ import {
   AnnouncementFeedSkeleton,
 } from '@/components/announcements/feed-states';
 import { AuthSubmitButton } from '@/components/auth/auth-submit-button';
+import { AnnouncementSeenBy } from '@/components/content/announcement-seen-by';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
 import { screenContentClassName } from '@/components/layout/screen-spacing';
 import { PreviewItemAsPlayer } from '@/components/preview/preview-as-player';
@@ -156,6 +158,11 @@ export function AnnouncementDetail({
           {t('saveFailed')}
         </Text>
       ) : null}
+      <AnnouncementSeenBy
+        announcementId={data.id}
+        publishedAt={data.published_at}
+        hasReachedPlayers={lifecycle === 'published' || lifecycle === 'expired'}
+      />
       <View
         style={continuousCorners}
         className="gap-xs rounded-md border border-neutral-200 bg-white p-md"

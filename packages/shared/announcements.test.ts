@@ -4,9 +4,11 @@ import {
   announcementCategoryColor,
   announcementInputSchema,
   areAnnouncementTranslationsApproved,
+  fetchAnnouncementSeenBy,
   filterAndOrderPlayerAnnouncements,
   getAnnouncementLifecycle,
   isContentVisible,
+  isPublishedBeforeSeenRecord,
   raiseUnopenedUrgentAnnouncements,
 } from './announcements';
 import { SECTION_URGENT_COLOR, sectionWash } from './section-colors';
@@ -374,5 +376,68 @@ describe('announcement kind colours', () => {
     );
     for (const wash of washes) expect(wash).toBeDefined();
     expect(new Set(washes).size).toBe(ANNOUNCEMENT_CATEGORIES.length);
+  });
+});
+
+describe('who has opened an avís (RAPP-1048)', () => {
+  const ANNOUNCEMENT = '10480000-0000-4000-8048-000000000002';
+  const PLAYER = '10480000-0000-4000-8000-000000000013';
+
+  test('the team reads the count and the players who have not opened it', async () => {
+    let asked: unknown = null;
+    const seenBy = await fetchAnnouncementSeenBy(
+      {
+        rpc: async (name: string, args: unknown) => {
+          asked = { name, args };
+          return {
+            data: {
+              since: '2026-11-18T12:00:00+00:00',
+              audience_count: 20,
+              seen_count: 14,
+              not_seen: [{ participant_id: PLAYER, full_name: 'Carla Nova' }],
+            },
+            error: null,
+          };
+        },
+      } as never,
+      ANNOUNCEMENT,
+    );
+    expect(asked).toEqual({
+      name: 'announcement_seen_by',
+      args: { p_announcement_id: ANNOUNCEMENT },
+    });
+    expect(seenBy).toEqual({
+      since: '2026-11-18T12:00:00+00:00',
+      audienceCount: 20,
+      seenCount: 14,
+      notSeen: [{ participantId: PLAYER, fullName: 'Carla Nova' }],
+    });
+  });
+
+  test('a refusal is a permission error and an odd answer is a database error', async () => {
+    await expect(
+      fetchAnnouncementSeenBy(
+        {
+          rpc: async () => ({
+            data: null,
+            error: { message: 'ANNOUNCEMENTS/SEEN_BY_STAFF_ONLY', code: '42501' },
+          }),
+        } as never,
+        ANNOUNCEMENT,
+      ),
+    ).rejects.toMatchObject({ code: 'AUTH-3' });
+    await expect(
+      fetchAnnouncementSeenBy(
+        { rpc: async () => ({ data: { audience_count: 'many' }, error: null }) } as never,
+        ANNOUNCEMENT,
+      ),
+    ).rejects.toMatchObject({ code: 'DB-1' });
+  });
+
+  test('an avís published before the record started is told apart', () => {
+    const since = '2026-11-18T12:00:00+00:00';
+    expect(isPublishedBeforeSeenRecord('2026-11-01T09:00:00+00:00', since)).toBe(true);
+    expect(isPublishedBeforeSeenRecord('2026-12-01T09:00:00+00:00', since)).toBe(false);
+    expect(isPublishedBeforeSeenRecord(null, since)).toBe(false);
   });
 });

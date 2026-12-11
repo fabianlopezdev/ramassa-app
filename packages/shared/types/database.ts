@@ -6766,6 +6766,7 @@ export type Database = {
         };
         Returns: string;
       };
+      announcement_seen_by: { Args: { p_announcement_id: string }; Returns: Json };
       anonymize_participant: {
         Args: { participant_id: string };
         Returns: undefined;
