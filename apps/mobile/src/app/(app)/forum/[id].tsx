@@ -47,7 +47,8 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@ramassa/shared/auth';
 import { toAppError, type AppErrorCode } from '@ramassa/shared/errors';
-import type { ForumFlagTargetType, ForumReplyRow } from '@ramassa/shared/forum';
+import { forumTextIn, type ForumFlagTargetType, type ForumReplyRow } from '@ramassa/shared/forum';
+import { useLanguage } from '@ramassa/shared/i18n';
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
 import { FORUM_POST_MAX_LENGTH } from '@ramassa/shared/schemas';
 import { tokens } from '@ramassa/shared/tokens';
@@ -86,6 +87,8 @@ export default function ForumPostDetailScreen() {
   const { t } = useTranslation(['forum', 'common']);
   const { user, session } = useAuth();
   const languageFontClass = useLanguageFontClass();
+  // What players write reads in her app language once translated (RAPP-1038).
+  const { language } = useLanguage();
   const networkState = useNetworkState();
   const isOnline = isNetworkStateOnline(networkState);
   const postQuery = useForumPost(postId);
@@ -348,7 +351,7 @@ export default function ForumPostDetailScreen() {
                 ? postBy
                 : `${postBy}. ${t('forum:replyTo', { name: item.answersTo })}`
             }
-            content={reply.content}
+            content={forumTextIn(reply, language)}
             tombstone={t('forum:deletedTombstone')}
             rails={item.rails}
             hasAnswersBelow={item.hasAnswersBelow}
@@ -374,6 +377,7 @@ export default function ForumPostDetailScreen() {
       highlightedId,
       isOnline,
       isReplyDisabled,
+      language,
       languageFontClass,
       openLinkLabel,
       openReply,
@@ -451,7 +455,7 @@ export default function ForumPostDetailScreen() {
         avatarKey={personCards.get(post.author_id)?.avatarKey ?? null}
         authorAccessibilityLabel={`${t('forum:postBy', { name: post.author_first_name })}${staffSuffix(post.author_id)}`}
         nameBadge={staffBadge(post.author_id, 'forum-thread-post-staff')}
-        content={post.content}
+        content={forumTextIn(post, language)}
         tombstone={t('forum:deletedTombstone')}
         rails={NO_RAILS}
         hasAnswersBelow={rows.length > 0}
@@ -523,7 +527,7 @@ export default function ForumPostDetailScreen() {
           </View>
         ) : (
           <ForumPlainText
-            content={post.content}
+            content={forumTextIn(post, language) ?? post.content}
             languageFontClass={languageFontClass}
             openLinkLabel={openLinkLabel}
           />

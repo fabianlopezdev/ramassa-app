@@ -17,6 +17,7 @@ import {
   type ForumPostRow,
   type ForumReplyRow,
 } from '@ramassa/shared/forum';
+import { useLanguage } from '@ramassa/shared/i18n';
 import type { PhotoFocus } from '@ramassa/shared/photo-focus';
 import { requireForumWriteOnline, submitForumPostWithDependencies } from './forum-write';
 import type { CompressedNativeStoryImage } from './native-image-compression-core';
@@ -140,6 +141,7 @@ export interface CreateForumPostVariables {
 
 export function useCreateForumPost() {
   const { user, session } = useAuth();
+  const { language } = useLanguage();
   const networkState = useNetworkState();
   const isOnline = isNetworkStateOnline(networkState);
   const queryClient = useQueryClient();
@@ -153,6 +155,7 @@ export function useCreateForumPost() {
         isOnline,
         accessToken: session?.access_token ?? null,
         mediaWorkerUrl: mobileClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL,
+        contentLanguage: language,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: playerForumPostsQueryKey(userId) }),
   });
@@ -166,6 +169,7 @@ export interface CreateForumReplyVariables {
 
 export function useCreateForumReply(postId: string | undefined) {
   const { user } = useAuth();
+  const { language } = useLanguage();
   const networkState = useNetworkState();
   const isOnline = isNetworkStateOnline(networkState);
   const queryClient = useQueryClient();
@@ -176,7 +180,12 @@ export function useCreateForumReply(postId: string | undefined) {
     mutationFn: async ({ content, parentReplyId = null }: CreateForumReplyVariables) => {
       requireForumWriteOnline(isOnline);
       if (user === null || postId === undefined) throw new AppError('AUTH-2');
-      return createForumReply(supabase, { postId, content, parentReplyId });
+      return createForumReply(supabase, {
+        postId,
+        content,
+        parentReplyId,
+        contentLanguage: language,
+      });
     },
     onSuccess: () =>
       Promise.all([
@@ -189,6 +198,7 @@ export function useCreateForumReply(postId: string | undefined) {
 
 export function useEditForumPost(postId: string | undefined) {
   const { user } = useAuth();
+  const { language } = useLanguage();
   const networkState = useNetworkState();
   const isOnline = isNetworkStateOnline(networkState);
   const queryClient = useQueryClient();
@@ -199,7 +209,7 @@ export function useEditForumPost(postId: string | undefined) {
     mutationFn: async (content: string) => {
       requireForumWriteOnline(isOnline);
       if (user === null || postId === undefined) throw new AppError('AUTH-2');
-      await editOwnForumPost(supabase, { postId, content });
+      await editOwnForumPost(supabase, { postId, content, contentLanguage: language });
     },
     onSuccess: () =>
       Promise.all([

@@ -22,6 +22,7 @@ import {
   type ForumReplyRow,
 } from '@ramassa/shared/forum';
 import { buildReplyThread } from '@ramassa/shared/forum-thread';
+import { useLanguage } from '@ramassa/shared/i18n';
 import { FORUM_REPLY_MAX_LENGTH, forumReplyInputSchema } from '@ramassa/shared/schemas';
 
 export interface ForumThread {
@@ -50,6 +51,7 @@ export function ForumThreadSheet({
   readonly categories: readonly ForumCategoryRow[];
 }) {
   const { t, i18n } = useTranslation(['forum', 'errors']);
+  const { language } = useLanguage();
   const { session, permissions } = useAuth();
   const navigate = useNavigate();
   const router = useRouter();
@@ -94,6 +96,7 @@ export function ForumThreadSheet({
       postId: thread.post.id,
       content,
       parentReplyId: target.parentReplyId,
+      contentLanguage: language,
     });
     if (!parsed.success) {
       setEmptyText(true);

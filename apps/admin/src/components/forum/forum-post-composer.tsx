@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@ramassa/shared/auth';
 import { AppError, toAppError } from '@ramassa/shared/errors';
 import { createForumPost, type ForumCategoryRow } from '@ramassa/shared/forum';
+import { useLanguage } from '@ramassa/shared/i18n';
 import type { PhotoFocus } from '@ramassa/shared/photo-focus';
 import { FORUM_POST_MAX_LENGTH, forumPostInputSchema } from '@ramassa/shared/schemas';
 
@@ -37,6 +38,7 @@ export function ForumPostComposer({
   readonly categories: readonly ForumCategoryRow[];
 }) {
   const { t, i18n } = useTranslation(['forum', 'errors']);
+  const { language } = useLanguage();
   const { session } = useAuth();
   const router = useRouter();
   const navigate = useNavigate();
@@ -84,6 +86,7 @@ export function ForumPostComposer({
         content,
         imageObjectKey,
         imageFocus: imageObjectKey === null ? null : focus,
+        contentLanguage: language,
       });
     });
     setBusy(false);

@@ -16,6 +16,7 @@ import {
   type ForumPostInput,
   type ForumReplyInput,
 } from './schemas';
+import { languageCodeSchema, type LanguageCode } from './schemas/language';
 import type { Database } from './types/database';
 
 export type {
@@ -57,13 +58,21 @@ const forumCategoryInputSchema = z.object({
 });
 export type ForumCategoryInput = z.infer<typeof forumCategoryInputSchema>;
 
+/** Machine translations of a player's text, one per other language (RAPP-1038). */
+export type ForumTranslations = Readonly<Partial<Record<LanguageCode, string>>>;
+
 export interface ForumPostRow {
   readonly id: string;
   readonly org_id: string;
   readonly category_id: string;
   readonly author_id: string;
   readonly author_first_name: string;
+  /** What she wrote, as she wrote it. Staff moderate this text. */
   readonly content: string | null;
+  /** The language she wrote it in (RAPP-1038). */
+  readonly content_language: LanguageCode;
+  /** Filled by the translation Worker shortly after she writes; may be empty. */
+  readonly translations: ForumTranslations;
   readonly image_url: string | null;
   /** The photo's focus (RAPP-932): both set, or both null for the default crop. */
   readonly image_focus_x: number | null;
@@ -84,12 +93,26 @@ export interface ForumReplyRow {
   readonly author_id: string;
   readonly author_first_name: string;
   readonly content: string | null;
+  readonly content_language: LanguageCode;
+  readonly translations: ForumTranslations;
   readonly visibility: ForumVisibility;
   readonly created_at: string;
   readonly updated_at: string;
 }
 
 const forumVisibilitySchema = z.enum(['visible', 'hidden_pending_review', 'hidden', 'deleted']);
+// Keeps the supported languages only, so a key the app does not know never
+// breaks the forum.
+const forumTranslationsSchema = z
+  .record(z.string(), z.string())
+  .transform((value): ForumTranslations => {
+    const kept: Partial<Record<LanguageCode, string>> = {};
+    for (const [key, text] of Object.entries(value)) {
+      const language = languageCodeSchema.safeParse(key);
+      if (language.success && text.trim().length > 0) kept[language.data] = text;
+    }
+    return kept;
+  });
 const forumCategoryDatabaseRowSchema = z.object({
   id: z.uuid(),
   // A category saved before French has no French name (RAPP-781).
@@ -106,6 +129,8 @@ const forumPostDatabaseRowSchema = z.object({
   author_id: z.uuid(),
   author_first_name: z.string().min(1),
   content: z.string().nullable(),
+  content_language: languageCodeSchema,
+  translations: forumTranslationsSchema,
   image_url: z.string().nullable(),
   image_focus_x: z.number().nullable(),
   image_focus_y: z.number().nullable(),
@@ -123,6 +148,8 @@ const forumReplyDatabaseRowSchema = z.object({
   author_id: z.uuid(),
   author_first_name: z.string().min(1),
   content: z.string().nullable(),
+  content_language: languageCodeSchema,
+  translations: forumTranslationsSchema,
   visibility: forumVisibilitySchema,
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
@@ -150,9 +177,9 @@ export type ForumModerationQueueRow = z.infer<typeof forumModerationQueueRowSche
 
 const FORUM_CATEGORY_COLUMNS = 'id, name, slug, icon, color, sort_order';
 const FORUM_POST_COLUMNS =
-  'id, org_id, category_id, author_id, author_first_name, content, image_url, image_focus_x, image_focus_y, visibility, is_pinned, reply_count, created_at, updated_at';
+  'id, org_id, category_id, author_id, author_first_name, content, content_language, translations, image_url, image_focus_x, image_focus_y, visibility, is_pinned, reply_count, created_at, updated_at';
 const FORUM_REPLY_COLUMNS =
-  'id, org_id, post_id, parent_reply_id, author_id, author_first_name, content, visibility, created_at, updated_at';
+  'id, org_id, post_id, parent_reply_id, author_id, author_first_name, content, content_language, translations, visibility, created_at, updated_at';
 
 export async function fetchForumCategories(
   client: SupabaseClient<Database>,
@@ -245,6 +272,30 @@ async function callModerationRpc(
   return data;
 }
 
+/** Her app language travels only when the app knows it (RAPP-1038). */
+function contentLanguageArgument(contentLanguage: LanguageCode | null): {
+  readonly p_content_language?: LanguageCode;
+} {
+  return contentLanguage === null ? {} : { p_content_language: contentLanguage };
+}
+
+/**
+ * The text of a post or an answer as a reader of `language` reads it
+ * (RAPP-1038): the translation into her language once it exists, otherwise
+ * the text as written. Null for a deleted text.
+ */
+export function forumTextIn(
+  row: Pick<ForumPostRow, 'content' | 'content_language' | 'translations'>,
+  language: LanguageCode,
+): string | null {
+  if (row.content === null) return null;
+  if (row.content_language === language) return row.content;
+  // A row the phone saved to disk before this change has no translations.
+  const translations = row.translations as ForumTranslations | undefined;
+  const translated = translations?.[language]?.trim();
+  return translated === undefined || translated.length === 0 ? row.content : translated;
+}
+
 export async function createForumPost(
   client: SupabaseClient<Database>,
   rawInput: ForumPostInput,
@@ -257,6 +308,7 @@ export async function createForumPost(
       p_image_url: input.imageObjectKey,
       p_image_focus_x: input.imageObjectKey === null ? null : (input.imageFocus?.x ?? null),
       p_image_focus_y: input.imageObjectKey === null ? null : (input.imageFocus?.y ?? null),
+      ...contentLanguageArgument(input.contentLanguage),
     }),
   );
 }
@@ -273,11 +325,16 @@ export async function createForumReply(
       client,
       'create_forum_reply',
       input.parentReplyId === null
-        ? { p_post_id: input.postId, p_content: input.content }
+        ? {
+            p_post_id: input.postId,
+            p_content: input.content,
+            ...contentLanguageArgument(input.contentLanguage),
+          }
         : {
             p_post_id: input.postId,
             p_content: input.content,
             p_parent_reply_id: input.parentReplyId,
+            ...contentLanguageArgument(input.contentLanguage),
           },
     ),
   );
@@ -291,6 +348,7 @@ export async function editOwnForumPost(
   await callForumRpc(client, 'edit_own_forum_post', {
     p_post_id: input.postId,
     p_content: input.content,
+    ...contentLanguageArgument(input.contentLanguage),
   });
 }
 

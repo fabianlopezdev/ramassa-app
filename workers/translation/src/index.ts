@@ -1,6 +1,11 @@
 import * as Sentry from '@sentry/cloudflare';
 import type { TranslationProvider } from '@ramassa/shared/translation';
 import { parseTranslationWorkerEnv, type TranslationWorkerConfig } from './env';
+import {
+  createSupabaseRpc,
+  FORUM_TRANSLATION_PATH,
+  handleForumTranslationRequest,
+} from './forum-translations';
 import { buildCorsHeaders, errorResponse } from './http';
 import { createWorkerObservability } from './observability';
 import {
@@ -47,7 +52,7 @@ function createProvider(config: TranslationWorkerConfig): TranslationProvider {
 }
 
 const handler: ExportedHandler<TranslationEnv> = {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     let config: TranslationWorkerConfig;
     try {
       config = parseTranslationWorkerEnv(env as unknown as Record<string, unknown>);
@@ -70,6 +75,31 @@ const handler: ExportedHandler<TranslationEnv> = {
     }
     if (url.pathname === '/health') {
       return new Response('ok', { status: 200, headers: corsHeaders });
+    }
+    // What players write in the forum, called by the database (RAPP-1038).
+    // Server to server, so no CORS headers.
+    if (url.pathname === FORUM_TRANSLATION_PATH) {
+      return handleForumTranslationRequest(request, {
+        rpc: createSupabaseRpc({
+          supabaseUrl: config.supabaseUrl,
+          supabasePublishableKey: config.supabasePublishableKey,
+        }),
+        provider: createProvider(config),
+        createWorkerId: () => crypto.randomUUID(),
+        rateLimiter: env.TRANSLATION_RATE_LIMITER,
+        waitUntil: (work) => ctx.waitUntil(work),
+        onError: (thrown, context) => observability.reportError(thrown, context),
+        onUsage: (usage, context) =>
+          observability.logger.info('Forum translation completed', {
+            ...context,
+            provider: usage.provider,
+            inputUnits: usage.inputUnits,
+            outputUnits: usage.outputUnits,
+            estimatedCostUsd: usage.estimatedCostUsd,
+          }),
+        onComplete: (metrics) =>
+          observability.logger.info('Forum translation batch', { ...metrics }),
+      });
     }
     if (url.pathname !== TRANSLATION_PATH) {
       return new Response(null, { status: 404, headers: corsHeaders });

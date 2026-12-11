@@ -7,10 +7,11 @@ staff before a later content workflow can publish it.
 
 ## Route
 
-| Method | Path            | Purpose                                      |
-| ------ | --------------- | -------------------------------------------- |
-| POST   | `/translations` | Generate review drafts for requested locales |
-| GET    | `/health`       | Liveness check                               |
+| Method | Path                  | Purpose                                                            |
+| ------ | --------------------- | ------------------------------------------------------------------ |
+| POST   | `/translations`       | Generate review drafts for requested locales                       |
+| POST   | `/forum-translations` | Translate waiting forum posts and answers (called by the database) |
+| GET    | `/health`             | Liveness check                                                     |
 
 The request body is `{ text, from, to }`, using the five supported language
 codes: `ca`, `es`, `en`, `ar`, and `fa`. Text is limited to 10,000 characters,
@@ -19,6 +20,20 @@ targets must be unique, and the source cannot also be a target.
 The caller sends a Supabase access token. The Worker verifies the JWT against
 the project JWKS, loads the caller profile through RLS, allows only `staff` and
 `admin`, then applies a Cloudflare rate limit keyed by organization and user.
+
+## Forum posts and answers (RAPP-1038)
+
+What players write in the forum is translated once, when it is written or
+edited, into every other app language, and stored on the row. Readers never
+call the Worker. The database calls `POST /forum-translations` through pg_net
+with the header `x-forum-translation-secret`, and once a minute while a job is
+due. The Worker keeps no copy of that secret: it passes it back to
+`claim_forum_translation_jobs` and `record_forum_translation_results`, which
+check it, and it answers `202` at once and does the work after the response.
+
+The database needs two Vault secrets, set by hand on each project:
+`forum_translation_secret` (32 to 256 characters) and `translation_worker_url`.
+Without them nothing is sent and every reader sees the text as written.
 
 ## Providers
 

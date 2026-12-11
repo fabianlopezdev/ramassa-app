@@ -2912,6 +2912,7 @@ export type Database = {
           author_id: string;
           category_id: string;
           content: string | null;
+          content_language: string;
           created_at: string;
           flag_count: number;
           id: string;
@@ -2921,6 +2922,7 @@ export type Database = {
           is_pinned: boolean;
           org_id: string;
           reply_count: number;
+          translations: Json;
           updated_at: string;
           visibility: string;
         };
@@ -2929,6 +2931,7 @@ export type Database = {
           author_id: string;
           category_id: string;
           content?: string | null;
+          content_language?: string;
           created_at?: string;
           flag_count?: number;
           id?: string;
@@ -2938,6 +2941,7 @@ export type Database = {
           is_pinned?: boolean;
           org_id: string;
           reply_count?: number;
+          translations?: Json;
           updated_at?: string;
           visibility?: string;
         };
@@ -2946,6 +2950,7 @@ export type Database = {
           author_id?: string;
           category_id?: string;
           content?: string | null;
+          content_language?: string;
           created_at?: string;
           flag_count?: number;
           id?: string;
@@ -2955,6 +2960,7 @@ export type Database = {
           is_pinned?: boolean;
           org_id?: string;
           reply_count?: number;
+          translations?: Json;
           updated_at?: string;
           visibility?: string;
         };
@@ -2987,6 +2993,7 @@ export type Database = {
           author_first_name: string;
           author_id: string;
           content: string | null;
+          content_language: string;
           created_at: string;
           flag_count: number;
           id: string;
@@ -2994,6 +3001,7 @@ export type Database = {
           org_id: string;
           parent_reply_id: string | null;
           post_id: string;
+          translations: Json;
           updated_at: string;
           visibility: string;
         };
@@ -3001,6 +3009,7 @@ export type Database = {
           author_first_name: string;
           author_id: string;
           content?: string | null;
+          content_language?: string;
           created_at?: string;
           flag_count?: number;
           id?: string;
@@ -3008,6 +3017,7 @@ export type Database = {
           org_id: string;
           parent_reply_id?: string | null;
           post_id: string;
+          translations?: Json;
           updated_at?: string;
           visibility?: string;
         };
@@ -3015,6 +3025,7 @@ export type Database = {
           author_first_name?: string;
           author_id?: string;
           content?: string | null;
+          content_language?: string;
           created_at?: string;
           flag_count?: number;
           id?: string;
@@ -3022,6 +3033,7 @@ export type Database = {
           org_id?: string;
           parent_reply_id?: string | null;
           post_id?: string;
+          translations?: Json;
           updated_at?: string;
           visibility?: string;
         };
@@ -6852,6 +6864,17 @@ export type Database = {
           profile_id: string;
         }[];
       };
+      claim_forum_translation_jobs: {
+        Args: { claim_limit?: number; claiming_worker_id: string; dispatch_secret: string };
+        Returns: {
+          content: string;
+          content_fingerprint: string;
+          source_language: string;
+          target_id: string;
+          target_languages: string[];
+          target_type: string;
+        }[];
+      };
       claim_push_deliveries: {
         Args: {
           claim_limit?: number;
@@ -7051,6 +7074,7 @@ export type Database = {
         Args: {
           p_category_id: string;
           p_content: string;
+          p_content_language?: string;
           p_image_focus_x?: number;
           p_image_focus_y?: number;
           p_image_url: string;
@@ -7058,7 +7082,12 @@ export type Database = {
         Returns: string;
       };
       create_forum_reply: {
-        Args: { p_content: string; p_parent_reply_id?: string; p_post_id: string };
+        Args: {
+          p_content: string;
+          p_content_language?: string;
+          p_parent_reply_id?: string;
+          p_post_id: string;
+        };
         Returns: string;
       };
       create_media_item: {
@@ -7240,7 +7269,7 @@ export type Database = {
         Returns: undefined;
       };
       edit_own_forum_post: {
-        Args: { p_content: string; p_post_id: string };
+        Args: { p_content: string; p_content_language?: string; p_post_id: string };
         Returns: undefined;
       };
       encrypt_field: { Args: { plaintext: string }; Returns: string };
@@ -8505,6 +8534,10 @@ export type Database = {
           p_profile_id: string;
           p_reason?: string;
         };
+        Returns: number;
+      };
+      record_forum_translation_results: {
+        Args: { dispatch_secret: string; recording_worker_id: string; results: Json };
         Returns: number;
       };
       record_push_delivery_results: {

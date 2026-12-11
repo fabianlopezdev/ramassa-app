@@ -9,6 +9,7 @@ import {
   fetchForumPosts,
   filterForumPostsByCategory,
   flagForumContent,
+  forumTextIn,
   moderateForumTarget,
   parseForumPlainText,
   saveForumCategory,
@@ -25,6 +26,8 @@ const post = (id: string, categoryId: string): ForumPostRow => ({
   author_id: '5eed0000-0000-4000-8000-000000000011',
   author_first_name: 'Amina',
   content: 'Text',
+  content_language: 'ca',
+  translations: {},
   image_url: null,
   image_focus_x: null,
   image_focus_y: null,
@@ -217,6 +220,36 @@ describe('forum category board', () => {
     ]);
   });
 
+  test('her app language travels with the text when the app knows it (RAPP-1038)', async () => {
+    const calls: unknown[] = [];
+    const client = {
+      async rpc(name: string, args: unknown) {
+        calls.push([name, args]);
+        return {
+          data: name.startsWith('create') ? '5eed0000-0000-4000-8010-000000000099' : null,
+          error: null,
+        };
+      },
+    };
+    const postId = await createForumPost(client as never, {
+      categoryId: '5eed0000-0000-4000-8006-000000000002',
+      content: 'سلام',
+      imageObjectKey: null,
+      contentLanguage: 'fa',
+    });
+    await createForumReply(client as never, { postId, content: 'Hola', contentLanguage: 'es' });
+    await createForumReply(client as never, {
+      postId,
+      content: 'Hello',
+      parentReplyId: '5eed0000-0000-4000-8010-000000000011',
+      contentLanguage: 'en',
+    });
+    await editOwnForumPost(client as never, { postId, content: 'Salut', contentLanguage: 'fr' });
+    expect(
+      calls.map((call) => (call as [string, Record<string, unknown>])[1].p_content_language),
+    ).toEqual(['fa', 'es', 'en', 'fr']);
+  });
+
   test('a category saves a palette colour, no colour, or the older name it was stored with (RAPP-893)', async () => {
     const colors: unknown[] = [];
     const client = {
@@ -295,5 +328,38 @@ describe('forum category board', () => {
       ['set_forum_posting_disabled', { p_participant_id: participantId, p_disabled: true }],
       ['get_or_create_staff_conversation', { p_participant_id: participantId }],
     ]);
+  });
+});
+
+describe('what a reader reads of a player text (RAPP-1038)', () => {
+  const written = {
+    content: 'Busco feina de cuina a Vic.',
+    content_language: 'ca' as const,
+    translations: { es: 'Busco trabajo de cocina en Vic.', fa: 'در ویک دنبال کار آشپزی هستم.' },
+  };
+
+  test('a reader of another language reads the translation, with no original beside it', () => {
+    expect(forumTextIn(written, 'es')).toBe('Busco trabajo de cocina en Vic.');
+    expect(forumTextIn(written, 'fa')).toBe('در ویک دنبال کار آشپزی هستم.');
+  });
+
+  test('a reader of the language it was written in reads it as written', () => {
+    expect(forumTextIn(written, 'ca')).toBe('Busco feina de cuina a Vic.');
+  });
+
+  test('until the translation arrives, or if it failed, the reader reads it as written', () => {
+    expect(forumTextIn(written, 'en')).toBe('Busco feina de cuina a Vic.');
+    expect(forumTextIn({ ...written, translations: { en: '  ' } }, 'en')).toBe(
+      'Busco feina de cuina a Vic.',
+    );
+  });
+
+  test('a post the phone saved before translations existed reads as written', () => {
+    const saved = { content: 'Hola', content_language: undefined, translations: undefined };
+    expect(forumTextIn(saved as never, 'en')).toBe('Hola');
+  });
+
+  test('a deleted text stays deleted in every language', () => {
+    expect(forumTextIn({ ...written, content: null }, 'es')).toBeNull();
   });
 });

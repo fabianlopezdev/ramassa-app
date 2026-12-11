@@ -1,6 +1,7 @@
 import { AppError } from '@ramassa/shared/errors';
 import { createForumPost, type ForumPostInput } from '@ramassa/shared/forum';
 import type { PhotoFocus } from '@ramassa/shared/photo-focus';
+import type { LanguageCode } from '@ramassa/shared/schemas';
 import { type UploadFileOptions } from '@ramassa/shared/upload-client';
 import type { CompressedNativeStoryImage } from './native-image-compression-core';
 import { uploadFile } from './uploads';
@@ -18,6 +19,8 @@ interface SubmitForumPostOptions {
   readonly image: CompressedNativeStoryImage | null;
   /** The part of the photo cards keep (RAPP-932); null keeps the default crop. */
   readonly imageFocus: PhotoFocus | null;
+  /** Her app language, which the text is translated from (RAPP-1038). */
+  readonly contentLanguage: LanguageCode;
 }
 
 interface SubmitForumPostDependencies {
@@ -61,5 +64,6 @@ export async function submitForumPostWithDependencies(
     content: options.content,
     imageObjectKey,
     imageFocus: imageObjectKey === null ? null : options.imageFocus,
+    contentLanguage: options.contentLanguage,
   });
 }

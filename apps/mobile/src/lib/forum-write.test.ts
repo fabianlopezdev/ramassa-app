@@ -7,7 +7,7 @@ describe('forum online write policy', () => {
     expect(() => requireForumWriteOnline(false)).toThrow(new AppError('NETWORK-1'));
   });
 
-  test('uploads the already-compressed image before storing its R2 object key', async () => {
+  test('uploads the already-compressed image before storing its R2 object key, with her app language', async () => {
     const calls: unknown[] = [];
     const image = {
       uri: 'file:///compressed.jpg',
@@ -27,6 +27,7 @@ describe('forum online write policy', () => {
         content: 'Busco feina',
         image,
         imageFocus: { x: 0.5, y: 0.2 },
+        contentLanguage: 'ar',
       },
       {
         upload: async (options) => {
@@ -58,6 +59,7 @@ describe('forum online write policy', () => {
           imageObjectKey:
             '5eed0000-0000-4000-8000-000000000000/forum/5eed0000-0000-4000-8000-000000000011/2026/08/photo.jpg',
           imageFocus: { x: 0.5, y: 0.2 },
+          contentLanguage: 'ar',
         },
       ],
     ]);
