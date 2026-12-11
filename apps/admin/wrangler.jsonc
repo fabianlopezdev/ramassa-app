@@ -4,7 +4,9 @@
   // TanStack Start's server entry, run natively on Workers by
   // @cloudflare/vite-plugin (ADR-016; no OpenNext adapter). `vite build` emits
   // the Worker + client assets into dist/, and wrangler deploys them.
-  "main": "@tanstack/react-start/server-entry",
+  // src/server.ts wraps the built-in entry to add the security headers
+  // (RAPP-1054); the TanStack hosting guide says main must name a custom entry.
+  "main": "src/server.ts",
   "compatibility_date": "2026-07-23",
   // TanStack Start's SSR path uses Node built-ins; nodejs_compat provides them.
   "compatibility_flags": ["nodejs_compat"],
