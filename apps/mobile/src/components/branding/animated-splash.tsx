@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   hiddenLayer: { ...StyleSheet.absoluteFill, opacity: 0 },
 });
 
-export function AnimatedSplash({
+function AnimatedSplash({
   appReady,
   onFinish,
 }: {

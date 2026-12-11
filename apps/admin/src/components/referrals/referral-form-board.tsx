@@ -76,7 +76,7 @@ export function ReferralFormBoard({ catalog }: { readonly catalog: IntakeCatalog
 }
 
 /** A new screen of the referral form, made from its Catalan name; then its editor opens. */
-export function useCreateReferralScreen(): (formId: string, name: string) => Promise<void> {
+function useCreateReferralScreen(): (formId: string, name: string) => Promise<void> {
   const navigate = useNavigate();
   return async (formId, name) => {
     // The title is stored in Catalan, the language every other one falls back to.

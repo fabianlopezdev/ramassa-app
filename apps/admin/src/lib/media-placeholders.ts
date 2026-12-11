@@ -81,7 +81,7 @@ function canvasOf(width: number, height: number): HTMLCanvasElement | null {
 }
 
 /** A hash drawn as a tiny PNG data URL; null where there is no canvas or the hash is invalid. */
-export function placeholderDataUrl(placeholder: MediaPlaceholder): string | null {
+function placeholderDataUrl(placeholder: MediaPlaceholder): string | null {
   const cached = dataUrls.get(placeholder.blurhash);
   if (cached !== undefined) return cached;
   const { width, height } = placeholderDecodeSize(placeholder);
@@ -99,7 +99,7 @@ export function placeholderDataUrl(placeholder: MediaPlaceholder): string | null
 }
 
 /** Makes the hash of an image's bytes: shrunk, then encoded. Null when the bytes are not a drawable image. */
-export async function placeholderFromBlob(blob: Blob): Promise<MediaPlaceholder | null> {
+async function placeholderFromBlob(blob: Blob): Promise<MediaPlaceholder | null> {
   if (!blob.type.startsWith('image/') || typeof createImageBitmap !== 'function') return null;
   const bitmap = await createImageBitmap(blob);
   try {
@@ -143,7 +143,7 @@ const PRIME_WAIT_MS = 400;
  * most `PRIME_WAIT_MS`: a slow answer still arrives, the page just does not
  * wait for it.
  */
-export async function primeMediaPlaceholders(objectKeys: readonly string[]): Promise<void> {
+async function primeMediaPlaceholders(objectKeys: readonly string[]): Promise<void> {
   if (objectKeys.length === 0) return;
   const decoded = Promise.all(
     objectKeys.map(async (key) => {

@@ -98,7 +98,7 @@ function loadMediaOnce(
 }
 
 /** Drops every kept image, at sign-out and in tests. */
-export function forgetLoadedMedia(): void {
+function forgetLoadedMedia(): void {
   for (const objectUrl of loadedMedia.values()) URL.revokeObjectURL(objectUrl);
   loadedMedia.clear();
   loadingMedia.clear();

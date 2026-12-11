@@ -64,7 +64,7 @@ import { ReferralFormFields } from './referral-form-fields';
 const FIELD_PREFIX = 'referral-field';
 
 /** What a new referral starts from. */
-export const EMPTY_REFERRAL: CreateReferralInput = {
+const EMPTY_REFERRAL: CreateReferralInput = {
   firstName: '',
   lastName: '',
   phone: '',
