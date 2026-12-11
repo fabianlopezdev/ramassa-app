@@ -36,6 +36,7 @@ export const AUDIT_ACTION_GROUPS = [
     key: 'team',
     codes: [
       'invite.create',
+      'invite.join_link',
       'invite.renew',
       'invite.revoke',
       'player_preview.start',

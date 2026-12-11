@@ -3355,6 +3355,7 @@ export type Database = {
           expires_at: string;
           id: string;
           invited_by: string;
+          join_link_id: string | null;
           org_id: string;
           reference_entity: string | null;
           referral_id: string | null;
@@ -3367,6 +3368,7 @@ export type Database = {
           expires_at: string;
           id?: string;
           invited_by: string;
+          join_link_id?: string | null;
           org_id: string;
           reference_entity?: string | null;
           referral_id?: string | null;
@@ -3379,6 +3381,7 @@ export type Database = {
           expires_at?: string;
           id?: string;
           invited_by?: string;
+          join_link_id?: string | null;
           org_id?: string;
           reference_entity?: string | null;
           referral_id?: string | null;
@@ -7604,6 +7607,11 @@ export type Database = {
         Returns: boolean;
       };
       is_team_member: { Args: never; Returns: boolean };
+      join_link_install_url: { Args: { p_token: string }; Returns: string };
+      join_with_link: {
+        Args: { p_email: string; p_token: string };
+        Returns: undefined;
+      };
       list_app_terms_versions: {
         Args: never;
         Returns: {

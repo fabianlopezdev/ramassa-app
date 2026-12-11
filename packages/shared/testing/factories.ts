@@ -1251,6 +1251,8 @@ export function buildInvite(overrides: Partial<InviteRow> = {}): InviteRow {
     reference_entity: 'Creu Roja Osona',
     referral_id: null,
     invited_by: seedUserId(inviter.ordinal),
+    // Sent by staff; a shared join link sets this (RAPP-1056).
+    join_link_id: null,
     // A fixed instant plus the real window, so an expiry assertion states the
     // relationship rather than a date that rots.
     expires_at: '2026-02-14T09:00:00+00:00',
