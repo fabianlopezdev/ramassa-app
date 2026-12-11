@@ -24,6 +24,12 @@ export interface AttendanceMark {
   readonly occurrence_id: string;
   readonly player_id: string;
   readonly status: AttendanceStatus;
+  /**
+   * After a Present mark, whether she came on time (RAPP-1032): `true`
+   * punctual, `false` not punctual, `null` not said. Absent and excused
+   * marks carry none; a mark read before the column existed has none either.
+   */
+  readonly punctual?: boolean | null;
   readonly marked_by: string | null;
   readonly marked_at: string;
   readonly updated_at: string;
@@ -115,6 +121,8 @@ export interface AttendanceReportRow {
   readonly first_name: string;
   readonly last_name: string;
   readonly status: AttendanceStatus;
+  /** Staff read it (RAPP-1032); the player's own history never asks for it. */
+  readonly punctual?: boolean | null;
   readonly marked_at: string;
   readonly starts_at: string;
   readonly ends_at: string | null;
@@ -137,6 +145,9 @@ export interface AttendanceParticipantStats extends AttendanceTotals {
   readonly first_name: string;
   readonly last_name: string;
   readonly latest_occurrence_at: string | null;
+  /** Staff read them (RAPP-1032); the player's own totals never ask for them. */
+  readonly punctual_count?: number;
+  readonly not_punctual_count?: number;
 }
 
 export interface AttendanceCategoryStats extends AttendanceTotals {
@@ -332,7 +343,8 @@ const OCCURRENCE_COLUMNS = 'id, event_id, starts_at, ends_at';
 const EVENT_COLUMNS = 'id, title, location';
 const PROFILE_COLUMNS = 'id, first_name, last_name, is_active';
 const SIGNUP_COLUMNS = 'event_id, player_id, state';
-const MARK_COLUMNS = 'id, occurrence_id, player_id, status, marked_by, marked_at, updated_at';
+const MARK_COLUMNS =
+  'id, occurrence_id, player_id, status, punctual, marked_by, marked_at, updated_at';
 
 export async function fetchAttendanceOccurrencesForDay(
   client: Client,
@@ -457,6 +469,11 @@ const REPORT_COLUMNS =
   'attendance_id, occurrence_id, event_id, category_id, player_id, first_name, last_name, status, marked_at, starts_at, ends_at, event_title, event_location, category_name, category_color';
 const PARTICIPANT_STATS_COLUMNS =
   'player_id, first_name, last_name, present_count, absent_count, excused_count, marked_count, attendance_rate, latest_occurrence_at';
+// Punctuality is for staff (RAPP-1032): only their reads ask for it.
+const STAFF_REPORT_COLUMNS =
+  'attendance_id, occurrence_id, event_id, category_id, player_id, first_name, last_name, status, punctual, marked_at, starts_at, ends_at, event_title, event_location, category_name, category_color';
+const STAFF_PARTICIPANT_STATS_COLUMNS =
+  'player_id, first_name, last_name, present_count, absent_count, excused_count, marked_count, attendance_rate, latest_occurrence_at, punctual_count, not_punctual_count';
 const CATEGORY_STATS_COLUMNS =
   'category_id, category_name, category_color, event_count, occurrence_count, present_count, absent_count, excused_count, marked_count, attendance_rate, latest_occurrence_at';
 const PERIOD_STATS_COLUMNS =
@@ -481,11 +498,16 @@ function normalizeTotals(row: {
 export async function fetchAttendanceHistory(
   client: Client,
   playerId: string,
-  options: { readonly limit?: number; readonly signal?: AbortSignal } = {},
+  options: {
+    readonly limit?: number;
+    readonly signal?: AbortSignal;
+    /** The team's read, with punctuality (RAPP-1032). */
+    readonly forStaff?: boolean;
+  } = {},
 ): Promise<readonly AttendanceReportRow[]> {
   let query = client
     .from('attendance_report_rows')
-    .select(REPORT_COLUMNS)
+    .select(options.forStaff === true ? STAFF_REPORT_COLUMNS : REPORT_COLUMNS)
     .eq('player_id', playerId)
     .order('starts_at', { ascending: false })
     .limit(options.limit ?? 20);
@@ -499,21 +521,35 @@ export async function fetchAttendanceParticipantStats(
   client: Client,
   playerId: string,
   signal?: AbortSignal,
+  /** The team's read, with the punctuality counts (RAPP-1032). */
+  forStaff = false,
 ): Promise<AttendanceParticipantStats | null> {
   let query = client
     .from('attendance_participant_stats')
-    .select(PARTICIPANT_STATS_COLUMNS)
+    // One row type for both reads: a player's row has no counts, and they stay out below.
+    .select(
+      (forStaff
+        ? STAFF_PARTICIPANT_STATS_COLUMNS
+        : PARTICIPANT_STATS_COLUMNS) as typeof STAFF_PARTICIPANT_STATS_COLUMNS,
+    )
     .eq('player_id', playerId);
   if (signal !== undefined) query = query.abortSignal(signal);
   const { data, error } = await query.maybeSingle();
   if (error) throw new AppError('DB-1', { message: error.message });
   if (data === null) return null;
+  const row = data;
   return {
-    player_id: data.player_id!,
-    first_name: data.first_name!,
-    last_name: data.last_name!,
-    latest_occurrence_at: data.latest_occurrence_at,
-    ...normalizeTotals(data),
+    player_id: row.player_id!,
+    first_name: row.first_name!,
+    last_name: row.last_name!,
+    latest_occurrence_at: row.latest_occurrence_at,
+    ...normalizeTotals(row),
+    ...(forStaff
+      ? {
+          punctual_count: row.punctual_count ?? 0,
+          not_punctual_count: row.not_punctual_count ?? 0,
+        }
+      : {}),
   };
 }
 
@@ -580,14 +616,27 @@ export async function upsertAttendanceMark(
     readonly playerId: string;
     readonly status: AttendanceStatus;
     readonly markedAt: string;
+    /**
+     * Sent only when staff chose punctuality (RAPP-1032). A tap on a status
+     * alone leaves it out: the database clears it when the mark leaves
+     * Present.
+     */
+    readonly punctual?: boolean | null;
   },
 ): Promise<AttendanceMark> {
-  const { data, error } = await client.rpc('mark_attendance', {
+  const mark = {
     attendance_occurrence_id: input.occurrenceId,
     attendance_player_id: input.playerId,
     attendance_status: input.status,
     attendance_marked_at: input.markedAt,
-  });
+  };
+  const { data, error } =
+    input.punctual === undefined
+      ? await client.rpc('mark_attendance', mark)
+      : await client.rpc('mark_attendance', {
+          ...mark,
+          attendance_punctual: input.status === 'present' ? input.punctual : null,
+        });
   // A refusal keeps its own code, so the offline outbox shows it (RAPP-237).
   if (error)
     throw new AppError(databaseErrorCode(error.message, error.code), { message: error.message });

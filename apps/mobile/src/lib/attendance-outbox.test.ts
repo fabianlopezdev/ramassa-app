@@ -15,6 +15,30 @@ function memoryStorage(): AttendanceOutboxStorage {
 }
 
 describe('attendance outbox persistence', () => {
+  test('a punctuality tap survives a restart, and older entries without one still load (RAPP-1032)', () => {
+    const storage = memoryStorage();
+    const beforeRestart = createAttendanceOutbox(storage, 'coach-1');
+    beforeRestart.enqueue({
+      occurrenceId: 'occurrence-1',
+      playerId: 'player-1',
+      status: 'present',
+      markedAt: '2026-08-09T09:00:00.000Z',
+      punctual: false,
+    });
+    beforeRestart.enqueue({
+      occurrenceId: 'occurrence-1',
+      playerId: 'player-2',
+      status: 'present',
+      markedAt: '2026-08-09T09:00:01.000Z',
+    });
+
+    const afterRestart = createAttendanceOutbox(storage, 'coach-1').list();
+    expect(afterRestart.map((entry) => [entry.playerId, entry.punctual])).toEqual([
+      ['player-1', false],
+      ['player-2', undefined],
+    ]);
+  });
+
   test('a mark survives reconstruction after an app restart', () => {
     const storage = memoryStorage();
     const beforeRestart = createAttendanceOutbox(storage, 'coach-1');

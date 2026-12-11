@@ -1,4 +1,5 @@
--- A session's attendance list prints with chosen fields (RAPP-1033).
+-- A session's attendance list prints with chosen fields (RAPP-1033), and
+-- attendance records punctual or not punctual (RAPP-1032).
 -- Run with: bunx supabase test db
 --
 -- What these assertions defend:
@@ -9,6 +10,9 @@
 --      for, in that order; only those present when asked.
 --   3. A Sensitive field such as the document number goes only in the full
 --      scope, with its reason and confirmation; the default scope refuses it.
+--   4. Punctuality belongs to a Present mark: it is stored with the mark,
+--      cleared when the mark leaves Present, kept by a stale retry, counted
+--      for staff and never shown to the player herself.
 --
 -- Seed: organization ...000, admin ...001 (every export permission), player
 -- ...011 (active, with a date of birth and a document number).
@@ -16,7 +20,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(14);
+select plan(24);
 
 create temp table run (label text primary key, doc jsonb) on commit drop;
 grant all on run to authenticated;
@@ -61,7 +65,7 @@ insert into run values
 
 select is(
   (select doc -> 'columns' from run where label = 'default'),
-  jsonb_build_array('first_name', 'last_name', 'status', (select id from ids where label = 'date_of_birth')::text),
+  jsonb_build_array('first_name', 'last_name', 'status', 'punctual', (select id from ids where label = 'date_of_birth')::text),
   'the list has her names, her mark and each field asked for, by its id');
 select is(
   (select r ->> 'status' from run, jsonb_array_elements(doc -> 'rows') r
@@ -107,6 +111,62 @@ select is(
   (select r ->> (select id from ids where label = 'document_number')::text from run, jsonb_array_elements(doc -> 'rows') r
     where label = 'full' and r ->> 'first_name' = (select private.shown_name('5eed0000-0000-4000-8000-000000000011', 'first_name'))),
   'Y1234567Z', 'the full scope reads her document number');
+
+-- 4. Punctuality ------------------------------------------------------------------------------------------
+
+select is(
+  (select doc -> 'columns' -> 3 from run where label = 'default'),
+  '"punctual"'::jsonb, 'the list has a punctuality column after the mark');
+
+select is(
+  (public.mark_attendance((select id from ids where label = 'occurrence'),
+     '5eed0000-0000-4000-8000-000000000011', 'present', now() + interval '2 hours', false)).punctual,
+  false, 'a Present mark stores not punctual');
+select is(
+  (public.mark_attendance((select id from ids where label = 'occurrence'),
+     '5eed0000-0000-4000-8000-000000000011', 'present', now() + interval '1 minute', true)).punctual,
+  false, 'a stale retry keeps the newer value');
+select is(
+  (select punctual from public.attendance_report_rows
+    where occurrence_id = (select id from ids where label = 'occurrence')
+      and player_id = '5eed0000-0000-4000-8000-000000000011'),
+  false, 'staff read it in the report rows');
+select ok(
+  (select not_punctual_count >= 1 from public.attendance_participant_stats
+    where player_id = '5eed0000-0000-4000-8000-000000000011'),
+  'and in her totals');
+select ok(
+  (select r ->> 'punctual' = 'false'
+     from jsonb_array_elements(public.create_data_export('attendance', 'default', 'csv', null, null, null, false) -> 'rows') r
+    where r ->> 'occurrence_id' = (select id from ids where label = 'occurrence')::text
+      and r ->> 'player_id' = '5eed0000-0000-4000-8000-000000000011'),
+  'the attendance export carries it');
+
+set local request.jwt.claims = '{"sub": "5eed0000-0000-4000-8000-000000000011", "role": "authenticated", "aal": "aal1"}';
+select is(
+  (select punctual from public.attendance_report_rows
+    where occurrence_id = (select id from ids where label = 'occurrence')
+      and player_id = '5eed0000-0000-4000-8000-000000000011'),
+  null, 'the player reads her mark without punctuality');
+select is(
+  (select punctual_count + not_punctual_count from public.attendance_participant_stats
+    where player_id = '5eed0000-0000-4000-8000-000000000011'),
+  0, 'and her totals count none');
+
+set local request.jwt.claims = '{"sub": "5eed0000-0000-4000-8000-000000000001", "role": "authenticated", "aal": "aal2", "amr": [{"method": "totp", "timestamp": 4102444800}]}';
+select is(
+  (public.mark_attendance((select id from ids where label = 'occurrence'),
+     '5eed0000-0000-4000-8000-000000000011', 'absent', now() + interval '3 hours', true)).punctual,
+  null, 'an Absent mark carries no punctuality');
+select public.mark_attendance((select id from ids where label = 'occurrence'),
+  '5eed0000-0000-4000-8000-000000000011', 'present', now() + interval '4 hours', true);
+select public.mark_attendance((select id from ids where label = 'occurrence'),
+  '5eed0000-0000-4000-8000-000000000011', 'excused', now() + interval '5 hours');
+select is(
+  (select punctual from public.attendance
+    where occurrence_id = (select id from ids where label = 'occurrence')
+      and player_id = '5eed0000-0000-4000-8000-000000000011'),
+  null, 'a phone that only knows the three states clears it by leaving Present');
 
 reset role;
 select is(

@@ -19,12 +19,25 @@ function without<Value>(map: ReadonlyMap<string, Value>, key: string): ReadonlyM
   return next;
 }
 
+/** A click in flight: its status, and its punctuality when the click chose one. */
+interface PendingMark {
+  readonly status: AttendanceStatus;
+  readonly punctual?: boolean | null;
+}
+
 export interface AttendanceMarking {
   readonly sheet: AttendanceSheet;
   /** The status the row shows: the click in flight first, then the stored mark. */
   readonly statusOf: (participant: AttendanceParticipant) => AttendanceStatus | null;
+  /** Punctuality the same way (RAPP-1032); none unless the row shows Present. */
+  readonly punctualOf: (participant: AttendanceParticipant) => boolean | null;
   readonly errorOf: (participantId: string) => AppErrorCode | null;
   readonly mark: (participant: AttendanceParticipant, status: AttendanceStatus) => Promise<void>;
+  /** After Present, punctual or not punctual; `null` takes the choice back. */
+  readonly markPunctual: (
+    participant: AttendanceParticipant,
+    punctual: boolean | null,
+  ) => Promise<void>;
 }
 
 /**
@@ -36,7 +49,7 @@ export interface AttendanceMarking {
  */
 export function useAttendanceMarking(loaded: AttendanceSheet): AttendanceMarking {
   const [sheet, setSheet] = useState(loaded);
-  const [pending, setPending] = useState<ReadonlyMap<string, AttendanceStatus>>(new Map());
+  const [pending, setPending] = useState<ReadonlyMap<string, PendingMark>>(new Map());
   const [failed, setFailed] = useState<ReadonlyMap<string, AppErrorCode>>(new Map());
   // The latest click per row: an older answer must not clear a newer click.
   const latestRequest = useRef(new Map<string, number>());
@@ -53,20 +66,21 @@ export function useAttendanceMarking(loaded: AttendanceSheet): AttendanceMarking
     [occurrenceId],
   );
 
-  const mark = useCallback(
-    async (participant: AttendanceParticipant, status: AttendanceStatus) => {
+  const write = useCallback(
+    async (participant: AttendanceParticipant, next: PendingMark) => {
       requestCounter.current += 1;
       const request = requestCounter.current;
       latestRequest.current.set(participant.id, request);
-      setPending((map) => new Map(map).set(participant.id, status));
+      setPending((map) => new Map(map).set(participant.id, next));
       setFailed((map) => without(map, participant.id));
 
       const result = await safeAsync(() =>
         upsertAttendanceMark(supabase, {
           occurrenceId,
           playerId: participant.id,
-          status,
+          status: next.status,
           markedAt: nextAttendanceMarkedAt(participant.mark?.marked_at ?? null),
+          ...(next.punctual === undefined ? {} : { punctual: next.punctual }),
         }),
       );
 
@@ -79,9 +93,30 @@ export function useAttendanceMarking(loaded: AttendanceSheet): AttendanceMarking
     [occurrenceId],
   );
 
+  const mark = useCallback(
+    (participant: AttendanceParticipant, status: AttendanceStatus) =>
+      write(participant, { status }),
+    [write],
+  );
+  const markPunctual = useCallback(
+    (participant: AttendanceParticipant, punctual: boolean | null) =>
+      write(participant, { status: 'present', punctual }),
+    [write],
+  );
+
   const statusOf = useCallback(
     (participant: AttendanceParticipant) =>
-      pending.get(participant.id) ?? participant.mark?.status ?? null,
+      pending.get(participant.id)?.status ?? participant.mark?.status ?? null,
+    [pending],
+  );
+  const punctualOf = useCallback(
+    (participant: AttendanceParticipant) => {
+      const inFlight = pending.get(participant.id);
+      if (inFlight !== undefined && inFlight.status !== 'present') return null;
+      if (inFlight?.punctual !== undefined) return inFlight.punctual;
+      if (participant.mark?.status !== 'present') return null;
+      return participant.mark.punctual ?? null;
+    },
     [pending],
   );
   const errorOf = useCallback(
@@ -89,5 +124,5 @@ export function useAttendanceMarking(loaded: AttendanceSheet): AttendanceMarking
     [failed],
   );
 
-  return { sheet, statusOf, errorOf, mark };
+  return { sheet, statusOf, punctualOf, errorOf, mark, markPunctual };
 }

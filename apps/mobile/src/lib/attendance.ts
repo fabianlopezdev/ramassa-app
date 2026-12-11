@@ -19,6 +19,7 @@ import {
   createAttendanceOutbox,
   nextAttendanceOutboxMark,
   type AttendanceOutboxMark,
+  type EnqueueAttendanceMark,
 } from './attendance-outbox';
 import { isNetworkStateOnline } from './network-status';
 import { privateStorage } from './storage';
@@ -130,35 +131,58 @@ export function useAttendanceMarker(occurrenceId: string) {
     return () => clearTimeout(timer);
   }, [drain, isOnline, nextRetryAt]);
 
-  const mark = useCallback(
-    (playerId: string, current: AttendanceStatus | null, currentMarkedAt: string | null) => {
+  /** Queues one tap and shows it on the sheet at once. */
+  const enqueue = useCallback(
+    (input: EnqueueAttendanceMark, shownPunctual: boolean | null) => {
       if (userId === null || outbox === null) return;
-      const { status, markedAt } = nextAttendanceOutboxMark(
-        readPending().get(playerId),
-        current,
-        currentMarkedAt,
-      );
-      const entry = outbox.enqueue({ occurrenceId, playerId, status, markedAt });
+      const entry = outbox.enqueue(input);
       setPending((current) => {
         const next = new Map(current);
-        next.set(playerId, entry);
+        next.set(input.playerId, entry);
         return next;
       });
       const optimistic: AttendanceMark = {
-        id: `local:${occurrenceId}:${playerId}`,
+        id: `local:${occurrenceId}:${input.playerId}`,
         occurrence_id: occurrenceId,
-        player_id: playerId,
-        status,
+        player_id: input.playerId,
+        status: input.status,
+        punctual: input.status === 'present' ? shownPunctual : null,
         marked_by: userId,
-        marked_at: markedAt,
-        updated_at: markedAt,
+        marked_at: input.markedAt,
+        updated_at: input.markedAt,
       };
       queryClient.setQueryData<AttendanceSheet>(queryKey, (sheet) =>
         sheet === undefined ? sheet : mergeAttendanceSheetMark(sheet, optimistic),
       );
       if (isOnline) void drain();
     },
-    [drain, isOnline, occurrenceId, outbox, queryClient, queryKey, readPending, userId],
+    [drain, isOnline, occurrenceId, outbox, queryClient, queryKey, userId],
+  );
+
+  const mark = useCallback(
+    (playerId: string, current: AttendanceStatus | null, currentMarkedAt: string | null) => {
+      const { status, markedAt } = nextAttendanceOutboxMark(
+        readPending().get(playerId),
+        current,
+        currentMarkedAt,
+      );
+      // The cycle reaches Present from unmarked or Excused, where nothing was said.
+      enqueue({ occurrenceId, playerId, status, markedAt }, null);
+    },
+    [enqueue, occurrenceId, readPending],
+  );
+
+  /** After Present, punctual or not; `null` takes the choice back (RAPP-1032). */
+  const markPunctual = useCallback(
+    (playerId: string, punctual: boolean | null, currentMarkedAt: string | null) => {
+      const { markedAt } = nextAttendanceOutboxMark(
+        readPending().get(playerId),
+        'present',
+        currentMarkedAt,
+      );
+      enqueue({ occurrenceId, playerId, status: 'present', markedAt, punctual }, punctual);
+    },
+    [enqueue, occurrenceId, readPending],
   );
 
   const syncStateFor = useCallback(
@@ -199,7 +223,15 @@ export function useAttendanceMarker(occurrenceId: string) {
     [outbox, pending, queryClient, queryKey, readPending, userId],
   );
 
-  return { mark, pendingMarks: pending, syncStateFor, rejectionFor, retryMark, discardMark };
+  return {
+    mark,
+    markPunctual,
+    pendingMarks: pending,
+    syncStateFor,
+    rejectionFor,
+    retryMark,
+    discardMark,
+  };
 }
 
 export async function sendAttendanceOutboxMark(
@@ -210,5 +242,6 @@ export async function sendAttendanceOutboxMark(
     playerId: entry.playerId,
     status: entry.status,
     markedAt: entry.markedAt,
+    ...(entry.punctual === undefined ? {} : { punctual: entry.punctual }),
   });
 }
