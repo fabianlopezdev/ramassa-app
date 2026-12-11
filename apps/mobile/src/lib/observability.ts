@@ -20,6 +20,7 @@ import {
   consoleLogSink,
   createLogger,
   createNoopErrorReporter,
+  redactBreadcrumb,
   redactPii,
   type ErrorReporter,
   type LogSink,
@@ -56,6 +57,11 @@ Sentry.init({
       }
     }
     return event;
+  },
+  // Request breadcrumbs carry full Supabase addresses with query filters and
+  // player IDs (RAPP-1054); they leave the phone only after this pass.
+  beforeBreadcrumb(breadcrumb) {
+    return redactBreadcrumb(breadcrumb);
   },
 });
 

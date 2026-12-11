@@ -14,4 +14,4 @@ export {
   type LogLevel,
   type LogSink,
 } from './logger';
-export { REDACTED, redactPii } from './redact';
+export { REDACTED, REDACTED_ID, redactBreadcrumb, redactPii } from './redact';

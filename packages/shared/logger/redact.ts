@@ -123,9 +123,15 @@ function redactStringPatterns(value: string): string {
     });
 }
 
-function redactValue(value: unknown, seenObjects: WeakSet<object>): unknown {
+type StringRedactor = (value: string) => string;
+
+function redactValue(
+  value: unknown,
+  seenObjects: WeakSet<object>,
+  redactString: StringRedactor = redactStringPatterns,
+): unknown {
   if (typeof value === 'string') {
-    return redactStringPatterns(value);
+    return redactString(value);
   }
 
   if (value === null || typeof value !== 'object') {
@@ -141,18 +147,20 @@ function redactValue(value: unknown, seenObjects: WeakSet<object>): unknown {
     // Keep what debugging needs; scrub what a message might carry.
     return {
       name: value.name,
-      message: redactStringPatterns(value.message),
+      message: redactString(value.message),
       ...('code' in value ? { code: value.code } : {}),
     };
   }
 
   if (Array.isArray(value)) {
-    return value.map((item) => redactValue(item, seenObjects));
+    return value.map((item) => redactValue(item, seenObjects, redactString));
   }
 
   const redactedObject: Record<string, unknown> = {};
   for (const [key, propertyValue] of Object.entries(value)) {
-    redactedObject[key] = isPiiKey(key) ? REDACTED : redactValue(propertyValue, seenObjects);
+    redactedObject[key] = isPiiKey(key)
+      ? REDACTED
+      : redactValue(propertyValue, seenObjects, redactString);
   }
   return redactedObject;
 }
@@ -160,4 +168,59 @@ function redactValue(value: unknown, seenObjects: WeakSet<object>): unknown {
 /** Returns a deep-redacted copy; the input is never mutated. */
 export function redactPii(value: unknown): unknown {
   return redactValue(value, new WeakSet());
+}
+
+/** What an identifier inside a breadcrumb becomes. */
+export const REDACTED_ID = '[ID]';
+
+/**
+ * An address (absolute, or a path starting with `/`) followed by a query string
+ * or fragment. Group 1 is the address part, which stays. Plain sentences with a
+ * question mark or a `#5` do not match, because they do not start like an address.
+ */
+const addressWithQueryPattern = /((?:[a-z][a-z\d+.-]*:\/\/|\/)[^\s?#"'`]*)[?#][^\s"'`]*/gi;
+/** A UUID anywhere in a string: a path segment, a filter value, free text. */
+const uuidAnywherePattern = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+/** An email that was percent-encoded into a URL, which the plain email pattern does not see. */
+const percentEncodedEmailPattern = /[\w.+-]+%40[\w-]+\.[\w.-]+/gi;
+
+function redactBreadcrumbString(value: string): string {
+  const withoutQueries = value.replaceAll(addressWithQueryPattern, '$1');
+  const withoutIds = withoutQueries
+    .replaceAll(uuidAnywherePattern, REDACTED_ID)
+    .replaceAll(percentEncodedEmailPattern, REDACTED);
+  return redactStringPatterns(withoutIds);
+}
+
+interface RedactableBreadcrumb {
+  message?: string;
+  data?: Record<string, unknown>;
+}
+
+/**
+ * Breadcrumbs are stricter than log entries. A log line keeps opaque IDs so an
+ * incident can be traced to a record, and it only ever holds what our code chose
+ * to log. A breadcrumb is collected by the SDK on its own: every request address
+ * the app called in the minutes before a crash, with its query filters and the
+ * IDs of the players it read. The error event already says where the app broke,
+ * so in breadcrumbs we drop query strings and fragments, replace UUIDs with
+ * `[ID]`, and then run the same PII net as everything else.
+ *
+ * Returns a redacted copy; the input is never mutated.
+ */
+export function redactBreadcrumb<Breadcrumb extends RedactableBreadcrumb>(
+  breadcrumb: Breadcrumb,
+): Breadcrumb {
+  const redactedBreadcrumb = { ...breadcrumb };
+  if (breadcrumb.message !== undefined) {
+    redactedBreadcrumb.message = redactBreadcrumbString(breadcrumb.message);
+  }
+  if (breadcrumb.data !== undefined) {
+    redactedBreadcrumb.data = redactValue(
+      breadcrumb.data,
+      new WeakSet(),
+      redactBreadcrumbString,
+    ) as Record<string, unknown>;
+  }
+  return redactedBreadcrumb;
 }

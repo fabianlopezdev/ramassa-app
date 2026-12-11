@@ -12,7 +12,7 @@
  */
 
 import { isAppError, type AppErrorCode } from '@ramassa/shared/errors';
-import { UPLOAD_FOLDERS } from '@ramassa/shared/schemas';
+import { UPLOAD_FOLDERS, type UploadFolder } from '@ramassa/shared/schemas';
 import { MEDIA_OBJECT_PATH_PREFIX } from '@ramassa/shared/upload-client';
 import { errorResponse } from './http';
 import type { CallerIdentity } from './supabase-identity';
@@ -138,6 +138,24 @@ function readObjectKey(request: Request): string | null {
     return null;
   }
   return key;
+}
+
+/**
+ * Folders whose files describe one person: her answers to staff questions, her
+ * feedback attachments, her profile photo, and staff paperwork. A browser must
+ * not keep them, because staff computers are shared (RAPP-1054). The rest is
+ * content shown to the whole organisation and keeps a one hour private cache.
+ */
+const PERSONAL_DATA_FOLDERS: ReadonlySet<string> = new Set([
+  'intake-answers',
+  'documents',
+  'feedback',
+  'profile-photos',
+] satisfies UploadFolder[]);
+
+function cacheControlFor(objectKey: string): string {
+  const folder = objectKey.split('/')[1] ?? '';
+  return PERSONAL_DATA_FOLDERS.has(folder) ? 'no-store' : 'private, max-age=3600';
 }
 
 function notFound(corsHeaders: Record<string, string>): Response {
@@ -271,7 +289,7 @@ export async function handleServeMediaObject(
   object.writeHttpMetadata(headers);
   headers.set('Accept-Ranges', 'bytes');
   headers.set('ETag', object.httpEtag);
-  headers.set('Cache-Control', 'private, max-age=3600');
+  headers.set('Cache-Control', cacheControlFor(objectKey));
   headers.set('X-Content-Type-Options', 'nosniff');
 
   if (storedRange === undefined) {
