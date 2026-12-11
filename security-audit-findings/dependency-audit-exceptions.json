@@ -104,25 +104,25 @@
     "removalCondition": "Remove when exceljs accepts a patched unzipper, or when unzipper publishes a patched 0.10.x (then add an exact override)."
   },
   {
-    "issue": "RAPP-784",
+    "issue": "RAPP-1055",
     "package": "zod",
     "installedVersion": "3.25.76",
-    "created": "2026-11-15",
-    "reviewBy": "2026-12-15",
+    "created": "2026-12-11",
+    "reviewBy": "2027-01-10",
     "exposure": "build-time only",
     "dependencyPath": [
       "apps/mobile (build tooling) and apps/admin (dev tooling)",
       "@expo/cli@58.0.9 (^3.25.76), shadcn@4.13.1 (^3.24.1), each with its own nested copy",
       "zod@3.25.76"
     ],
-    "reachableSurface": "Only the Expo CLI and the shadcn CLI use zod 3, to read their own config and command options on developer machines and in CI. Every Ramassa workspace resolves zod 4.6.7, which is patched. On 2026-11-15 the iOS export source map (4,851 modules), the Android one (4,908 modules) and the admin Vite build contained only the root zod 4.6.7 and no zod 3 module.",
+    "reachableSurface": "Only the Expo CLI and the shadcn CLI use zod 3, to read their own config and command options on developer machines and in CI. Every Ramassa workspace resolves zod 4.6.7, which is patched. On 2026-12-11 the iOS export source map (5,073 modules) and the Android one (5,133 modules) contained only the root zod 4.6.7 and no zod 3 module. Renewed after the RAPP-784 review of 2026-11-15 with the same evidence checked again.",
     "advisories": [
       {
         "id": "GHSA-mrhx-c7xc-m3w5",
         "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
       }
     ],
-    "upstreamStatus": "Advisory published 2026-10-01 for zod < 4.6.6. No 3.x release is patched; the latest 3.x is 3.25.76 (2025-07-08), and 4.6.6 is a major above the ^3 the Expo CLI and shadcn require.",
+    "upstreamStatus": "Advisory published 2026-10-01 for zod < 4.6.6. No 3.x release is patched; the latest 3.x is still 3.25.76 (checked 2026-12-11), and 4.6.6 is a major above the ^3 that @expo/cli 58.0.9 and shadcn require. @expo/cli 58.1.24 no longer depends on zod, but moving the Expo CLI is outside this change.",
     "removalCondition": "Remove when zod publishes a patched 3.x (then add an exact override) or when the Expo CLI and shadcn move to zod 4.6.6 or later."
   }
 ]
