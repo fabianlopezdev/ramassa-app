@@ -46,7 +46,7 @@
       "environment": "production",
       "autoIncrement": true,
       "env": {
-        "RAMASSA_UPDATES_CHANNEL": "off"
+        "RAMASSA_UPDATES_CHANNEL": "production"
       },
       "android": {
         "buildType": "apk"

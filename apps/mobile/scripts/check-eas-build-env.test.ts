@@ -197,7 +197,7 @@ describe('the install link build is checked like the store build (RAPP-1052)', (
       runHook({
         ...PRODUCTION_ADDRESSES,
         EAS_BUILD_PROFILE: 'production-link',
-        RAMASSA_UPDATES_CHANNEL: 'off',
+        RAMASSA_UPDATES_CHANNEL: 'production',
       }),
     ).toBe(0);
   });

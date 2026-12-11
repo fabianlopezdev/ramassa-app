@@ -55,6 +55,8 @@ describe('the production profile builds the real Android app for Google Play (RA
 
   test('it has no update channel, so no over-the-air update can reach it', () => {
     expect(production?.channel).toBeUndefined();
+    expect(production?.env?.[REAL_APP_UPDATES_CHANNEL_ENV]).toBeUndefined();
+    expect(resolveAppConfig(baseConfig(), production?.env ?? {}).updates).toBeUndefined();
   });
 
   test('it never sets the staging variant or the test sign-in flag', () => {
@@ -96,24 +98,26 @@ describe('the production-link profile builds the real app as an install link (RA
     expect(productionLink?.env?.['EXPO_PUBLIC_TEST_SIGN_IN']).toBeUndefined();
   });
 
-  test('updates are off as prepared, and the switch is the one value in its env', () => {
+  test('updates are on, on the production channel, by the owner decision of 2026-12-11', () => {
     expect(productionLink?.channel).toBeUndefined();
-    expect(productionLink?.env).toEqual({ [REAL_APP_UPDATES_CHANNEL_ENV]: REAL_APP_UPDATES_OFF });
+    expect(productionLink?.env).toEqual({
+      [REAL_APP_UPDATES_CHANNEL_ENV]: REAL_APP_UPDATES_CHANNEL,
+    });
   });
 
-  test('it resolves to the real app: Ramassà, com.ramassa.app, no update address', () => {
-    const resolved = resolveAppConfig(baseConfig(), productionLink?.env ?? {});
+  test('switched off for a future build, it resolves to the real app with no update address', () => {
+    const resolved = resolveAppConfig(baseConfig(), {
+      ...productionLink?.env,
+      [REAL_APP_UPDATES_CHANNEL_ENV]: REAL_APP_UPDATES_OFF,
+    });
     expect(resolved.name).toBe('Ramassà');
     expect(resolved.android?.package).toBe('com.ramassa.app');
     expect(resolved.updates).toBeUndefined();
     expect(resolved.runtimeVersion).toBeUndefined();
   });
 
-  test('switched to the production channel, it resolves to the real app with updates on', () => {
-    const resolved = resolveAppConfig(baseConfig(), {
-      ...productionLink?.env,
-      [REAL_APP_UPDATES_CHANNEL_ENV]: REAL_APP_UPDATES_CHANNEL,
-    });
+  test('it resolves to the real app with updates on the production channel', () => {
+    const resolved = resolveAppConfig(baseConfig(), productionLink?.env ?? {});
     expect(resolved.name).toBe('Ramassà');
     expect(resolved.android?.package).toBe('com.ramassa.app');
     expect(resolved.updates?.url).toBe('https://u.expo.dev/8c8deaa4-cc83-42e4-9572-6f0f0d933969');
