@@ -9,9 +9,9 @@ import { PERSON_AVATAR_SIZE, PersonAvatar } from '@/components/people/person-ava
 import { continuousCorners } from '@/lib/continuous-corners';
 import { messageListKeyboardDismissMode, staffConversationTitle } from '@/lib/message-thread-state';
 import { useOwnConversation, useStaffConversation } from '@/lib/messaging';
-import { useOutsideTeamReplyHours } from '@/lib/team-reply-hours';
 import { canOpenParticipantCard, participantCardHref } from '@/lib/participant-segments';
 import { usePersonCards } from '@/lib/person-cards';
+import { useOutsideTeamReplyHours } from '@/lib/team-reply-hours';
 import { useAccountAccess } from '@/lib/use-account-access';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { FlashList, type FlashListRef, type ListRenderItemInfo } from '@shopify/flash-list';

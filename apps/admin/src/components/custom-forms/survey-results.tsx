@@ -129,7 +129,9 @@ export function SurveyResults({
       exported = await withStepUp(() => createSurveyResultsExport(supabase, form.id));
     } catch (thrown) {
       toast.error(
-        isAppError(thrown) && thrown.code === 'AUTH-9' ? t('errors:AUTH-9') : t('admin:exportFailed'),
+        isAppError(thrown) && thrown.code === 'AUTH-9'
+          ? t('errors:AUTH-9')
+          : t('admin:exportFailed'),
       );
       return;
     } finally {
@@ -148,7 +150,9 @@ export function SurveyResults({
       ),
     ]);
     const csv = [header, ...lines].map((line) => line.map(csvCell).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([`${BYTE_ORDER_MARK}${csv}`], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(
+      new Blob([`${BYTE_ORDER_MARK}${csv}`], { type: 'text/csv;charset=utf-8' }),
+    );
     const link = document.createElement('a');
     link.href = url;
     link.download = `${textIn(form.name, language) || 'enquesta'}.csv`;

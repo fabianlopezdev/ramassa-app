@@ -49,7 +49,7 @@ function openingTags(source: string, name: string): string[] {
 function bareFields(source: string): string[] {
   const found: string[] = [];
   for (const name of ['select', 'textarea']) {
-    for (const _ of openingTags(source, name)) found.push(name);
+    found.push(...openingTags(source, name).map(() => name));
   }
   for (const tag of openingTags(source, 'input')) {
     const type = /type="(\w+)"/.exec(tag)?.[1];

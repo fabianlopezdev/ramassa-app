@@ -1,68 +1,128 @@
 [
   {
-    "issue": "RAPP-784",
-    "package": "glob",
-    "installedVersion": "13.0.6",
-    "created": "2026-11-15",
-    "reviewBy": "2026-12-15",
-    "exposure": "build-time only",
+    "issue": "RAPP-1055",
+    "package": "css-what",
+    "installedVersion": "6.2.2",
+    "created": "2026-12-11",
+    "reviewBy": "2027-01-10",
+    "exposure": "installed with the phone app and imported by no Ramassa code",
     "dependencyPath": [
-      "apps/mobile (build tooling) and the repo root (dev tooling)",
-      "@expo/cli@58.0.9, @expo/config@58.0.1, @expo/config-plugins@58.0.4 and 58.0.9, @expo/fingerprint@0.21.2, @expo/metro-config@58.0.6 (all ^13.0.0), @sentry/bundler-plugins@10.66.0 (^13.0.6)",
-      "glob@13.0.6"
+      "apps/mobile",
+      "react-native-svg@15.15.5 (^5.1.0)",
+      "css-select@5.2.2 (^6.1.0)",
+      "css-what@6.2.2"
     ],
-    "reachableSurface": "The Expo CLI, the Expo config and fingerprint tools and the Sentry bundler plugin expand glob patterns from this repository's own configuration while building. Ramassa never passes user input to glob. On 2026-11-15 the iOS export source map (4,851 modules), the Android one (4,908 modules) and the admin Vite build contained no glob 13 module. The admin build holds glob 7.2.3 through exceljs, which the advisory does not cover.",
+    "reachableSurface": "react-native-svg loads css-select only from its separate react-native-svg/css entry (SvgCss, SvgCssUri, LocalSvg with CSS). No file in apps, packages or workers imports that entry, and on 2026-12-11 the iOS export source map (5,073 modules) and the Android one (5,133 modules) contained no css-what or css-select module, so no selector is ever parsed in the app. The admin and the workers do not depend on css-what.",
     "advisories": [
       {
-        "id": "GHSA-3g3m-2fjr-6pw4",
-        "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4"
+        "id": "GHSA-4x64-245j-54h4",
+        "url": "https://github.com/advisories/GHSA-4x64-245j-54h4"
+      },
+      {
+        "id": "GHSA-2xp8-p559-r942",
+        "url": "https://github.com/advisories/GHSA-2xp8-p559-r942"
+      },
+      {
+        "id": "GHSA-9j36-46c5-8qff",
+        "url": "https://github.com/advisories/GHSA-9j36-46c5-8qff"
       }
     ],
-    "upstreamStatus": "Advisory published 2026-10-30 for glob >= 9.0.0, <= 14.0.1. The first patched release is 14.0.2, a major above the ^13.0.0 that Expo SDK 58 requires; 13.0.7 (2026-11-06) is still in range.",
-    "removalCondition": "Remove when glob publishes a patched 13.x (then add an exact override) or when Expo and the Sentry bundler plugin accept a patched glob."
+    "upstreamStatus": "All three advisories were published 2026-12-10 for css-what < 8.1.0 (from 2.0.0 or 3.0.0). The only patched release is 8.1.0, two majors above the ^6.1.0 that css-select 5 requires; css-what 7 and 8 ship as ES modules only while css-select 5 loads it with require. css-select 7.0.0 accepts css-what ^8 but react-native-svg 15.15.5 requires css-select ^5.1.0. No patched 6.x exists.",
+    "removalCondition": "Remove when css-what publishes a patched 6.x (then add an exact override) or when react-native-svg moves to a css-select that accepts css-what 8.1.0 or later."
   },
   {
-    "issue": "RAPP-784",
+    "issue": "RAPP-1055",
+    "package": "glob",
+    "installedVersion": "13.0.7 and 7.2.3",
+    "created": "2026-12-11",
+    "reviewBy": "2027-01-10",
+    "exposure": "build-time only for glob 13; glob 7 sits unused inside the admin Worker bundle",
+    "dependencyPath": [
+      "apps/mobile (build tooling) and the repo root (dev tooling): @expo/cli@58.0.9, @expo/config@58.0.1, @expo/config-plugins@58.0.4 and 58.0.9, @expo/fingerprint@0.21.2, @expo/metro-config@58.0.6, expo-updates@58.0.18 (all ^13.0.0), @sentry/bundler-plugins@10.66.0 (^13.0.6) -> glob@13.0.7",
+      "apps/admin: exceljs@4.4.0 -> archiver@5 -> archiver-utils@2.1.0 and 3.0.4 (^7.1.4, ^7.2.3), and exceljs@4.4.0 -> unzipper@0.10.14 -> fstream@1.0.12 -> rimraf@2.7.1 (^7.1.3) -> glob@7.2.3"
+    ],
+    "reachableSurface": "glob 13 runs only inside the Expo CLI, the Expo config and fingerprint tools and the Sentry bundler plugin, which expand patterns from this repository's own configuration while building. On 2026-12-11 the iOS export source map (5,073 modules) and the Android one (5,133 modules) contained no glob module. The admin Vite build of 2026-12-11 holds glob 7.2.3 in the server (Worker) bundle because exceljs is bundled there; Ramassa only builds a workbook in memory and calls xlsx.writeBuffer, which never calls glob: glob 7 is reached only through archiver-utils file.expand and through rimraf under unzipper's fstream, and exceljs calls neither when it writes a workbook to a buffer, and a Worker has no file system for glob to walk. Ramassa never passes user input to glob, and neither advisory applies without attacker-controlled ignore patterns or a cwd containing braces.",
+    "advisories": [
+      {
+        "id": "GHSA-qxr8-q827-836c",
+        "url": "https://github.com/advisories/GHSA-qxr8-q827-836c"
+      },
+      {
+        "id": "GHSA-c6wh-w8c3-cv3g",
+        "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+      }
+    ],
+    "upstreamStatus": "GHSA-qxr8-q827-836c (2026-12-01) covers glob >= 13.0.5, <= 14.0.5 and GHSA-c6wh-w8c3-cv3g (2026-12-04) covers glob <= 14.0.5. The first patched release of both is 14.0.6, a major above the ^13.0.0 that Expo SDK 58 requires and the ^7 that archiver-utils and rimraf require; 13.0.7 (the latest 13.x, now installed through an override, which fixes GHSA-3g3m-2fjr-6pw4) and 7.2.3 are still in range. exceljs 4.4.0 is the latest release.",
+    "removalCondition": "Remove when glob publishes a patched 13.x and 7.x (then add exact overrides), or when Expo, the Sentry bundler plugin and exceljs accept glob 14.0.6 or later."
+  },
+  {
+    "issue": "RAPP-1055",
     "package": "minimatch",
     "installedVersion": "10.2.5",
-    "created": "2026-11-15",
-    "reviewBy": "2026-12-15",
+    "created": "2026-12-11",
+    "reviewBy": "2027-01-10",
     "exposure": "build-time only",
     "dependencyPath": [
       "the repo root (lint and dead-code tooling) and apps/mobile (build tooling)",
-      "eslint@10.7.0 and @eslint/config-array@0.23.5 (^10.2.4), @typescript-eslint/typescript-estree@8.64.0 and @expo/fingerprint@0.21.2 (^10.2.2), @ts-morph/common@0.27.0 (^10.0.1), glob@13.0.6 (^10.2.2)",
+      "eslint@10.7.0 and @eslint/config-array@0.23.5 (^10.2.4), @typescript-eslint/typescript-estree@8.64.0 and @expo/fingerprint@0.21.2 (^10.2.2), @ts-morph/common@0.27.0 (^10.0.1), glob@13.0.7 (^10.2.2)",
       "minimatch@10.2.5"
     ],
-    "reachableSurface": "ESLint, typescript-eslint, ts-morph (knip, shadcn) and the Expo fingerprint match patterns from this repository's own configuration on developer machines and in CI. Ramassa never passes user input to minimatch. On 2026-11-15 the iOS and Android export source maps and the admin Vite build contained no minimatch 10 module. The admin build holds minimatch 3.1.5 and 5.1.9 through exceljs, which the advisory does not cover.",
+    "reachableSurface": "ESLint, typescript-eslint, ts-morph (knip, shadcn), glob 13 and the Expo fingerprint match patterns from this repository's own configuration on developer machines and in CI. Ramassa never passes user input to minimatch or to minimatch.escape. On 2026-12-11 the iOS (5,073 modules) and Android (5,133 modules) export source maps contained no minimatch module, and the admin Vite build held only minimatch 3.1.5 and 5.1.9 through exceljs, which neither advisory covers.",
     "advisories": [
       {
         "id": "GHSA-g3hv-75wg-m249",
         "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+      },
+      {
+        "id": "GHSA-c859-jr93-m5j4",
+        "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4"
       }
     ],
-    "upstreamStatus": "Advisory published 2026-10-30 for minimatch >= 7.0.0, < 11.0.1. The first patched release is 11.0.1, a major above the ^10 its consumers require; 10.2.6 is still in range.",
-    "removalCondition": "Remove when minimatch publishes a patched 10.x (then add an exact override) or when ESLint, typescript-eslint, ts-morph and Expo accept minimatch 11."
+    "upstreamStatus": "GHSA-g3hv-75wg-m249 (2026-10-30) covers minimatch >= 7.0.0, < 11.0.1 and GHSA-c859-jr93-m5j4 (2026-12-01) covers >= 7.4.0, <= 11.0.7. The first patched release is 11.0.8, a major above the ^10 its consumers require; 10.2.6, the latest 10.x, is still in range.",
+    "removalCondition": "Remove when minimatch publishes a patched 10.x (then add an exact override) or when ESLint, typescript-eslint, ts-morph, glob and Expo accept minimatch 11.0.8 or later."
   },
   {
-    "issue": "RAPP-784",
+    "issue": "RAPP-1055",
+    "package": "unzipper",
+    "installedVersion": "0.10.14",
+    "created": "2026-12-11",
+    "reviewBy": "2027-01-10",
+    "exposure": "bundled into the admin Worker, where its vulnerable function is never called",
+    "dependencyPath": [
+      "apps/admin (data exports) and the repo root (web QA script)",
+      "exceljs@4.4.0 (^0.10.11)",
+      "unzipper@0.10.14"
+    ],
+    "reachableSurface": "The advisory is a Zip Slip in unzipper Extract, which writes archive entries to disk. exceljs uses unzipper only in its streaming WorkbookReader (unzip.Parse, never Extract), and Ramassa only creates workbooks in memory (xlsx.writeBuffer in apps/admin/src/lib/data-export-download.ts; tests read back with xlsx.load, which uses JSZip). The admin Vite build of 2026-12-11 holds unzipper 0.10.14 in the server (Worker) bundle, where there is no file system to write to. The phone bundles contain no unzipper module.",
+    "advisories": [
+      {
+        "id": "GHSA-2756-j7rr-9464",
+        "url": "https://github.com/advisories/GHSA-2756-j7rr-9464"
+      }
+    ],
+    "upstreamStatus": "Advisory covers unzipper <= 0.12.3; 0.12.4 and 0.12.5 are patched. exceljs 4.4.0 (the latest release) requires ^0.10.11, and no patched 0.10.x exists. Tried on 2026-12-11: an override to 0.12.5 breaks the admin build, because unzipper 0.12 imports @aws-sdk/client-s3 and Rolldown cannot resolve it for the Worker bundle.",
+    "removalCondition": "Remove when exceljs accepts a patched unzipper, or when unzipper publishes a patched 0.10.x (then add an exact override)."
+  },
+  {
+    "issue": "RAPP-1055",
     "package": "zod",
     "installedVersion": "3.25.76",
-    "created": "2026-11-15",
-    "reviewBy": "2026-12-15",
+    "created": "2026-12-11",
+    "reviewBy": "2027-01-10",
     "exposure": "build-time only",
     "dependencyPath": [
       "apps/mobile (build tooling) and apps/admin (dev tooling)",
       "@expo/cli@58.0.9 (^3.25.76), shadcn@4.13.1 (^3.24.1), each with its own nested copy",
       "zod@3.25.76"
     ],
-    "reachableSurface": "Only the Expo CLI and the shadcn CLI use zod 3, to read their own config and command options on developer machines and in CI. Every Ramassa workspace resolves zod 4.6.7, which is patched. On 2026-11-15 the iOS export source map (4,851 modules), the Android one (4,908 modules) and the admin Vite build contained only the root zod 4.6.7 and no zod 3 module.",
+    "reachableSurface": "Only the Expo CLI and the shadcn CLI use zod 3, to read their own config and command options on developer machines and in CI. Every Ramassa workspace resolves zod 4.6.7, which is patched. On 2026-12-11 the iOS export source map (5,073 modules) and the Android one (5,133 modules) contained only the root zod 4.6.7 and no zod 3 module. Renewed after the RAPP-784 review of 2026-11-15 with the same evidence checked again.",
     "advisories": [
       {
         "id": "GHSA-mrhx-c7xc-m3w5",
         "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
       }
     ],
-    "upstreamStatus": "Advisory published 2026-10-01 for zod < 4.6.6. No 3.x release is patched; the latest 3.x is 3.25.76 (2025-07-08), and 4.6.6 is a major above the ^3 the Expo CLI and shadcn require.",
+    "upstreamStatus": "Advisory published 2026-10-01 for zod < 4.6.6. No 3.x release is patched; the latest 3.x is still 3.25.76 (checked 2026-12-11), and 4.6.6 is a major above the ^3 that @expo/cli 58.0.9 and shadcn require. @expo/cli 58.1.24 no longer depends on zod, but moving the Expo CLI is outside this change.",
     "removalCondition": "Remove when zod publishes a patched 3.x (then add an exact override) or when the Expo CLI and shadcn move to zod 4.6.6 or later."
   }
 ]

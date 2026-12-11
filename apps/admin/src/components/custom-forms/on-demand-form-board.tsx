@@ -60,7 +60,7 @@ export function OnDemandFormBoardPage({
   );
 }
 
-export function OnDemandFormBoard({
+function OnDemandFormBoard({
   definition,
   catalog,
 }: {

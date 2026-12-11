@@ -17,7 +17,7 @@ export function markLaunchSplashDone(): void {
   for (const listener of listeners) listener();
 }
 
-export function isLaunchSplashDone(): boolean {
+function isLaunchSplashDone(): boolean {
   return done;
 }
 

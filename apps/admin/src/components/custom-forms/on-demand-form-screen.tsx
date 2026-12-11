@@ -53,7 +53,7 @@ export function OnDemandFormScreenPage(props: {
   );
 }
 
-export function OnDemandFormScreenEditor({
+function OnDemandFormScreenEditor({
   definition,
   catalog,
   screenId,
