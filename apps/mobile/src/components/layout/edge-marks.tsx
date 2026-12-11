@@ -38,12 +38,15 @@ const MARK_INSET = {
 
 export function EdgeMarks({
   badge = null,
+  secondBadge = null,
   count = null,
   className,
   inset = 'lg',
   children,
 }: {
   readonly badge?: EdgeMarkBadge | null;
+  /** A lasting state beside the first word, such as a pinned avís (RAPP-1029). */
+  readonly secondBadge?: EdgeMarkBadge | null;
   readonly count?: string | null;
   /**
    * Such as `flex-1`, so a half card (RAPP-874), an Ajuda tile or an option
@@ -59,17 +62,25 @@ export function EdgeMarks({
   readonly children: ReactNode;
 }) {
   const languageFontClass = useLanguageFontClass();
+  const badges = [badge, secondBadge].filter((mark): mark is EdgeMarkBadge => mark !== null);
   return (
     <View className={`relative pt-sm ${className ?? ''}`}>
       {children}
-      {badge === null ? null : (
+      {badges.length === 0 ? null : (
         <View
           pointerEvents="none"
           accessible={false}
           importantForAccessibility="no-hide-descendants"
-          className={`absolute ${MARK_INSET[inset].badge} top-sm -translate-y-1/2`}
+          className={`absolute ${MARK_INSET[inset].badge} top-sm -translate-y-1/2 flex-row gap-xs`}
         >
-          <Badge label={badge.label} tone={badge.tone} languageFontClass={languageFontClass} />
+          {badges.map((mark) => (
+            <Badge
+              key={mark.label}
+              label={mark.label}
+              tone={mark.tone}
+              languageFontClass={languageFontClass}
+            />
+          ))}
         </View>
       )}
       {count === null ? null : (

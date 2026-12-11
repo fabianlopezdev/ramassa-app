@@ -120,10 +120,11 @@ function HomeScreen() {
       const title = resolveLocalizedText(item.title, language);
       if (title === undefined) return null;
       const unseenLabel = unseenAnnouncementIds.has(item.id) ? t('unseen') : null;
+      const pinnedLabel = item.is_pinned ? t('pinned') : null;
       const accessibilityLabel = [
         unseenLabel,
         announcementCategoryLabel(item.category, t),
-        item.is_pinned ? t('pinned') : null,
+        pinnedLabel,
         title.text,
         dateFormatter.format(new Date(item.published_at ?? item.created_at)),
       ]
@@ -145,6 +146,7 @@ function HomeScreen() {
                 : resolveLocalizedText(item.image_alt, language)?.text
             }
             unseenLabel={unseenLabel}
+            pinnedLabel={pinnedLabel}
             languageFontClass={languageFontClass}
             href={`/announcement/${item.id}` as Href}
           />
