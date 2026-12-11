@@ -42,6 +42,7 @@
   "exportDataset": "Conjunto de datos",
   "exportParticipants": "Participantes",
   "exportAttendance": "Asistencia",
+  "exportAttendanceList": "Lista de asistencia de una sesión",
   "exportEvents": "Historial de actividades",
   "exportDefaultTitle": "Exportación predeterminada",
   "exportDefaultDescription": "Recomendada. Excluye los campos cifrados de identidad, contacto y dirección.",

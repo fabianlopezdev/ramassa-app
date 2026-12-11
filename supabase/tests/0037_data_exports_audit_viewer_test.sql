@@ -6,7 +6,7 @@ select plan(25);
 select has_function(
   'public',
   'create_data_export',
-  array['text', 'text', 'text', 'date', 'date', 'text', 'boolean'],
+  array['text', 'text', 'text', 'date', 'date', 'text', 'boolean', 'uuid', 'uuid[]', 'boolean'],
   'one guarded function owns every data export'
 );
 select has_function(
@@ -18,7 +18,7 @@ select has_function(
 select is(
   has_function_privilege(
     'anon',
-    'public.create_data_export(text,text,text,date,date,text,boolean)',
+    'public.create_data_export(text,text,text,date,date,text,boolean,uuid,uuid[],boolean)',
     'EXECUTE'
   ),
   false,

@@ -584,6 +584,7 @@ export function buildAttendance(overrides: Partial<AttendanceRow> = {}): Attenda
     occurrence_id: buildEventOccurrence().id,
     player_id: seedUserId(PARTICIPANT_FIXTURES[0]!.ordinal),
     status: 'present',
+    punctual: null,
     marked_by: seedUserId(STAFF_FIXTURES[1]!.ordinal),
     marked_at: FIXTURE_TIMESTAMP,
     updated_at: FIXTURE_TIMESTAMP,

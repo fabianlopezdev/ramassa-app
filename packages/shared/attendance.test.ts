@@ -241,6 +241,22 @@ describe('attendance overview', () => {
     ]);
   });
 
+  test('one activity keeps only its own sessions, and a bad activity id is dropped', () => {
+    const eventId = '33000000-0000-4000-8000-000000000001';
+    const withEvent = buildAttendanceOverview({
+      occurrences: [occurrence, { ...occurrence, id: 'occurrence-2', event_id: eventId }],
+      events: [event, { ...event, id: eventId }],
+      profiles,
+      signups: [],
+      marks: [],
+    });
+    const search = attendanceOverviewSearchSchema.parse({ event: eventId });
+    expect(filterAttendanceOverview(withEvent, search).map((row) => row.occurrence_id)).toEqual([
+      'occurrence-2',
+    ]);
+    expect(attendanceOverviewSearchSchema.parse({ event: 'not-an-id' }).event).toBeUndefined();
+  });
+
   test('hostile or unknown search values are data, never executable filter syntax', () => {
     const search = attendanceOverviewSearchSchema.parse({
       q: '<img src=x onerror=alert(1)>',

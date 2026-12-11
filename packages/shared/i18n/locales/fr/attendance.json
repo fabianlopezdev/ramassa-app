@@ -18,6 +18,9 @@
   "statusPresent": "Présente",
   "statusAbsent": "Absente",
   "statusExcused": "Excusée",
+  "statusPunctual": "Ponctuelle",
+  "statusNotPunctual": "Non ponctuelle",
+  "punctualRowLabel": "Ponctualité de {{name}}",
   "syncPending": "En attente de synchronisation",
   "syncRetrying": "Nouvelle synchronisation bientôt",
   "syncSynced": "Synchronisé",
@@ -59,5 +62,16 @@
   "selectSession": "Choisis une séance pour faire l’appel.",
   "openParticipantCard": "Ouvre la fiche de {{name}}",
   "markAction": "Faire l’appel",
-  "markRowLabel": "Présence de {{name}}"
+  "markRowLabel": "Présence de {{name}}",
+  "listOpen": "Imprimer ou télécharger",
+  "listTitle": "Liste de présence",
+  "listColumns": "Colonnes",
+  "listPlayers": "Joueuses",
+  "listPlayersAll": "Toutes",
+  "listPlayersPresent": "Présentes uniquement",
+  "listPrint": "Imprimer",
+  "listShare": "Partager la liste",
+  "listFirstName": "Prénom",
+  "listLastName": "Nom",
+  "eventFilterClear": "Retirer le filtre d’activité"
 }

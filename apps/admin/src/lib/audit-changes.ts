@@ -120,6 +120,7 @@ const AUDIT_FIELDS: Readonly<Record<string, AuditFieldEntry>> = {
         custom_answers: 'admin:exportCustomAnswers',
         consents: 'admin:exportConsents',
         attendance: 'admin:exportAttendance',
+        attendance_list: 'admin:exportAttendanceList',
         events: 'admin:exportEvents',
       },
     },

@@ -161,8 +161,9 @@ export const Route = createFileRoute('/_staff/participants/$participantId')({
       // The organization's item catalog (RAPP-253): names for custom items in
       // the log, and what the add form offers.
       fetchHandoverItemTypes(supabase),
-      fetchAttendanceParticipantStats(supabase, params.participantId),
-      fetchAttendanceHistory(supabase, params.participantId),
+      // The team's read: punctuality comes with it (RAPP-1032).
+      fetchAttendanceParticipantStats(supabase, params.participantId, undefined, true),
+      fetchAttendanceHistory(supabase, params.participantId, { forStaff: true }),
       // A woman who has not joined is completed in parts (RAPP-300): the form
       // shows only what somebody answered. A joined player does not need it.
       !hasJoined(participant)

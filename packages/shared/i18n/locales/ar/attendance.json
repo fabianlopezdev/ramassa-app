@@ -18,6 +18,9 @@
   "statusPresent": "حاضر",
   "statusAbsent": "غائب",
   "statusExcused": "غياب بعذر",
+  "statusPunctual": "في الموعد",
+  "statusNotPunctual": "متأخرة",
+  "punctualRowLabel": "الالتزام بالموعد: {{name}}",
   "syncPending": "بانتظار المزامنة",
   "syncRetrying": "ستُعاد محاولة المزامنة",
   "syncSynced": "تمت المزامنة",
@@ -59,5 +62,16 @@
   "selectSession": "اختاري جلسة لتسجيل الحضور.",
   "openParticipantCard": "افتح بطاقة {{name}}",
   "markAction": "سجّلي الحضور",
-  "markRowLabel": "حضور {{name}}"
+  "markRowLabel": "حضور {{name}}",
+  "listOpen": "طباعة أو تنزيل",
+  "listTitle": "قائمة الحضور",
+  "listColumns": "الأعمدة",
+  "listPlayers": "اللاعبات",
+  "listPlayersAll": "الكل",
+  "listPlayersPresent": "الحاضرات فقط",
+  "listPrint": "طباعة",
+  "listShare": "مشاركة القائمة",
+  "listFirstName": "الاسم",
+  "listLastName": "اسم العائلة",
+  "eventFilterClear": "إزالة تصفية النشاط"
 }

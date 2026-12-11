@@ -18,6 +18,9 @@
   "statusPresent": "حاضر",
   "statusAbsent": "غایب",
   "statusExcused": "غیبت موجه",
+  "statusPunctual": "به‌موقع",
+  "statusNotPunctual": "با تأخیر",
+  "punctualRowLabel": "به‌موقع بودن {{name}}",
   "syncPending": "در انتظار همگام‌سازی",
   "syncRetrying": "همگام‌سازی دوباره تلاش می‌شود",
   "syncSynced": "همگام شد",
@@ -59,5 +62,16 @@
   "selectSession": "یک جلسه را برای حضور و غیاب انتخاب کنید.",
   "openParticipantCard": "باز کردن کارت {{name}}",
   "markAction": "حضور و غیاب",
-  "markRowLabel": "حضور {{name}}"
+  "markRowLabel": "حضور {{name}}",
+  "listOpen": "چاپ یا دانلود",
+  "listTitle": "فهرست حضور",
+  "listColumns": "ستون‌ها",
+  "listPlayers": "بازیکنان",
+  "listPlayersAll": "همه",
+  "listPlayersPresent": "فقط حاضرین",
+  "listPrint": "چاپ",
+  "listShare": "اشتراک‌گذاری فهرست",
+  "listFirstName": "نام",
+  "listLastName": "نام خانوادگی",
+  "eventFilterClear": "حذف فیلتر فعالیت"
 }

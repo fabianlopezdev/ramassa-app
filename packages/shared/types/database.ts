@@ -267,6 +267,7 @@ export type Database = {
           occurrence_id: string;
           org_id: string;
           player_id: string;
+          punctual: boolean | null;
           status: string;
           updated_at: string;
         };
@@ -277,6 +278,7 @@ export type Database = {
           occurrence_id: string;
           org_id?: string;
           player_id: string;
+          punctual?: boolean | null;
           status: string;
           updated_at?: string;
         };
@@ -287,6 +289,7 @@ export type Database = {
           occurrence_id?: string;
           org_id?: string;
           player_id?: string;
+          punctual?: boolean | null;
           status?: string;
           updated_at?: string;
         };
@@ -6669,9 +6672,11 @@ export type Database = {
           last_name: string | null;
           latest_occurrence_at: string | null;
           marked_count: number | null;
+          not_punctual_count: number | null;
           org_id: string | null;
           player_id: string | null;
           present_count: number | null;
+          punctual_count: number | null;
         };
         Relationships: [
           {
@@ -6729,6 +6734,7 @@ export type Database = {
           occurrence_id: string | null;
           org_id: string | null;
           player_id: string | null;
+          punctual: boolean | null;
           starts_at: string | null;
           status: string | null;
         };
@@ -7003,7 +7009,10 @@ export type Database = {
           p_confirmed?: boolean;
           p_dataset: string;
           p_end_date?: string;
+          p_field_ids?: string[];
           p_format: string;
+          p_occurrence_id?: string;
+          p_present_only?: boolean;
           p_reason?: string;
           p_scope: string;
           p_start_date?: string;
@@ -8008,12 +8017,20 @@ export type Database = {
         }[];
       };
       mark_attendance: {
-        Args: {
-          attendance_marked_at: string;
-          attendance_occurrence_id: string;
-          attendance_player_id: string;
-          attendance_status: string;
-        };
+        Args:
+          | {
+              attendance_marked_at: string;
+              attendance_occurrence_id: string;
+              attendance_player_id: string;
+              attendance_status: string;
+            }
+          | {
+              attendance_marked_at: string;
+              attendance_occurrence_id: string;
+              attendance_player_id: string;
+              attendance_punctual: boolean | null;
+              attendance_status: string;
+            };
         Returns: {
           id: string;
           marked_at: string;
@@ -8021,6 +8038,7 @@ export type Database = {
           occurrence_id: string;
           org_id: string;
           player_id: string;
+          punctual: boolean | null;
           status: string;
           updated_at: string;
         };

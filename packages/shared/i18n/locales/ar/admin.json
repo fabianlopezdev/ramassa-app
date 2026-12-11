@@ -42,6 +42,7 @@
   "exportDataset": "مجموعة البيانات",
   "exportParticipants": "المشاركات",
   "exportAttendance": "الحضور",
+  "exportAttendanceList": "قائمة حضور جلسة واحدة",
   "exportEvents": "سجل الأنشطة",
   "exportDefaultTitle": "التصدير الافتراضي",
   "exportDefaultDescription": "موصى به. يستبعد حقول الهوية والاتصال والعنوان المشفرة.",

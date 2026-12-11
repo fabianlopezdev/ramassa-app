@@ -1,7 +1,8 @@
 /**
  * The session page is the attendance sheet (RAPP-1006): a coach with
  * `attendance.mark` clicks Present, Absent or Excused and the row and the
- * totals change at once; a refused write puts the stored mark back.
+ * totals change at once; a refused write puts the stored mark back. After
+ * Present, punctual or not punctual (RAPP-1032).
  */
 import { createAdminI18n } from '@/lib/i18n';
 import { fireEvent, render, waitFor, within } from '@testing-library/react';
@@ -22,12 +23,14 @@ const upsertAttendanceMark = mock(
       readonly playerId: string;
       readonly status: attendance.AttendanceStatus;
       readonly markedAt: string;
+      readonly punctual?: boolean | null;
     },
   ): Promise<attendance.AttendanceMark> => ({
     id: `mark-${input.playerId}`,
     occurrence_id: input.occurrenceId,
     player_id: input.playerId,
     status: input.status,
+    punctual: input.status === 'present' ? (input.punctual ?? null) : null,
     marked_by: 'coach',
     marked_at: input.markedAt,
     updated_at: input.markedAt,
@@ -41,6 +44,9 @@ mock.module('@ramassa/shared/attendance', () => ({
   subscribeToAttendance: () => () => undefined,
 }));
 mock.module('@ramassa/shared/auth', () => ({ useAuth: () => ({ permissions }) }));
+mock.module('@/components/auth/step-up', () => ({
+  useStepUp: () => (run: () => Promise<unknown>) => run(),
+}));
 mock.module('@tanstack/react-router', () => ({
   Link: ({ to, children }: { readonly to: string; readonly children: ReactNode }) => (
     <a href={to}>{children}</a>
@@ -117,7 +123,8 @@ test('a coach sees every expected player with three choices and the totals', () 
   permissions = new Set(['attendance.mark']);
   const view = renderSheet();
   expect(view.getAllByTestId(/^attendance-mark-/)).toHaveLength(3);
-  expect(view.getAllByRole('radio')).toHaveLength(9);
+  // Three choices per row, and the two punctuality choices of the one Present row.
+  expect(view.getAllByRole('radio')).toHaveLength(11);
   expect(view.getByText('Signed up')).toBeTruthy();
   expect(statCard(view, 'Present')).toBe('1');
   expect(view.getByTestId('attendance-summary').textContent).toBe('1 of 3 marked');
@@ -167,5 +174,41 @@ test('a reader with reports only sees badges and no buttons', () => {
   expect(view.queryAllByTestId(/^attendance-mark-/)).toHaveLength(0);
   expect(view.queryAllByRole('radio')).toHaveLength(0);
   expect(view.getAllByText('Not marked')).toHaveLength(2);
+  view.unmount();
+});
+
+test('after Present the punctuality choice appears in its kept place and can be taken back', async () => {
+  permissions = new Set(['attendance.mark']);
+  upsertAttendanceMark.mockClear();
+  const view = renderSheet();
+  const anna = view.getByTestId(`attendance-punctual-${ANNA}`);
+  const berta = view.getByTestId(`attendance-punctual-${BERTA}`);
+  // Berta is not marked: her line is there but hidden, so nothing moves when it shows.
+  expect(berta.className).toContain('invisible');
+  expect(berta.getAttribute('aria-hidden')).toBe('true');
+  expect(anna.className).not.toContain('invisible');
+  expect(within(anna).getByRole('radio', { name: 'Punctual' }).getAttribute('aria-checked')).toBe(
+    'false',
+  );
+
+  fireEvent.click(within(anna).getByRole('radio', { name: 'Not punctual' }));
+  expect(statCard(view, 'Not punctual')).toBe('1');
+  await waitFor(() => expect(upsertAttendanceMark).toHaveBeenCalledTimes(1));
+  expect(upsertAttendanceMark.mock.calls[0]![1]).toMatchObject({
+    playerId: ANNA,
+    status: 'present',
+    punctual: false,
+  });
+
+  fireEvent.click(within(anna).getByRole('radio', { name: 'Not punctual' }));
+  await waitFor(() => expect(upsertAttendanceMark).toHaveBeenCalledTimes(2));
+  expect(upsertAttendanceMark.mock.calls[1]![1]).toMatchObject({ punctual: null });
+  expect(statCard(view, 'Not punctual')).toBe('0');
+
+  fireEvent.click(
+    within(view.getByTestId(`attendance-mark-${BERTA}`)).getByRole('radio', { name: 'Present' }),
+  );
+  expect(berta.className).not.toContain('invisible');
+  expect(upsertAttendanceMark.mock.calls[2]?.[1]).not.toHaveProperty('punctual');
   view.unmount();
 });

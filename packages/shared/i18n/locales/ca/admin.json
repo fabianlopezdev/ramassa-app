@@ -42,6 +42,7 @@
   "exportDataset": "Conjunt de dades",
   "exportParticipants": "Participants",
   "exportAttendance": "Assistència",
+  "exportAttendanceList": "Llista d'assistència d'una sessió",
   "exportEvents": "Historial d'activitats",
   "exportDefaultTitle": "Exportació predeterminada",
   "exportDefaultDescription": "Recomanada. Exclou els camps xifrats d'identitat, contacte i adreça.",

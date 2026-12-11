@@ -221,11 +221,15 @@ select:not([multiple]):not([size]) {
   }
 
   .impact-print-report,
-  .impact-print-report * {
+  .impact-print-report *,
+  .attendance-print-list,
+  .attendance-print-list * {
     visibility: visible;
   }
 
-  .impact-print-report {
+  /* A session's attendance list (RAPP-1033) prints alone, like the impact report. */
+  .impact-print-report,
+  .attendance-print-list {
     position: absolute;
     inset: 0;
     width: 100%;

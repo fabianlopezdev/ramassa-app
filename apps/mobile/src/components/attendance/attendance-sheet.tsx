@@ -3,6 +3,7 @@ import {
   AnnouncementFeedError,
   AnnouncementFeedSkeleton,
 } from '@/components/announcements/feed-states';
+import { AttendanceListSheet } from '@/components/attendance/attendance-list-sheet';
 import {
   AttendanceRow,
   attendanceStatusKey,
@@ -44,23 +45,28 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
   const networkState = useNetworkState();
   const isOffline = !isNetworkStateOnline(networkState);
   const { data, isPending, isError, error, refetch } = useAttendanceSheet(id);
-  const { mark, pendingMarks, syncStateFor, rejectionFor, retryMark, discardMark } =
+  const { mark, markPunctual, pendingMarks, syncStateFor, rejectionFor, retryMark, discardMark } =
     useAttendanceMarker(id);
   const participants = data?.participants ?? EMPTY_PARTICIPANTS;
   const { push } = useRouter();
   const { permissions } = useAccountAccess();
   const mayOpenCard = canOpenParticipantCard(permissions);
+  // The session's list to share (RAPP-1033), for those who may export attendance.
+  const mayShareList = permissions.has('export.attendance');
   const openCard = useCallback((playerId: string) => push(participantCardHref(playerId)), [push]);
   const title =
     data === undefined
       ? ''
       : (resolveLocalizedText(data.event.title, language)?.text ?? data.event.title.ca);
-  const marked = useMemo(() => {
-    let count = 0;
+  const { marked, punctual, notPunctual } = useMemo(() => {
+    const counts = { marked: 0, punctual: 0, notPunctual: 0 };
     for (const participant of participants) {
-      if (participant.mark !== null) count += 1;
+      if (participant.mark !== null) counts.marked += 1;
+      if (participant.mark?.status !== 'present') continue;
+      if (participant.mark.punctual === true) counts.punctual += 1;
+      if (participant.mark.punctual === false) counts.notPunctual += 1;
     }
-    return count;
+    return counts;
   }, [participants]);
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<AttendanceParticipant>) => {
@@ -89,6 +95,10 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
           onOpenCard={mayOpenCard ? openCard : undefined}
           openCardLabel={t('openParticipantCard', { name })}
           onMark={mark}
+          punctual={status === 'present' ? (item.mark?.punctual ?? null) : null}
+          punctualLabel={t('statusPunctual')}
+          notPunctualLabel={t('statusNotPunctual')}
+          onMarkPunctual={markPunctual}
         />
       );
     },
@@ -96,6 +106,7 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
       discardMark,
       languageFontClass,
       mark,
+      markPunctual,
       mayOpenCard,
       openCard,
       rejectionFor,
@@ -134,7 +145,20 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
           >
             {t('summary', { marked, expected: participants.length })}
           </Text>
+          {/* The punctuality figures (RAPP-1032), always on their line. */}
+          <Text
+            testID="attendance-punctuality-summary"
+            className={`text-start text-sm tabular-nums text-neutral-700 ${languageFontClass}`}
+          >
+            {`${t('statusPunctual')}: ${punctual} · ${t('statusNotPunctual')}: ${notPunctual}`}
+          </Text>
         </View>
+        {mayShareList && data !== undefined && participants.length > 0 ? (
+          <AttendanceListSheet
+            occurrenceId={id}
+            fileDate={data.occurrence.starts_at.slice(0, 10)}
+          />
+        ) : null}
         {/* The shell banner says the phone is offline (RAPP-807); this says
             what happens to the marks. */}
         {isOffline ? (

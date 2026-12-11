@@ -20,6 +20,12 @@ export interface AttendanceOutboxMark extends OutboxEntry {
   readonly playerId: string;
   readonly status: AttendanceStatus;
   readonly markedAt: string;
+  /**
+   * Set only by a punctuality tap (RAPP-1032). A status tap leaves it out, so
+   * the server keeps what it has and clears it when the mark leaves Present.
+   * Entries queued before this field existed have none.
+   */
+  readonly punctual?: boolean | null;
 }
 
 export interface EnqueueAttendanceMark {
@@ -27,6 +33,7 @@ export interface EnqueueAttendanceMark {
   readonly playerId: string;
   readonly status: AttendanceStatus;
   readonly markedAt: string;
+  readonly punctual?: boolean | null;
 }
 
 export interface AttendanceDrainResult {
@@ -58,6 +65,9 @@ function isAttendanceOutboxMark(value: unknown): value is AttendanceOutboxMark {
     typeof entry.playerId === 'string' &&
     typeof entry.status === 'string' &&
     typeof entry.markedAt === 'string' &&
+    (entry.punctual === undefined ||
+      entry.punctual === null ||
+      typeof entry.punctual === 'boolean') &&
     typeof entry.attemptCount === 'number' &&
     (entry.retryAt === null || typeof entry.retryAt === 'string')
   );
@@ -91,6 +101,7 @@ export function createAttendanceOutbox(storage: AttendanceOutboxStorage, ownerId
         playerId: input.playerId,
         status: input.status,
         markedAt: input.markedAt,
+        ...(input.punctual === undefined ? {} : { punctual: input.punctual }),
       }),
     drain: async (
       send: (mark: AttendanceOutboxMark) => Promise<void>,

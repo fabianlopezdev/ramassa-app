@@ -71,6 +71,15 @@ interface AttendanceRowProps {
     status: AttendanceStatus | null,
     markedAt: string | null,
   ) => void;
+  /** After Present, punctual or not (RAPP-1032); `null` while nothing is said. */
+  readonly punctual: boolean | null;
+  readonly punctualLabel: string;
+  readonly notPunctualLabel: string;
+  readonly onMarkPunctual: (
+    playerId: string,
+    punctual: boolean | null,
+    markedAt: string | null,
+  ) => void;
 }
 
 export const AttendanceRow = memo(function AttendanceRow({
@@ -92,6 +101,10 @@ export const AttendanceRow = memo(function AttendanceRow({
   onOpenCard,
   openCardLabel,
   onMark,
+  punctual,
+  punctualLabel,
+  notPunctualLabel,
+  onMarkPunctual,
 }: AttendanceRowProps) {
   const handlePress = useCallback(
     () => onMark(playerId, status, markedAt),
@@ -100,7 +113,17 @@ export const AttendanceRow = memo(function AttendanceRow({
   const handleRetry = useCallback(() => onRetry(playerId), [onRetry, playerId]);
   const handleDiscard = useCallback(() => onDiscard(playerId), [onDiscard, playerId]);
   const handleOpenCard = useCallback(() => onOpenCard?.(playerId), [onOpenCard, playerId]);
+  // A second tap on the chosen one takes the choice back.
+  const handlePunctual = useCallback(
+    () => onMarkPunctual(playerId, punctual === true ? null : true, markedAt),
+    [markedAt, onMarkPunctual, playerId, punctual],
+  );
+  const handleNotPunctual = useCallback(
+    () => onMarkPunctual(playerId, punctual === false ? null : false, markedAt),
+    [markedAt, onMarkPunctual, playerId, punctual],
+  );
   const visualStatus = status ?? 'unmarked';
+  const isPresent = status === 'present';
 
   return (
     <View className="gap-sm px-lg pb-md">
@@ -165,6 +188,47 @@ export const AttendanceRow = memo(function AttendanceRow({
             />
           </SelectionChoiceSurface>
         )}
+      </View>
+      {/*
+        Punctuality after Present (RAPP-1032). Every row keeps this line, so
+        nothing moves when it appears: it is only hidden, and out of reach of
+        touch and the screen reader, while the mark is not Present.
+      */}
+      <View
+        testID={`attendance-punctuality-${playerId}`}
+        className={`flex-row items-stretch gap-sm ${isPresent ? '' : 'opacity-0'}`}
+        pointerEvents={isPresent ? 'auto' : 'none'}
+        accessibilityElementsHidden={!isPresent}
+        importantForAccessibility={isPresent ? 'auto' : 'no-hide-descendants'}
+      >
+        <SelectionChoiceSurface
+          testID={`attendance-punctual-${playerId}`}
+          label={`${punctualLabel}: ${name}`}
+          isSelected={punctual === true}
+          onPress={handlePunctual}
+          className="flex-1"
+          contentClassName="grow items-center justify-center py-sm"
+        >
+          <Text
+            className={`text-center text-sm font-semibold text-neutral-900 ${languageFontClass}`}
+          >
+            {punctualLabel}
+          </Text>
+        </SelectionChoiceSurface>
+        <SelectionChoiceSurface
+          testID={`attendance-not-punctual-${playerId}`}
+          label={`${notPunctualLabel}: ${name}`}
+          isSelected={punctual === false}
+          onPress={handleNotPunctual}
+          className="flex-1"
+          contentClassName="grow items-center justify-center py-sm"
+        >
+          <Text
+            className={`text-center text-sm font-semibold text-neutral-900 ${languageFontClass}`}
+          >
+            {notPunctualLabel}
+          </Text>
+        </SelectionChoiceSurface>
       </View>
       {syncState === 'rejected' ? (
         // Outside the row's pressable: a tap on the row cycles the status, and
