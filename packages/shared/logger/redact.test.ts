@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { buildParticipant, buildParticipants } from '../testing';
-import { REDACTED, redactPii } from './redact';
+import { redactBreadcrumb, REDACTED, REDACTED_ID, redactPii } from './redact';
 
 const uuidFixtures = [
   '9c8d1e20-1234-4567-8901-234567890123',
@@ -168,4 +168,70 @@ test('UUIDs survive inside text while a phone number beside them is redacted', (
 
     expect(redacted.note).toBe(`called ${uuid} on ${REDACTED}`);
   }
+});
+
+describe('redactBreadcrumb', () => {
+  const playerId = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
+
+  test('drops the query string of a request address and replaces IDs in its path', () => {
+    const breadcrumb = {
+      category: 'xhr',
+      type: 'http',
+      data: {
+        method: 'GET',
+        status_code: 200,
+        url: `https://project.supabase.co/rest/v1/profiles/${playerId}?select=*&email=eq.someone%40example.com#top`,
+      },
+    };
+
+    const redacted = redactBreadcrumb(breadcrumb);
+
+    expect(redacted.data.url).toBe(`https://project.supabase.co/rest/v1/profiles/${REDACTED_ID}`);
+    expect(redacted.data.method).toBe('GET');
+    expect(redacted.data.status_code).toBe(200);
+    expect(redacted.category).toBe('xhr');
+  });
+
+  test('scrubs IDs, emails and query strings out of the message', () => {
+    const redacted = redactBreadcrumb({
+      message: `GET /rest/v1/answers?player_id=eq.${playerId} failed for someone@example.com, player ${playerId}`,
+    });
+
+    expect(redacted.message).toBe(
+      `GET /rest/v1/answers failed for ${REDACTED}, player ${REDACTED_ID}`,
+    );
+  });
+
+  test('keeps ordinary sentences with a question mark or a hash intact', () => {
+    const redacted = redactBreadcrumb({ message: 'Retry upload? attempt #2' });
+
+    expect(redacted.message).toBe('Retry upload? attempt #2');
+  });
+
+  test('redacts nested navigation params, PII keys and percent-encoded emails', () => {
+    const redacted = redactBreadcrumb({
+      category: 'navigation',
+      data: {
+        to: `/players/${playerId}/documents`,
+        params: { participantId: playerId, name: 'Amina', note: 'mail someone%40example.com' },
+      },
+    });
+
+    expect(redacted.data).toEqual({
+      to: `/players/${REDACTED_ID}/documents`,
+      params: { participantId: REDACTED_ID, name: REDACTED, note: `mail ${REDACTED}` },
+    });
+  });
+
+  test('returns a copy and leaves the input untouched', () => {
+    const breadcrumb = { message: `player ${playerId}`, data: { url: '/x?y=1' } };
+
+    redactBreadcrumb(breadcrumb);
+
+    expect(breadcrumb).toEqual({ message: `player ${playerId}`, data: { url: '/x?y=1' } });
+  });
+
+  test('leaves the log redactor unchanged: log entries still keep opaque IDs', () => {
+    expect(redactPii(`player ${playerId}`)).toBe(`player ${playerId}`);
+  });
 });
