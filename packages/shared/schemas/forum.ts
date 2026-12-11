@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { photoFocusSchema } from '../photo-focus';
+import { languageCodeSchema } from './language';
 
 export const FORUM_POST_MAX_LENGTH = 2_000;
 export const FORUM_REPLY_MAX_LENGTH = 1_000;
@@ -31,8 +32,14 @@ export const forumPostInputSchema = z.object({
   imageObjectKey: forumImageObjectKeySchema.nullish().transform((value) => value ?? null),
   /** The part of the photo cards keep (RAPP-932); left out or null keeps the default crop. */
   imageFocus: photoFocusSchema.nullish().transform((value) => value ?? null),
+  /**
+   * The language she writes in: her app language (RAPP-1038). The text is
+   * translated from it for readers of the other languages. Left out or null,
+   * the database uses her preferred language.
+   */
+  contentLanguage: languageCodeSchema.nullish().transform((value) => value ?? null),
 });
-export type ForumPostInput = z.infer<typeof forumPostInputSchema>;
+export type ForumPostInput = z.input<typeof forumPostInputSchema>;
 
 export const forumReplyInputSchema = z.object({
   postId: z.uuid(),
@@ -43,14 +50,26 @@ export const forumReplyInputSchema = z.object({
     .uuid()
     .nullish()
     .transform((value) => value ?? null),
+  /**
+   * The language she writes in: her app language (RAPP-1038). The text is
+   * translated from it for readers of the other languages. Left out or null,
+   * the database uses her preferred language.
+   */
+  contentLanguage: languageCodeSchema.nullish().transform((value) => value ?? null),
 });
-export type ForumReplyInput = z.infer<typeof forumReplyInputSchema>;
+export type ForumReplyInput = z.input<typeof forumReplyInputSchema>;
 
 export const forumPostEditSchema = z.object({
   postId: z.uuid(),
   content: forumText(FORUM_POST_MAX_LENGTH),
+  /**
+   * The language she writes in: her app language (RAPP-1038). The text is
+   * translated from it for readers of the other languages. Left out or null,
+   * the database uses her preferred language.
+   */
+  contentLanguage: languageCodeSchema.nullish().transform((value) => value ?? null),
 });
-export type ForumPostEdit = z.infer<typeof forumPostEditSchema>;
+export type ForumPostEdit = z.input<typeof forumPostEditSchema>;
 
 export const forumFlagInputSchema = z.object({
   targetType: forumFlagTargetTypeSchema,

@@ -13,7 +13,8 @@ import { splitForumPostTitle } from '@/lib/forum-post-title';
 import type { Href } from 'expo-router';
 import { memo, useMemo } from 'react';
 import { Text, View } from 'react-native';
-import type { ForumPostRow } from '@ramassa/shared/forum';
+import { forumTextIn, type ForumPostRow } from '@ramassa/shared/forum';
+import { useLanguage } from '@ramassa/shared/i18n';
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
 
 const FORUM_POST_PREVIEW_LINES = 5;
@@ -82,7 +83,10 @@ export const ForumPostCard = memo(function ForumPostCard({
 }) {
   const imageSource = useRaisedCardPhotoSource(post.image_url, accessToken);
   const hasPhoto = imageSource !== null;
-  const { title, preview } = useMemo(() => splitForumPostTitle(post.content), [post.content]);
+  // Her text in the reader's language once translated (RAPP-1038).
+  const { language } = useLanguage();
+  const text = forumTextIn(post, language);
+  const { title, preview } = useMemo(() => splitForumPostTitle(text), [text]);
   const badge = useMemo<RaisedCardBadge | null>(() => {
     if (unseenLabel !== null) return { label: unseenLabel, tone: 'brand' };
     return post.is_pinned ? { label: pinnedLabel, tone: 'accent' } : null;
@@ -171,9 +175,9 @@ export const ForumPostCard = memo(function ForumPostCard({
               />
             ) : null}
           </View>
-          {post.content === null ? null : (
+          {text === null ? null : (
             <ForumPlainText
-              content={post.content}
+              content={text}
               languageFontClass={languageFontClass}
               openLinkLabel={openLinkLabel}
               numberOfLines={FORUM_POST_PREVIEW_LINES}

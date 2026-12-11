@@ -19,6 +19,7 @@ describe('forum writing contracts', () => {
       content: 'Busco una habitació',
       imageObjectKey: '5eed/org/forum/user/2026/08/photo.jpg',
       imageFocus: null,
+      contentLanguage: null,
     });
   });
 
@@ -55,6 +56,7 @@ describe('forum writing contracts', () => {
       postId: '5eed0000-0000-4000-8006-000000000011',
       content,
       parentReplyId: null,
+      contentLanguage: null,
     });
     expect(
       forumReplyInputSchema.safeParse({
@@ -71,6 +73,7 @@ describe('forum writing contracts', () => {
       postId,
       content: 'Hola',
       parentReplyId,
+      contentLanguage: null,
     });
     expect(
       forumReplyInputSchema.parse({ postId, content: 'Hola', parentReplyId: null }).parentReplyId,
@@ -79,5 +82,23 @@ describe('forum writing contracts', () => {
       forumReplyInputSchema.safeParse({ postId, content: 'Hola', parentReplyId: 'not-an-id' })
         .success,
     ).toBe(false);
+  });
+
+  test('the language she writes in is one of the six, or left to the database (RAPP-1038)', () => {
+    const postId = '5eed0000-0000-4000-8006-000000000011';
+    expect(
+      forumReplyInputSchema.parse({ postId, content: 'سلام', contentLanguage: 'fa' })
+        .contentLanguage,
+    ).toBe('fa');
+    expect(
+      forumReplyInputSchema.safeParse({ postId, content: 'Hallo', contentLanguage: 'de' }).success,
+    ).toBe(false);
+    expect(
+      forumPostInputSchema.parse({
+        categoryId: '5eed0000-0000-4000-8006-000000000001',
+        content: 'Hola',
+        contentLanguage: undefined,
+      }).contentLanguage,
+    ).toBeNull();
   });
 });

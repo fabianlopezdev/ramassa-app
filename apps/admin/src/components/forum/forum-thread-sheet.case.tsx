@@ -45,6 +45,8 @@ const post: ForumPostRow = {
   author_id: '00000000-0000-4000-8000-000000000011',
   author_first_name: 'Fatima',
   content: 'Hola a totes.',
+  content_language: 'ca',
+  translations: {},
   image_url: null,
   image_focus_x: null,
   image_focus_y: null,
@@ -69,6 +71,8 @@ function reply(
     author_id: '00000000-0000-4000-8000-000000000012',
     author_first_name: `Autora ${minute}`,
     content: `Resposta ${minute}`,
+    content_language: 'ca',
+    translations: {},
     visibility,
     created_at: at,
     updated_at: at,
@@ -108,6 +112,7 @@ test('an answer to a second-level answer joins its first-level parent', async ()
     postId: POST,
     content: 'Gràcies!',
     parentReplyId: FIRST,
+    contentLanguage: 'ca',
   });
   view.unmount();
 });

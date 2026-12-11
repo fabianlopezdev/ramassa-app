@@ -59,7 +59,7 @@ describe('every card with a photo: the photo fades into a brand panel (RAPP-921)
     expect(footer).not.toContain('byAuthor');
     expect(footer).toContain('name="chat"');
     expect(forumPostCard).toContain('<RaisedCardFooterAuthor');
-    expect(forumPostCard).toContain('splitForumPostTitle(post.content)');
+    expect(forumPostCard).toContain('splitForumPostTitle(text)');
     expect(forumPostCard).toContain('mediaTitle={title}');
   });
 });

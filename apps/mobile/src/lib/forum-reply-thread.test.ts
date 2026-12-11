@@ -18,6 +18,8 @@ function reply(
     author_id: '5eed0000-0000-4000-8000-000000000012',
     author_first_name: 'Fatima',
     content: `Answer ${id}`,
+    content_language: 'ca',
+    translations: {},
     visibility: 'visible',
     created_at: createdAt,
     updated_at: createdAt,

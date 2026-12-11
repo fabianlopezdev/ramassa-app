@@ -93,6 +93,7 @@ test('a category and a text create the post once and open its thread', async () 
     content: "Prova de l'equip tècnic. Benvingudes!",
     imageObjectKey: null,
     imageFocus: null,
+    contentLanguage: 'ca',
   });
   await waitFor(() =>
     expect(navigate).toHaveBeenCalledWith({

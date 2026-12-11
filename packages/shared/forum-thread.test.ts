@@ -11,6 +11,8 @@ function reply(id: string, createdAt: string, parentReplyId: string | null = nul
     author_id: '5eed0000-0000-4000-8000-000000000002',
     author_first_name: 'Marc',
     content: `Answer ${id}`,
+    content_language: 'ca',
+    translations: {},
     visibility: 'visible',
     created_at: createdAt,
     updated_at: createdAt,
