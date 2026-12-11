@@ -6,8 +6,8 @@ select no_plan();
 select has_column('public', 'forum_replies', 'parent_reply_id', 'an answer can name the answer it answers');
 select col_is_null('public', 'forum_replies', 'parent_reply_id', 'an answer to the post has no parent');
 select has_function(
-  'public', 'create_forum_reply', array['uuid', 'text', 'uuid'],
-  'answering an answer crosses the same validated boundary as answering a post'
+  'public', 'create_forum_reply', array['uuid', 'text', 'uuid', 'text'],
+  'answering an answer crosses the same validated boundary as answering a post (with the language since RAPP-1038)'
 );
 select hasnt_function(
   'public', 'create_forum_reply', array['uuid', 'text'],
