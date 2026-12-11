@@ -37,7 +37,7 @@
   "closes": "يغلق {{date}}",
   "promptAction": "أجيبي الآن",
   "promptStarted": "متابعة",
-  "attributedNotice": "هذا الرد ليس مجهولاً. يمكن للفريق معرفة من أجاب.",
+  "attributedNotice": "هذا الرد ليس مجهولاً. يمكن للطاقم الفني معرفة من أجاب.",
   "back": "رجوع",
   "next": "متابعة",
   "submit": "إرسال الردود",
@@ -69,7 +69,7 @@
   "statusOpen": "مفتوح",
   "statusClosed": "مغلق",
   "averageRating": "المتوسط {{value}} من 5",
-  "choiceLabel": "الخيار {{number}} بالكتالونية",
+  "choiceLabel": "الخيار {{number}} بالكتالانية",
   "datesInvalid": "يجب أن يكون تاريخ الإغلاق بعد تاريخ النشر.",
   "publishAtRequired": "اختر موعد نشر الاستبيان.",
   "archiveTitle": "الاستبيانات السابقة"

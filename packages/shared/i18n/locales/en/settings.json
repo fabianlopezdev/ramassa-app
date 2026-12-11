@@ -44,7 +44,7 @@
   "fundingNotice": "The Generalitat funding acknowledgment is mandatory and cannot be removed in these settings.",
   "team": {
     "title": "Staff",
-    "intro": "Invite people, choose what each person may do, and remove access. The organization always keeps at least one person with Team management.",
+    "intro": "Invite people, choose what each person may do, and remove access. The organization always keeps at least one person with Staff management.",
     "presetLabel": "Preset",
     "accessColumn": "Access",
     "custom": "Custom",
@@ -70,7 +70,7 @@
     "presetApplied_one": "Applied to {{count}} person.",
     "presetApplied_other": "Applied to {{count}} people.",
     "removed": "Access removed.",
-    "errorLastManager": "At least one active person must keep Team management. Give it to someone else first.",
+    "errorLastManager": "At least one active person must keep Staff management. Give it to someone else first.",
     "errorNotHeld": "You can only change permissions that you hold yourself.",
     "errorBuiltIn": "A built-in preset cannot be deleted. You can restore its default instead.",
     "errorPresetName": "Give the preset a name.",
@@ -92,7 +92,7 @@
     "lockedHint": "You can only change permissions that you hold yourself. The others are shown but locked.",
     "testAccount": "Test account",
     "testAccountFor": "Test account: {{name}}",
-    "testAccountHelp": "A test account signs in with the fixed code of the test environment. Mark only the team accounts that run tests.",
+    "testAccountHelp": "A test account signs in with the fixed code of the test environment. Mark only the staff accounts that run tests.",
     "testAccountFailed": "The test account could not be changed. Try again.",
     "area": {
       "participants": "Participants",
@@ -100,9 +100,9 @@
       "attendance": "Attendance",
       "content": "Content",
       "community": "Community and support",
-      "entities": "Partner entities",
+      "entities": "Collaborating entities",
       "impact": "Impact and data",
-      "settings": "Settings and team"
+      "settings": "Settings and staff"
     },
     "preset": {
       "coach": "Coach",
@@ -115,11 +115,11 @@
   "permissions": {
     "participants_view": {
       "label": "See participants",
-      "description": "The participant list and the Basic fields: name, photo, language, referring entity, sizes, sign-ups and attendance."
+      "description": "The participant list and the basic fields: name, photo, language, referring entity, sizes, sign-ups and attendance."
     },
     "participants_view_personal": {
       "label": "See personal details",
-      "description": "Also date and place of birth, nationality, city, document type, dependants and the contact at the referring entity."
+      "description": "Also date and place of birth, nationality, municipality, document type, dependents and the contact at the referring entity."
     },
     "participants_view_sensitive": {
       "label": "See sensitive details",
@@ -134,8 +134,8 @@
       "description": "Have the season authorization signed on the tablet and record consents given or withdrawn."
     },
     "participants_notes": {
-      "label": "Team notes",
-      "description": "Read and write the team's internal notes on a participant."
+      "label": "Staff notes",
+      "description": "Read and write the staff's internal notes on a participant."
     },
     "participants_invite": {
       "label": "Invite participants",
@@ -146,8 +146,8 @@
       "description": "Deactivate and reactivate a player's account."
     },
     "rgpd_erase": {
-      "label": "RGPD erasure",
-      "description": "Handle deletion requests and erase a player's data. Permanent deletion also needs Team management."
+      "label": "GDPR erasure",
+      "description": "Handle deletion requests and erase a player's data. Permanent deletion also needs Staff management."
     },
     "test_players_manage": {
       "label": "Test players",
@@ -211,7 +211,7 @@
     },
     "services_review": {
       "label": "Review entity services",
-      "description": "Approve or reject the services partner entities submit."
+      "description": "Approve or reject the services that collaborating entities submit."
     },
     "forum_moderate": {
       "label": "Moderate the forum",
@@ -222,20 +222,20 @@
       "description": "Approve, hide and remove gallery photos."
     },
     "messages_inbox": {
-      "label": "Team inbox",
-      "description": "Read and answer the chats between the team and players or entities."
+      "label": "Staff inbox",
+      "description": "Read and answer the chats between the staff and players or entities."
     },
     "mentoring_manage": {
       "label": "Mentoring",
-      "description": "See mentoring requests, including their private topic, and write the team's notes."
+      "description": "See mentoring requests, including their private topic, and write the staff's notes."
     },
     "incidents_manage": {
       "label": "Incidents",
       "description": "Read the incidents players report, anonymous ones included, and close them."
     },
     "feedback_view": {
-      "label": "Read feedback",
-      "description": "Read the private feedback players send."
+      "label": "Read suggestions",
+      "description": "Read the private suggestions players send."
     },
     "surveys_manage": {
       "label": "Manage surveys",
@@ -254,8 +254,8 @@
       "description": "See and update referrals from entities, including the referred person's phone, notes and updates."
     },
     "entities_manage": {
-      "label": "Partner entities",
-      "description": "Add and edit partner entities, their collaborators and invitations."
+      "label": "Collaborating entities",
+      "description": "Add and edit collaborating entities, their collaborators and invitations."
     },
     "impact_view": {
       "label": "Impact dashboard",
@@ -291,15 +291,15 @@
     },
     "settings_branding": {
       "label": "Branding",
-      "description": "Edit the logo and colours."
+      "description": "Edit the logo and colors."
     },
     "settings_documents": {
       "label": "Internal documents",
       "description": "Manage internal documents such as insurance forms and inventories."
     },
     "team_manage": {
-      "label": "Team management",
-      "description": "Add and remove team members, edit presets and toggles, and reset a lost second factor."
+      "label": "Staff management",
+      "description": "Add and remove staff members, edit presets and permissions, and reset a lost second factor."
     }
   },
   "handoff": {
@@ -332,8 +332,8 @@
     "cameraDenied": "Allow the camera in Settings to take a photo."
   },
   "chooseLogo": "Choose a logo",
-  "contrastTooLow": "This colour has {{ratio}}:1 contrast with its text. It needs at least 4.5:1.",
-  "colorInvalid": "Use a six-digit hex colour such as #0077B6.",
+  "contrastTooLow": "This color has {{ratio}}:1 contrast with its text. It needs at least 4.5:1.",
+  "colorInvalid": "Use a six-digit hex color such as #0077B6.",
   "authorizationIntro": "The text every player signs for the season: participation, insurance, data, images, obligations and the code of conduct.",
   "authorizationVersionsTitle": "Published versions",
   "formVersionsIntro": "Each time you publish, a version is saved. Open it to see the screens as they were.",
@@ -402,7 +402,7 @@
       "sensitive": "Sensitive"
     },
     "privacyNotes": {
-      "normal": "Everyone on the team who works with the players sees it.",
+      "normal": "All staff who work with the players see it.",
       "personal": "Only people with the personal details permission see it. It also goes out when players are exported.",
       "sensitive": "It is stored encrypted. Only people with the sensitive details permission see it."
     },
@@ -457,7 +457,7 @@
       "phone": "A phone number with its country prefix, like +34 600 111 222.",
       "email": "An email address.",
       "search_choice": "One option from a long list with a search box, like the country.",
-      "item_list": "Items are added one by one, like the organizations that give support.",
+      "item_list": "Items are added one by one, like the entities that give support.",
       "file_upload": "A photo or a PDF. It is private: only staff who may read this level see it.",
       "country": "A country from the list of every country.",
       "municipality": "A municipality of Catalonia, from the official list.",
@@ -490,7 +490,7 @@
     },
     "requiredSwitch": "Required",
     "requiredLock": {
-      "always": "Her first name, last name and app language are always required: the team and the app need them to speak to her."
+      "always": "Her first name, last name and app language are always required: the staff and the app need them to speak to her."
     },
     "picker": {
       "change": "Change"
@@ -568,11 +568,11 @@
       "documentation-nie": "NIE",
       "documentation-passport": "Passport",
       "documentation-other": "Another document",
-      "logistics": "Contact and organisation",
+      "logistics": "Contact and entity",
       "equipment": "Sizes",
       "season": "Current situation",
       "applicant-status-details": "Situation details",
-      "supporting-entities": "Supporting organisations",
+      "supporting-entities": "Supporting entities",
       "participation-support": "Support to take part",
       "specific-needs": "Needs",
       "specific-needs-details": "Need details",
@@ -715,7 +715,7 @@
       "entity_form": "Entity",
       "season": "Season",
       "authorization": "Authorization",
-      "teamOnly": "Team only",
+      "teamOnly": "Staff only",
       "terms": "Terms",
       "custom_form": "Form"
     },
@@ -751,12 +751,12 @@
       "impact.nationalities": "Impact report: nationalities",
       "participants.nationality": "Participants list: nationality",
       "participants.city": "Participants list and chats: municipality",
-      "participants.entity": "Participants list: organisation",
-      "participants.has_dependents": "Participants list: dependants filter",
-      "participants.dependents_count": "Participants list: number of dependants",
-      "notifications.entity": "Notifications and surveys: the women of an organisation",
-      "equipment.clothing_size": "Equipment handover: suggested clothing size",
-      "equipment.shoe_size": "Equipment handover: suggested shoe size",
+      "participants.entity": "Participants list: entity",
+      "participants.has_dependents": "Participants list: dependents filter",
+      "participants.dependents_count": "Participants list: number of dependents",
+      "notifications.entity": "Notifications and surveys: the women of an entity",
+      "equipment.clothing_size": "Material handover: suggested clothing size",
+      "equipment.shoe_size": "Material handover: suggested shoe size",
       "erasure.birth_year": "Anonymizing: the birth year kept for the reports"
     }
   },
@@ -807,8 +807,8 @@
     "removeConditionFirst": "First remove “{{field}}”, which depends on it."
   },
   "referralForm": {
-    "fields": "Fields we ask the organization",
-    "wording": "How the organization sees it (optional)",
+    "fields": "Fields we ask the entity for",
+    "wording": "How the entity sees it (optional)",
     "pickerTitle": "Add a field to the form",
     "here": "Already on the form",
     "hers": "Only she can give it",

@@ -17,7 +17,7 @@
   "trackingTitle": "Referred participant tracking",
   "trackingEmpty": "No linked referred participants yet.",
   "eventsTitle": "Upcoming activities",
-  "eventsIntro": "Published activities are read-only for entity collaborators.",
+  "eventsIntro": "Published activities are read-only for entities.",
   "eventsEmpty": "There are no published upcoming activities.",
   "recurring": "Recurring",
   "status": {

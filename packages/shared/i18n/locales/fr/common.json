@@ -47,6 +47,6 @@
   "newCount_other": "{{label}}, {{count}} nouveaux",
   "photoFocus": {
     "label": "Partie visible",
-    "reset": "Réinitialiser"
+    "reset": "Réinitialise"
   }
 }

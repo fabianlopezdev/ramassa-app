@@ -27,7 +27,7 @@
   "documentTypeNone": "ندارم",
   "documentNumberLabel": "شماره مدرک",
   "documentReassurance": "این اطلاعات را فقط تیم راماسا می‌بیند و رمزگذاری‌شده نگهداری می‌شود.",
-  "documentSkipAction": "فعلاً نه، از این مرحله رد شو",
+  "documentSkipAction": "فعلاً نه، از این مرحله رد شوید",
   "documentTypeNotGiven": "مشخص نشده",
   "equipmentTitle": "تجهیزات",
   "equipmentIntro": "سایز لباس و شماره کفش شما چیست؟",
@@ -176,7 +176,7 @@
   "errorBirthYearFormat": "سال: هر چهار رقم را وارد کنید، برای مثال 1995.",
   "errorBirthDayInMonth": "روز: این روز در ماه و سالی که وارد کرده‌اید وجود ندارد. تاریخ را بررسی کنید.",
   "errorBirthDateFuture": "تاریخ تولد نمی‌تواند در آینده باشد. بخش مشخص‌شده را بررسی کنید.",
-  "documentChooseError": "برای ادامه، نوع مدرک، «مدرک ندارم» یا «فعلاً نه» را انتخاب کنید.",
+  "documentChooseError": "برای ادامه، نوع مدرک، «ندارم» یا «فعلاً نه» را انتخاب کنید.",
   "documentNieNumberTitle": "شماره شناسایی خارجی شما (NIE) چیست؟",
   "documentPassportNumberTitle": "شماره گذرنامه شما چیست؟",
   "documentOtherDetailsTitle": "چه مدرکی دارید؟",
@@ -195,7 +195,7 @@
   "supportingEntitiesInstruction": "اگر نهادها یا برنامه‌های دیگری از شما حمایت می‌کنند، لطفاً آن‌ها را اینجا اضافه کنید.",
   "supportingEntitiesRemoveAction": "حذف {{name}}",
   "supportNeedsTitle": "آیا به حمایت خاصی نیاز دارید؟",
-  "supportNeedsDetailsTitle": "به ما بگو به چه پشتیبانی‌ای نیاز داری",
+  "supportNeedsDetailsTitle": "به ما بگویید به چه حمایتی نیاز دارید",
   "supportNeedsChooseMultiple": "می‌توانید بیش از یک گزینه انتخاب کنید.",
   "supportNeedAccessibility": "دسترس‌پذیری",
   "supportNeedHealth": "سلامت",
@@ -237,5 +237,5 @@
   "signingBlocksAction": "امضا کنید",
   "summarySignaturesTitle": "امضاها",
   "customFormSend": "ارسال",
-  "customFormFailed": "ارسال نشد. دوباره تلاش کن."
+  "customFormFailed": "ارسال نشد. دوباره تلاش کنید."
 }

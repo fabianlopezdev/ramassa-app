@@ -13,7 +13,7 @@
   "playerToday": "Hoy",
   "playerLoading": "Cargando las actividades",
   "playerLoadFailed": "No hemos podido cargar las actividades.",
-  "playerRetryAction": "Volver a intentar",
+  "playerRetryAction": "Volver a intentarlo",
   "playerEmptyTitle": "No hay actividades próximas",
   "playerEmptyBody": "Cuando el equipo técnico publique una actividad, la encontrarás aquí.",
   "playerSelectedDate": "Actividades del {{date}}",

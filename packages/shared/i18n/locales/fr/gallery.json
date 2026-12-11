@@ -23,8 +23,8 @@
   "uploadFailed": "L’envoi n’a pas fonctionné. Tu peux réessayer sans perdre ta sélection.",
   "uploadProgressCount": "Envoi de la photo {{current}} sur {{total}} : {{percent}} %",
   "photoPreview": "Photo {{number}}",
-  "removePhoto": "Retirer la photo {{number}}",
-  "photoLimit": "{{count}} photos maximum par publication. Les autres n'ont pas été ajoutées.",
+  "removePhoto": "Retire la photo {{number}}",
+  "photoLimit": "{{count}} photos maximum par publication. Les autres n’ont pas été ajoutées.",
   "retry": "Réessaie",
   "loading": "Chargement de la galerie...",
   "loadFailed": "Impossible de charger ce contenu.",
@@ -57,7 +57,7 @@
   "moderationVideo": "Vidéo",
   "lightboxPrevious": "Précédente",
   "lightboxNext": "Suivante",
-  "lightboxClose": "Fermer",
+  "lightboxClose": "Ferme",
   "lightboxCounter": "{{position}} sur {{total}}",
   "moderationFailed": "Impossible de terminer l’action."
 }

@@ -1,7 +1,7 @@
 {
   "rationaleTitle": "می‌خواهید اعلان‌ها را دریافت کنید؟",
   "rationaleBody": "هر وقت برنامه تازه، تغییر ساعت یا پیامی از کادر فنی باشد به شما خبر می‌دهیم. همین.",
-  "rationaleAccept": "بله، فعال کن",
+  "rationaleAccept": "بله، فعال شود",
   "rationaleDecline": "الان نه",
   "eventFallbackBody": "برای دیدن برنامه ضربه بزنید.",
   "announcementFallbackBody": "برای خواندن اطلاعیه ضربه بزنید.",
@@ -15,5 +15,5 @@
   "mentoringUpdateBody": "برنامه AE Ramassà را باز کنید تا روز و ساعت را ببینید.",
   "incidentReportTitle": "حادثهٔ جدید",
   "incidentReportBody": "آن را در برنامه باز کنید.",
-  "customFormFallbackBody": "برای پاسخ دادن ضربه بزن."
+  "customFormFallbackBody": "برای پاسخ دادن ضربه بزنید."
 }

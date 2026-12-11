@@ -15,7 +15,7 @@
   "languageLabel": "زبان برنامه",
   "languageRestartTitle": "نیاز به راه‌اندازی دوباره",
   "languageRestartBody": "برای تغییر جهت خواندن، برنامه باید دوباره اجرا شود.",
-  "languageRestartAction": "اکنون دوباره اجرا کن",
+  "languageRestartAction": "اکنون دوباره اجرا شود",
   "languageRestartLater": "بعداً",
   "signOutAction": "خروج از حساب",
   "appVersion": "نسخه",
@@ -44,7 +44,7 @@
   "photo": {
     "add": "افزودن عکس",
     "change": "تغییر عکس",
-    "camera": "عکس بگیر",
+    "camera": "گرفتن عکس",
     "library": "انتخاب از گالری",
     "remove": "حذف عکس",
     "removeTitle": "عکس شما حذف شود؟",
@@ -62,7 +62,7 @@
     "language": "زبان",
     "notifications": "اعلان‌ها",
     "appLock": "قفل برنامه",
-    "privacy": "حریم خصوصی و مجوزها"
+    "privacy": "حریم خصوصی و اجازه‌ها"
   },
   "notificationsSwitch": "دریافت اعلان‌ها",
   "notificationsBlocked": "اعلان‌ها در تنظیمات تلفن خاموش هستند.",

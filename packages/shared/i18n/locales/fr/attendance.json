@@ -61,7 +61,7 @@
   "syncDiscardAction": "Retire-la",
   "selectSession": "Choisis une séance pour faire l’appel.",
   "openParticipantCard": "Ouvre la fiche de {{name}}",
-  "markAction": "Faire l’appel",
+  "markAction": "Fais l’appel",
   "markRowLabel": "Présence de {{name}}",
   "listOpen": "Imprimer ou télécharger",
   "listTitle": "Liste de présence",

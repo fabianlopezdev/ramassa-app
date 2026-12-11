@@ -81,7 +81,7 @@
       "incidents": "Incidentes abiertos",
       "erasure": "Peticiones de borrado",
       "messages": "Chats sin leer",
-      "stockAlerts": "Material bajo cero"
+      "stockAlerts": "Material en negativo"
     }
   }
 }

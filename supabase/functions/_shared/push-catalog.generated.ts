@@ -91,7 +91,7 @@ export const PUSH_NOTIFICATION_FALLBACK_BODIES = {
     "mentoringUpdateBody": "برنامه AE Ramassà را باز کنید تا روز و ساعت را ببینید.",
     "incidentReportTitle": "حادثهٔ جدید",
     "incidentReportBody": "آن را در برنامه باز کنید.",
-    "customFormFallbackBody": "برای پاسخ دادن ضربه بزن."
+    "customFormFallbackBody": "برای پاسخ دادن ضربه بزنید."
   }
 } as const;
 
