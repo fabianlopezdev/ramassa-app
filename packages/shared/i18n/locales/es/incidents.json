@@ -17,7 +17,7 @@
   "happenedOn": "Pasó el {{date}}",
   "anonymous": "Anónimo",
   "loadFailed": "No hemos podido cargar los incidentes.",
-  "retry": "Vuelve a intentarlo",
+  "retry": "Volver a intentarlo",
   "adminTitle": "Incidentes",
   "adminEmpty": "No hay incidentes.",
   "adminCount_one": "{{count}} incidente",

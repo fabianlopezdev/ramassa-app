@@ -27,7 +27,7 @@
   "UPLOAD-2": "This kind of file cannot be uploaded. Try a photo or a video.",
   "UPLOAD-3": "This file is too large. Try a smaller one.",
   "UPLOAD-4": "You have started too many uploads. Please wait a moment and try again.",
-  "UPLOAD-5": "The upload took too long to start. Please try again.",
+  "UPLOAD-5": "The upload timed out. Please try again.",
   "UPLOAD-6": "We could not store the file. Please try again.",
   "UPLOAD-7": "We could not delete the stored files. Please try again.",
   "TRANSLATION-1": "We could not translate the content. Please try again.",

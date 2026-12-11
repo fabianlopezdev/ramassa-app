@@ -58,7 +58,7 @@
   "appLockIntro": "Quand le verrouillage est activé, l’application d’AE Ramassà te demande Face ID, l’empreinte ou le code du téléphone quand tu reviens dans l’app. Ainsi, tes données sont protégées si quelqu’un prend ton téléphone.",
   "menu": {
     "data": "Mes données",
-    "attendance": "Ma présence",
+    "attendance": "Mes présences",
     "language": "Langue",
     "notifications": "Notifications",
     "appLock": "Verrouillage de l’app",

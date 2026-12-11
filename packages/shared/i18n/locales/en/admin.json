@@ -84,7 +84,7 @@
   "auditLoadMore": "Show more",
   "exportPeriod": "Period (optional)",
   "exportCustomAnswers": "Answers to the additional questions",
-  "exportConsents": "Season consents, with the words of each",
+  "exportConsents": "Season authorizations, with the text of each",
   "entityPortalSubtitle": "Entity portal",
   "userMenu": {
     "label": "Account menu for {{name}}",
@@ -99,7 +99,7 @@
     "working": "Saving…",
     "saved": "Photo saved.",
     "removed": "Photo removed.",
-    "failed": "The photo could not be saved. Please try again.",
+    "failed": "The photo could not be saved. Try again.",
     "wrongType": "Choose a JPG, PNG or WebP image."
   },
   "account": {
@@ -112,7 +112,7 @@
       "firstName": "First name",
       "lastName": "Last name",
       "saved": "Name saved.",
-      "failed": "The name could not be saved. Please try again.",
+      "failed": "The name could not be saved. Try again.",
       "required": "Enter your first and last name."
     },
     "email": {
@@ -126,7 +126,7 @@
       "same": "This is already your email.",
       "taken": "This email already has an account.",
       "rateLimited": "Too many attempts. Wait a few minutes and try again.",
-      "failed": "The change could not be requested. Please try again.",
+      "failed": "The change could not be requested. Try again.",
       "change": "Change",
       "dialogTitle": "Change email",
       "dialogBody": "We will send a link to confirm it.",
@@ -151,7 +151,7 @@
     "unread": "Unread",
     "deleted_one": "Notification deleted.",
     "deleted_other": "{{count}} notifications deleted.",
-    "deleteFailed": "They could not be deleted. Please try again.",
+    "deleteFailed": "They could not be deleted. Try again.",
     "someone": "Someone",
     "events": {
       "message_one": "New message from {{name}}",
@@ -161,7 +161,7 @@
       "deletion_request": "{{name}} asks to delete her data",
       "mentoring_request": "{{name}} asks for mentoring",
       "incident_report": "New incident",
-      "feedback": "New feedback from {{name}}",
+      "feedback": "New suggestion from {{name}}",
       "forum_report": "Forum content reported",
       "gallery_report": "Gallery photo reported",
       "field_created": "New field in Player data: {{name}}",
@@ -177,7 +177,7 @@
     "access": "Accounts and access",
     "team": "Staff",
     "consents": "Consents and authorizations",
-    "forms": "Forms and sign-up",
+    "forms": "Forms and registration",
     "exports": "Exports",
     "communication": "Communication and gallery",
     "organization": "Organization",
@@ -266,12 +266,12 @@
       "field_move": "Moved a field to another screen",
       "field_place": "Placed a field on a screen",
       "field_save": "Saved a field",
-      "flow_reorder": "Reordered the sign-up flow",
+      "flow_reorder": "Reordered the registration flow",
       "placement_remove": "Removed a field from a screen",
       "placement_save": "Saved a field on a screen",
       "placements_reorder": "Reordered the fields of a screen",
-      "preset_delete": "Deleted a sign-up test state",
-      "preset_save": "Saved a sign-up test state",
+      "preset_delete": "Deleted a registration test state",
+      "preset_save": "Saved a registration test state",
       "question_archive": "Archived a question",
       "question_save": "Saved a question",
       "questions_reorder": "Reordered the questions of a screen",
@@ -281,15 +281,15 @@
       "screen_delete": "Deleted screens",
       "screen_hide": "Hid or showed a screen",
       "screen_save": "Saved a screen",
-      "screens_reorder": "Reordered the sign-up screens",
+      "screens_reorder": "Reordered the registration screens",
       "section_save": "Saved a profile section",
       "sections_reorder": "Reordered the profile sections"
     },
     "onboarding": {
-      "export": "Exported the sign-up setup",
-      "form_chain": "Changed the order of the sign-up forms",
-      "import": "Imported the sign-up setup",
-      "new_version": "Marked a change on a sign-up screen"
+      "export": "Exported the registration setup",
+      "form_chain": "Changed the order of the registration forms",
+      "import": "Imported the registration setup",
+      "new_version": "Marked a change on a registration screen"
     },
     "survey": {
       "question_save": "Saved a survey question",
@@ -334,8 +334,8 @@
       "current": "Changed the current season"
     },
     "stock": {
-      "count": "Counted equipment",
-      "item_save": "Saved an equipment type"
+      "count": "Counted material",
+      "item_save": "Saved a material type"
     },
     "profile": {
       "activate": "Activated an account",
@@ -360,7 +360,7 @@
     "profile": "Person",
     "custom_form": "Form",
     "custom_form_screen": "Form screen",
-    "intake_screen": "Sign-up screen",
+    "intake_screen": "Registration screen",
     "screen": "Screen",
     "organization": "Organization",
     "consent": "Consent",
@@ -377,8 +377,8 @@
     "authorization_version": "Authorization version",
     "authorization_signature": "Authorization signature",
     "walk_in_signing": "Tablet sign-up",
-    "stock_count": "Equipment count",
-    "equipment_item_type": "Equipment type",
+    "stock_count": "Material count",
+    "equipment_item_type": "Material type",
     "permission_preset": "Permission preset",
     "entity_referral": "Referral",
     "media_item": "Gallery photo",

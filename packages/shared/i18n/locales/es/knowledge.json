@@ -91,7 +91,7 @@
   "playerEmptyTitle": "Todavía no hay recursos aquí",
   "playerEmptyBody": "Prueba otro tema o vuelve cuando tengas conexión.",
   "playerLoadFailed": "No se pudieron cargar los recursos.",
-  "playerRetry": "Volver a intentar",
+  "playerRetry": "Volver a intentarlo",
   "contentUnavailable": "Este bloque de contenido aún no está disponible.",
   "openVideo": "Abrir el vídeo: {{title}}",
   "byAuthor": "Por {{name}}",

@@ -4,8 +4,8 @@
   "feedTitle": "اطلاعیه‌ها",
   "filterLabel": "فیلتر اطلاعیه‌ها بر اساس دسته",
   "filterAll": "همه",
-  "filterNewCount_one": "{{count}} اعلان جدید",
-  "filterNewCount_other": "{{count}} اعلان جدید",
+  "filterNewCount_one": "{{count}} مورد جدید",
+  "filterNewCount_other": "{{count}} مورد جدید",
   "category": {
     "info": "اطلاعات",
     "training": "تمرین‌ها",
@@ -21,7 +21,7 @@
   "loading": "در حال بارگذاری اطلاعیه‌ها",
   "pendingForm": {
     "deadline": "تا {{date}}",
-    "answer": "پاسخ بده",
+    "answer": "پاسخ دهید",
     "dismiss": "الان نه"
   },
   "later": {
@@ -32,7 +32,7 @@
     "delete": "حذف",
     "cancel": "لغو",
     "deleteTitle": "این فرم حذف شود؟",
-    "deleteBody": "دیگر نمی‌توانی به آن پاسخ بدهی. کادر فنی می‌بیند که آن را کنار گذاشته‌ای."
+    "deleteBody": "دیگر نمی‌توانید به آن پاسخ دهید. کادر فنی می‌بیند که آن را کنار گذاشته‌اید."
   },
   "toDo": {
     "title": "فرم‌ها و نظرسنجی‌ها"

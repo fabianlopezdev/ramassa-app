@@ -12,7 +12,7 @@
     "social": "Social",
     "urgent": "Urgent"
   },
-  "pinned": "À la une",
+  "pinned": "Épinglé",
   "unseen": "Nouveau",
   "emptyTitle": "Pas encore d’annonces",
   "emptyBody": "Quand l’équipe technique publiera une nouvelle, tu la trouveras ici.",
@@ -31,8 +31,8 @@
     "waiting_other": "{{count}} formulaires pour plus tard",
     "delete": "Supprime",
     "cancel": "Annule",
-    "deleteTitle": "Supprimer ce formulaire ?",
-    "deleteBody": "Tu ne pourras plus y répondre. L'équipe technique verra que tu l'as écarté."
+    "deleteTitle": "Veux-tu supprimer ce formulaire ?",
+    "deleteBody": "Tu ne pourras plus y répondre. L’équipe technique verra que tu l’as écarté."
   },
   "toDo": {
     "title": "Formulaires et enquêtes"

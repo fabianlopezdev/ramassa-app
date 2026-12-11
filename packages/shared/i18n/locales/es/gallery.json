@@ -23,7 +23,7 @@
   "uploadFailed": "No se ha podido subir. Puedes volver a intentarlo sin perder la selección.",
   "uploadProgressCount": "Subiendo la foto {{current}} de {{total}}: {{percent}}%",
   "photoPreview": "Foto {{number}}",
-  "removePhoto": "Quita la foto {{number}}",
+  "removePhoto": "Quitar la foto {{number}}",
   "photoLimit": "Máximo {{count}} fotos por publicación. Las demás no se han añadido.",
   "retry": "Volver a intentarlo",
   "loading": "Cargando la galería...",
