@@ -333,6 +333,49 @@ describe('handleServeMediaObject', () => {
 });
 
 /**
+ * Cache rules (RAPP-1054): a file about one person must not stay in the cache of
+ * a shared staff computer, while organisation-wide media keeps its private cache.
+ */
+describe('handleServeMediaObject cache rules', () => {
+  const stockObjectKey = `${identity.orgId}/stock/${identity.userId}/2026/08/7123456789abcdef0123456789abcdef.jpg`;
+
+  async function cacheControlFor(key: string, range?: string): Promise<string | null> {
+    const stored: StoredObject = {
+      bytes: 'object bytes',
+      httpEtag: '"etag"',
+      contentType: 'application/octet-stream',
+    };
+    const response = await handleServeMediaObject(
+      requestFor(key, 'GET', range === undefined ? {} : { Range: range }),
+      dependencies({ bucket: bucketHolding({ [key]: stored }) }),
+    );
+    expect(response.status).toBe(range === undefined ? 200 : 206);
+    return response.headers.get('cache-control');
+  }
+
+  test.each([
+    ['intake answer', answerObjectKey],
+    ['internal document', documentObjectKey],
+    ['feedback attachment', feedbackObjectKey],
+    ['profile photo', staffPhotoObjectKey],
+  ])('a %s is served with no-store', async (_kind, key) => {
+    expect(await cacheControlFor(key)).toBe('no-store');
+  });
+
+  test('a ranged read of a personal file is no-store too', async () => {
+    expect(await cacheControlFor(answerObjectKey, 'bytes=0-3')).toBe('no-store');
+  });
+
+  test.each([
+    ['announcement', objectKey],
+    ['gallery item', galleryObjectKey],
+    ['arrival photo', stockObjectKey],
+  ])('an organisation-wide %s keeps the one hour private cache', async (_kind, key) => {
+    expect(await cacheControlFor(key)).toBe('private, max-age=3600');
+  });
+});
+
+/**
  * Byte ranges (RAPP-895). The iOS player reads a video in ranges and refuses a
  * source that answers a ranged request with the whole file.
  */
