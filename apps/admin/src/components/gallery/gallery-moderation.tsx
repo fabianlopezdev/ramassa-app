@@ -5,7 +5,7 @@
  * includes hidden until reviewed). Hide and Show again close the item's open
  * reports and are audited; Remove asks first and deletes the item and its
  * files through the media Worker. Reported items also show in forum
- * moderation.
+ * moderation. An opened photo can be downloaded (RAPP-1036).
  */
 import { AuthenticatedMediaImage } from '@/components/content/authenticated-media-image';
 import { Lightbox, type LightboxItem } from '@/components/content/lightbox';
@@ -22,6 +22,7 @@ import { AppError, toAppError, type AppErrorCode } from '@ramassa/shared/errors'
 import {
   filterGallery,
   GALLERY_FILTERS,
+  galleryPhotoDownload,
   setMediaItemModeration,
   type GalleryFilter,
   type MediaItemRow,
@@ -67,6 +68,7 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
           alt: item.caption ?? t('mediaBy', { name: item.uploader_first_name }),
           caption: item.caption,
           details: `${t('mediaBy', { name: item.uploader_first_name })} · ${dateFormatter.format(new Date(item.created_at))}`,
+          downloadFileName: galleryPhotoDownload(item).fileName,
         })),
     [dateFormatter, t, visible],
   );
@@ -259,6 +261,7 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
             next: t('lightboxNext'),
             close: t('lightboxClose'),
             counter: (position, total) => t('lightboxCounter', { position, total }),
+            download: t('download'),
           }}
           mediaWorkerUrl={mediaWorkerUrl}
           accessToken={session?.access_token}

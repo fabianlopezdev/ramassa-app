@@ -4,6 +4,7 @@ import {
   fetchMediaItem,
   fetchMediaItems,
   filterGallery,
+  galleryPhotoDownload,
   mediaItemInputSchema,
   setMediaItemPrivacy,
   type MediaItemRow,
@@ -197,4 +198,17 @@ test('the gallery filters split visible items from hidden ones, pending review i
   expect(filterGallery(items, 'all').map((row) => row.id)).toEqual(['a', 'b', 'c']);
   expect(filterGallery(items, 'visible').map((row) => row.id)).toEqual(['a']);
   expect(filterGallery(items, 'hidden').map((row) => row.id)).toEqual(['b', 'c']);
+});
+
+test('a downloaded gallery photo keeps the random file name and its image type (RAPP-1036)', () => {
+  expect(galleryPhotoDownload({ file_url: objectKey })).toEqual({
+    fileName: '33333333333333333333333333333333.jpg',
+    contentType: 'image/jpeg',
+  });
+  expect(galleryPhotoDownload({ file_url: objectKey.replace(/\.jpg$/, '.WEBP') }).contentType).toBe(
+    'image/webp',
+  );
+  expect(galleryPhotoDownload({ file_url: objectKey.replace(/\.jpg$/, '.mp4') }).contentType).toBe(
+    'application/octet-stream',
+  );
 });

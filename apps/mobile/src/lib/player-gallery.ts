@@ -13,9 +13,11 @@ import {
   type MediaPrivacy,
 } from '@ramassa/shared/media';
 import { deleteMediaItem } from '@ramassa/shared/upload-client';
+import { fetchGalleryPhotoFile } from './gallery-photo-file';
 import { requireGalleryWriteOnline } from './media-upload-policy';
 import { isNetworkStateOnline } from './network-status';
 import { cachedListItemInitialDataOptions } from './query-persistence';
+import { shareFile } from './share-file';
 import { mobileClientEnv, supabase } from './supabase';
 
 const galleryQueryRoot = 'player-gallery';
@@ -129,5 +131,29 @@ export function useDeleteGalleryItem(itemId: string | undefined) {
       if (!result.ok) throw result.error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: galleryListKey(userId) }),
+  });
+}
+
+/**
+ * Downloads an open gallery photo and hands it to the share sheet (RAPP-1036),
+ * where she saves it to her photos or sends it on. The sheet takes one file
+ * per call, and the cached copy is deleted once it closes.
+ */
+export function useShareGalleryPhoto(item: Pick<MediaItemRow, 'id' | 'file_url'>) {
+  const { session } = useAuth();
+  return useMutation({
+    mutationKey: ['share-gallery-photo', item.id],
+    mutationFn: async (dialogTitle: string) => {
+      const mediaWorkerUrl = mobileClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL;
+      if (session === null || mediaWorkerUrl === undefined) throw new AppError('AUTH-2');
+      await shareFile(
+        await fetchGalleryPhotoFile({
+          item,
+          mediaWorkerUrl,
+          accessToken: session.access_token,
+          dialogTitle,
+        }),
+      );
+    },
   });
 }

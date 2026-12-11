@@ -36,6 +36,8 @@
   "empty": "No media has been shared yet.",
   "openItem": "Open media from {{name}}",
   "mediaBy": "Shared by {{name}}",
+  "download": "Download",
+  "downloadFailed": "The photo could not be downloaded. Check your connection and try again.",
   "delete": "Delete",
   "deleteTitle": "Delete this media?",
   "deleteBody": "The photo or video and its thumbnail will be deleted permanently.",
