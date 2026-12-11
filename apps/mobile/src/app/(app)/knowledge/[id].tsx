@@ -11,6 +11,7 @@ import { usePlayerKnowledgeArticle } from '@/lib/player-knowledge';
 import { useStaffCards } from '@/lib/staff-cards';
 import { mobileClientEnv } from '@/lib/supabase';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
 import { useMarkArticleSeen } from '@/lib/use-tab-news';
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -67,6 +68,8 @@ export default function PlayerKnowledgeDetailScreen() {
   );
   const { refetch } = query;
   const retry = useCallback(() => void refetch(), [refetch]);
+  // A change to the open guide or story shows by itself (RAPP-1034).
+  useLiveRefresh(refetch);
   const insets = useSafeAreaInsets();
   const androidEdgeInsets = useMemo(
     () =>

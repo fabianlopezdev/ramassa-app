@@ -22,6 +22,11 @@ export interface AnnouncementCardProps {
   readonly imageAlt?: string;
   /** Set while she has not seen the announcement (RAPP-821): the word shown on its mark. */
   readonly unseenLabel?: string | null;
+  /**
+   * Set while the avís is pinned (RAPP-1029): the word of its mark, the badge
+   * the avís shows on its own screen, at the top start corner of the photo.
+   */
+  readonly pinnedLabel?: string | null;
   readonly languageFontClass: string;
   /** The avís's own screen; its photo grows into that screen's photo (RAPP-916). */
   readonly href: Href;
@@ -45,6 +50,7 @@ export const AnnouncementCard = memo(function AnnouncementCard({
   imageFocus,
   imageAlt,
   unseenLabel = null,
+  pinnedLabel = null,
   languageFontClass,
   href,
 }: AnnouncementCardProps) {
@@ -54,11 +60,16 @@ export const AnnouncementCard = memo(function AnnouncementCard({
     () => (unseenLabel === null ? null : { label: unseenLabel, tone: 'brand' }),
     [unseenLabel],
   );
+  const pinnedBadge = useMemo<RaisedCardBadge | null>(
+    () => (pinnedLabel === null ? null : { label: pinnedLabel, tone: 'accent' }),
+    [pinnedLabel],
+  );
   return (
     <RaisedCard
       accessibilityLabel={accessibilityLabel}
       href={href}
       badge={badge}
+      cornerBadge={pinnedBadge}
       tone={announcementCategoryTone(category)}
       media={
         imageSource === null ? null : (

@@ -167,6 +167,13 @@ type RaisedCardProps = RaisedCardOpening & {
   readonly showsArrow?: boolean;
   /** The label on the card's top edge. Its word is also part of `accessibilityLabel`. */
   readonly badge?: RaisedCardBadge | null;
+  /**
+   * A lasting state, such as a pinned avís (RAPP-1029). With a photo it sits
+   * on the photo's top start corner; without one, on the top edge beside the
+   * badge. It is drawn over the card, so the card keeps its size. Its word is
+   * also part of `accessibilityLabel`.
+   */
+  readonly cornerBadge?: RaisedCardBadge | null;
   /** A number in a circle on the top edge near the end. Also part of `accessibilityLabel`. */
   readonly count?: string | null;
   /**
@@ -217,6 +224,7 @@ export function RaisedCard(props: RaisedCardProps) {
     leading,
     showsArrow = true,
     badge = null,
+    cornerBadge = null,
     count = null,
     tone,
     media,
@@ -284,6 +292,20 @@ export function RaisedCard(props: RaisedCardProps) {
     <RaisedCardPanelInkContext.Provider value={panelInkName}>
       <View style={mediaBleedStyle}>
         {media}
+        {cornerBadge === null ? null : (
+          <View
+            pointerEvents="none"
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+            className="absolute start-lg top-md"
+          >
+            <Badge
+              label={cornerBadge.label}
+              tone={cornerBadge.tone}
+              languageFontClass={languageFontClass}
+            />
+          </View>
+        )}
         <View pointerEvents="none" style={fadeStyle} className="justify-end gap-sm px-lg pb-xs">
           {badge === null ? null : (
             <Badge
@@ -366,11 +388,18 @@ export function RaisedCard(props: RaisedCardProps) {
         {renderSurface}
       </PhotoZoomLink>
     );
-  // With a photo, the badge sits on the photo over the title.
+  // With a photo, the badge sits on the photo over the title, and the corner
+  // badge on the photo's corner.
   const edgeBadge = hasMedia ? null : badge;
-  if (edgeBadge === null && count === null) return card;
+  const edgeSecondBadge = hasMedia ? null : cornerBadge;
+  if (edgeBadge === null && edgeSecondBadge === null && count === null) return card;
   return (
-    <EdgeMarks badge={edgeBadge} count={count} className={tile ? 'grow' : undefined}>
+    <EdgeMarks
+      badge={edgeBadge}
+      secondBadge={edgeSecondBadge}
+      count={count}
+      className={tile ? 'grow' : undefined}
+    >
       {card}
     </EdgeMarks>
   );

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
 import type { PermissionCode } from '@ramassa/shared/permissions';
 import {
   contentKinds,
@@ -62,8 +63,11 @@ describe('the content area (RAPP-340)', () => {
       'knowledge',
     ]);
     expect(teamAreas(codes('knowledge.edit'))).toEqual(['content']);
-    expect(contentKinds(codes('services.review'))).toEqual(['reviews']);
-    expect(teamAreas(codes('services.review'))).toEqual(['content']);
+    // The review queue follows the entities switch (RAPP-1041).
+    expect(contentKinds(codes('services.review'), true)).toEqual(['reviews']);
+    expect(contentKinds(codes('services.review'), false)).toEqual([]);
+    expect(contentKinds(codes('services.edit', 'services.review'), false)).toEqual(['services']);
+    expect(teamAreas(codes('services.review'))).toEqual(ENTITIES_ENABLED ? ['content'] : []);
     expect(contentKinds(codes('services.edit', 'announcements.edit'))).toEqual([
       'announcements',
       'services',

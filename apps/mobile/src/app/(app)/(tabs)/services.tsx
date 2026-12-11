@@ -38,11 +38,11 @@ const styles = StyleSheet.create({
   },
 });
 /**
- * The views of Ajuda: the club's base documents (RAPP-972), services by
- * category, and the guides (RAPP-851). Documents comes first, and only once
- * the club has published one.
+ * The views of Ajuda: services by category, the guides (RAPP-851) and the
+ * club's base documents (RAPP-972). Serveis and Guies come first, as the club
+ * asked (RAPP-1040); Documents is last, and only once the club has published one.
  */
-type AjudaSegment = 'documents' | 'services' | 'guides';
+type AjudaSegment = 'services' | 'guides' | 'documents';
 
 function ServicesScreen() {
   const { t } = useTranslation(['playerServices', 'errors', 'nav', 'common']);
@@ -53,8 +53,8 @@ function ServicesScreen() {
   // A guide, document or service l'equip tècnic publishes appears on the open
   // tab by itself (RAPP-1013).
   useLiveRefresh(quietRefresh);
-  // Ajuda opens on the club's documents; with none published yet, on Serveis.
-  const [chosenSegment, setSegment] = useState<AjudaSegment>('documents');
+  // Ajuda opens on Serveis (RAPP-1040).
+  const [chosenSegment, setSegment] = useState<AjudaSegment>('services');
   const hasBaseDocuments = selectBaseDocuments(usePlayerKnowledgeArticles().data).length > 0;
   const segment = chosenSegment === 'documents' && !hasBaseDocuments ? 'services' : chosenSegment;
   // The numbers count what she has not seen in a category's list; the "Nou"
@@ -78,16 +78,6 @@ function ServicesScreen() {
   );
   const segmentOptions = useMemo<readonly SegmentedControlOption<AjudaSegment>[]>(
     () => [
-      ...(hasBaseDocuments
-        ? [
-            {
-              key: 'documents' as const,
-              label: t('playerServices:segmentDocuments'),
-              symbol: 'document' as const,
-              testID: 'ajuda-segment-documents',
-            },
-          ]
-        : []),
       {
         key: 'services',
         label: t('playerServices:segmentServices'),
@@ -116,6 +106,16 @@ function ServicesScreen() {
               })
             : undefined,
       },
+      ...(hasBaseDocuments
+        ? [
+            {
+              key: 'documents' as const,
+              label: t('playerServices:segmentDocuments'),
+              symbol: 'document' as const,
+              testID: 'ajuda-segment-documents',
+            },
+          ]
+        : []),
     ],
     [guideNewsCount, hasBaseDocuments, serviceNews.total, t],
   );

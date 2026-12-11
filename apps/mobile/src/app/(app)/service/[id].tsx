@@ -20,6 +20,7 @@ import {
 } from '@/lib/player-services';
 import { mobileClientEnv } from '@/lib/supabase';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
 import { useMarkServiceSeen } from '@/lib/use-tab-news';
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
@@ -44,6 +45,8 @@ export default function ServiceDetailScreen() {
   const interest = useServiceInterest();
   const [contactErrorCode, setContactErrorCode] = useState<AppErrorCode | null>(null);
   const interestErrorCode = interest.error === null ? null : toAppError(interest.error).code;
+  // A change l'equip tècnic makes shows on the open service by itself (RAPP-1034).
+  useLiveRefresh(serviceQuery.refetch);
   const service = serviceQuery.data;
   useMarkServiceSeen(service?.id);
   const category = categoriesQuery.data?.find((candidate) => candidate.id === service?.category_id);

@@ -1,5 +1,4 @@
 import { ForumPlainText } from '@/components/forum/forum-plain-text';
-import { Badge } from '@/components/layout/badge';
 import { RaisedCard, type RaisedCardBadge } from '@/components/layout/raised-card';
 import {
   RaisedCardFooterAuthor,
@@ -9,6 +8,7 @@ import {
 import { RaisedCardPhoto, useRaisedCardPhotoSource } from '@/components/layout/raised-card-photo';
 import type { RaisedTone } from '@/components/layout/raised-surface';
 import { PersonAvatar } from '@/components/people/person-avatar';
+import { StaffBadge } from '@/components/people/staff-badge';
 import { splitForumPostTitle } from '@/lib/forum-post-title';
 import type { Href } from 'expo-router';
 import { memo, useMemo } from 'react';
@@ -131,8 +131,7 @@ export const ForumPostCard = memo(function ForumPostCard({
           avatarKey={authorAvatarKey}
           badge={
             authorIsStaff ? (
-              <Badge
-                label={staffLabel}
+              <StaffBadge
                 // The light word reads on the brand panel; a category wash takes the dark one.
                 tone={panelInk === 'onWash' ? 'brandSoft' : 'onBrand'}
                 languageFontClass={languageFontClass}
@@ -163,12 +162,7 @@ export const ForumPostCard = memo(function ForumPostCard({
               {post.author_first_name}
             </Text>
             {authorIsStaff ? (
-              <Badge
-                label={staffLabel}
-                tone="brandSoft"
-                languageFontClass={languageFontClass}
-                testID={staffBadgeTestID}
-              />
+              <StaffBadge languageFontClass={languageFontClass} testID={staffBadgeTestID} />
             ) : null}
           </View>
           {post.content === null ? null : (

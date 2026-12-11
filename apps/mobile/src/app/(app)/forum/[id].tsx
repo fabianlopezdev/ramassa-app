@@ -7,11 +7,11 @@ import { ForumOwnPostActions, ForumOwnPostIcons } from '@/components/forum/forum
 import { ForumPlainText } from '@/components/forum/forum-plain-text';
 import { ForumReplyComposer } from '@/components/forum/forum-reply-composer';
 import { ForumThreadMessage } from '@/components/forum/forum-thread-message';
-import { Badge } from '@/components/layout/badge';
 import { PageWidth } from '@/components/layout/content-width';
 import { NativeScreenHeader } from '@/components/layout/native-screen-header';
 import { PhotoHero } from '@/components/layout/photo-hero';
 import { ActionScreen } from '@/components/layout/screen-action';
+import { StaffBadge } from '@/components/people/staff-badge';
 import { buildReplyThread, threadRows, type ForumThreadRow } from '@/lib/forum-reply-thread';
 import { resolveMediaImageSource } from '@/lib/media-source';
 import { isNetworkStateOnline } from '@/lib/network-status';
@@ -28,6 +28,8 @@ import { useStaffCards } from '@/lib/staff-cards';
 import { mobileClientEnv } from '@/lib/supabase';
 import { useForumPostWash } from '@/lib/use-forum-post-wash';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useMarkForumPostSeen } from '@/lib/use-tab-news';
 import { FlashList, type FlashListRef, type ListRenderItemInfo } from '@shopify/flash-list';
 import { useNetworkState } from 'expo-network';
@@ -102,14 +104,9 @@ export default function ForumPostDetailScreen() {
   const staffBadge = useCallback(
     (authorId: string, testID: string) =>
       staffCards.has(authorId) ? (
-        <Badge
-          label={t('forum:staffBadge')}
-          tone="brandSoft"
-          languageFontClass={languageFontClass}
-          testID={testID}
-        />
+        <StaffBadge languageFontClass={languageFontClass} testID={testID} />
       ) : undefined,
-    [languageFontClass, staffCards, t],
+    [languageFontClass, staffCards],
   );
   const staffSuffix = useCallback(
     (authorId: string) => (staffCards.has(authorId) ? `. ${t('forum:staffBadge')}` : ''),
@@ -185,9 +182,14 @@ export default function ForumPostDetailScreen() {
     (targetId: string) => setFlagTarget({ targetType: 'post', targetId }),
     [],
   );
-  const refresh = useCallback(() => {
-    void Promise.all([refetchPost(), refetchReplies()]);
-  }, [refetchPost, refetchReplies]);
+  const refresh = useCallback(
+    () => Promise.all([refetchPost(), refetchReplies()]),
+    [refetchPost, refetchReplies],
+  );
+  // A reply that arrives while the post is open shows by itself (RAPP-1034).
+  // The spinner is for her own pull only, so the quiet refresh never moves the list.
+  const { isPulling, onRefresh } = usePullRefresh(refresh);
+  useLiveRefresh(refresh);
   const retryPost = useCallback(() => void refetchPost(), [refetchPost]);
   const retryReplies = useCallback(() => void refetchReplies(), [refetchReplies]);
 
@@ -575,8 +577,8 @@ export default function ForumPostDetailScreen() {
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         onLayout={measureList}
-        refreshing={(postQuery.isRefetching || repliesQuery.isRefetching) && isOnline}
-        onRefresh={refresh}
+        refreshing={isPulling && isOnline}
+        onRefresh={onRefresh}
         ListHeaderComponent={
           imageSource === null ? (
             threadHead

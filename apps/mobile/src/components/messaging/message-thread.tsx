@@ -6,6 +6,7 @@ import { PageWidth } from '@/components/layout/content-width';
 import { NativeScreenHeader } from '@/components/layout/native-screen-header';
 import { PressableScale } from '@/components/motion/pressable-scale';
 import { PERSON_AVATAR_SIZE, PersonAvatar } from '@/components/people/person-avatar';
+import { StaffBadge } from '@/components/people/staff-badge';
 import { continuousCorners } from '@/lib/continuous-corners';
 import { messageListKeyboardDismissMode, staffConversationTitle } from '@/lib/message-thread-state';
 import { useOwnConversation, useStaffConversation } from '@/lib/messaging';
@@ -106,6 +107,7 @@ const MessageBubble = memo(function MessageBubble({
   senderAvatarKey,
   showSenderName,
   showSenderAvatar,
+  isStaffSender,
 }: {
   readonly id: string;
   readonly content: string | null;
@@ -127,6 +129,8 @@ const MessageBubble = memo(function MessageBubble({
   readonly showSenderName: boolean;
   /** Beside the last bubble of her run. */
   readonly showSenderAvatar: boolean;
+  /** In her own chat, the sender is from l'equip tècnic and her name carries the badge (RAPP-1047). */
+  readonly isStaffSender: boolean;
 }) {
   const isRejected = deliveryState === 'rejected';
   const handleRetry = useCallback(() => onRetry(id), [id, onRetry]);
@@ -141,11 +145,16 @@ const MessageBubble = memo(function MessageBubble({
         )}
         <View style={messageBubbleWidthStyle} className="gap-xs">
           {showSenderName ? (
-            <Text
-              className={`ps-sm text-start text-xs font-semibold text-neutral-600 ${languageClass}`}
-            >
-              {senderName}
-            </Text>
+            <View className="flex-row flex-wrap items-center gap-sm ps-sm">
+              <Text
+                className={`text-start text-xs font-semibold text-neutral-600 ${languageClass}`}
+              >
+                {senderName}
+              </Text>
+              {isStaffSender ? (
+                <StaffBadge languageFontClass={languageClass} testID={`message-${id}-staff`} />
+              ) : null}
+            </View>
           ) : null}
           <View
             style={showSenderAvatar ? bubbleTailStartStyle : bubbleShapeStyle}
@@ -324,9 +333,16 @@ function MessageThreadView({
   titlePressLabel,
   usesNativeHeader = false,
   notice,
+  marksTeamSenders = false,
 }: {
   readonly title: string;
   readonly controller: MessageThreadController;
+  /**
+   * Her own conversation with the team: everyone else in it is from l'equip
+   * tècnic, so their name carries the staff badge (RAPP-1047). Known from the
+   * thread itself, so the badge is there from the first frame and nothing moves.
+   */
+  readonly marksTeamSenders?: boolean;
   /** A fixed line under the header, such as when the team replies (RAPP-971). */
   readonly notice?: string;
   readonly headerAccessory?: ReactNode;
@@ -436,12 +452,14 @@ function MessageThreadView({
       const isOwn = item.message.senderId === user?.id;
       const card = isOwn ? undefined : personCards.get(item.message.senderId);
       const senderName = card?.firstName ?? title;
+      const isStaffSender = marksTeamSenders && !isOwn;
       return (
         <MessageBubble
           senderName={senderName}
           senderAvatarKey={card?.avatarKey ?? null}
           showSenderName={!isOwn && item.run.isFirst}
           showSenderAvatar={!isOwn && item.run.isLast}
+          isStaffSender={isStaffSender}
           id={item.message.id}
           content={item.message.content}
           deliveryState={item.message.deliveryState}
@@ -453,7 +471,11 @@ function MessageThreadView({
           onDiscard={discardMessage}
           languageClass={fontClass}
           accessibilityLabel={t('messageFrom', {
-            sender: isOwn ? t('messageSenderYou') : senderName,
+            sender: isOwn
+              ? t('messageSenderYou')
+              : isStaffSender
+                ? `${senderName}, ${t('forum:staffBadge')}`
+                : senderName,
             content: item.message.content,
           })}
           statusAccessibilityLabel={t('messageStatus', {
@@ -462,7 +484,7 @@ function MessageThreadView({
         />
       );
     },
-    [discardMessage, fontClass, retryMessage, personCards, t, title, user?.id],
+    [discardMessage, fontClass, marksTeamSenders, retryMessage, personCards, t, title, user?.id],
   );
 
   if (isPending && isOnline) {
@@ -629,6 +651,7 @@ export function PlayerMessageThread({
       headerAccessory={headerAccessory}
       usesNativeHeader={usesNativeHeader}
       notice={isOutsideReplyHours ? t('replyHours') : undefined}
+      marksTeamSenders
     />
   );
   if (!usesNativeHeader) return thread;
