@@ -222,7 +222,13 @@ describe('EAS has a staging profile for an internal Android build (RAPP-620)', (
   test('the other profiles are unchanged and never pick the staging variant', () => {
     expect(eas.build.development).toEqual({ developmentClient: true, distribution: 'internal' });
     expect(eas.build.preview).toEqual({ distribution: 'internal' });
-    expect(eas.build.production).toEqual({ autoIncrement: true });
+    // The production profile itself is checked in eas-config.test.ts (RAPP-1052).
+    expect(eas.build.production).toEqual({
+      distribution: 'store',
+      environment: 'production',
+      autoIncrement: true,
+      android: { buildType: 'app-bundle' },
+    });
   });
 
   test('the package scripts run the staging build and the staging update', () => {

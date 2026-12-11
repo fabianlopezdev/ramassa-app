@@ -16,13 +16,51 @@
  * No imports: it runs before the dependencies are installed.
  */
 
-/** The build's environment: `EAS_BUILD_PROFILE`, `EXPO_PUBLIC_TEST_SIGN_IN` and `APP_VARIANT` are read. */
+/** The build's environment: the profile, the flag, the variant and the service addresses are read. */
 export type EasBuildEnv = Readonly<Record<string, string | undefined>>;
 
 /**
- * Throws when a production profile carries the flag with any value but off, or
- * any app variant. Every other profile (development, preview, staging) may
- * carry both.
+ * The addresses a production build bakes in (RAPP-1052). Without the first two
+ * the app stops at its first screen (`parseClientEnv`); without the media
+ * address every photo and upload fails.
+ */
+export const PRODUCTION_REQUIRED_URLS = [
+  'EXPO_PUBLIC_SUPABASE_URL',
+  'EXPO_PUBLIC_MEDIA_WORKER_URL',
+] as const;
+
+/**
+ * Hosts that hold made-up data only: the staging Supabase project and the
+ * Fabulous Apps workers.dev subdomain (both named in workers/media/wrangler.jsonc).
+ * Real players never point at them.
+ */
+const NON_PRODUCTION_HOST_PARTS = ['lzxqzpwetvvmybzbigly', 'fabian-c63', 'localhost', '127.0.0.1'];
+
+function checkProductionUrl(env: EasBuildEnv, name: string, profile: string): void {
+  const value = env[name]?.trim() ?? '';
+  if (value === '') {
+    throw new Error(`${name} must be set in the EAS production environment (profile "${profile}")`);
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${name} is not a valid address (profile "${profile}")`);
+  }
+  if (url.protocol !== 'https:') {
+    throw new Error(`${name} must use https for a production build (profile "${profile}")`);
+  }
+  if (NON_PRODUCTION_HOST_PARTS.some((part) => url.hostname.includes(part))) {
+    throw new Error(
+      `${name} points at a staging or local service, never at production (profile "${profile}")`,
+    );
+  }
+}
+
+/**
+ * Throws when a production profile carries the flag with any value but off,
+ * any app variant, or misses or misdirects a production address. Every other
+ * profile (development, preview, staging) may carry the flag and the variant.
  */
 export function checkEasBuildEnv(env: EasBuildEnv): void {
   const profile = env['EAS_BUILD_PROFILE']?.trim() ?? '';
@@ -37,6 +75,12 @@ export function checkEasBuildEnv(env: EasBuildEnv): void {
   if (variant !== '') {
     throw new Error(
       `APP_VARIANT must never be set for a production build (profile "${profile}", variant "${variant}")`,
+    );
+  }
+  for (const name of PRODUCTION_REQUIRED_URLS) checkProductionUrl(env, name, profile);
+  if ((env['EXPO_PUBLIC_SUPABASE_ANON_KEY']?.trim() ?? '') === '') {
+    throw new Error(
+      `EXPO_PUBLIC_SUPABASE_ANON_KEY must be set in the EAS production environment (profile "${profile}")`,
     );
   }
 }
