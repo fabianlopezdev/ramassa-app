@@ -44,6 +44,21 @@ export async function loadAuthenticatedMediaObjectUrl(
   return (options.createObjectUrl ?? URL.createObjectURL)(await response.blob());
 }
 
+/**
+ * Saves a stored file on the computer under its own name: an internal
+ * document (RAPP-1004) or the file of a document in Ajuda (RAPP-1039).
+ */
+export async function downloadMediaObject(
+  options: LoadAuthenticatedMediaObjectOptions & { readonly fileName: string },
+): Promise<void> {
+  const objectUrl = await loadAuthenticatedMediaObjectUrl(options);
+  const anchor = window.document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = options.fileName;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+}
+
 function isAbsoluteHttpUrl(value: string): boolean {
   try {
     const url = new URL(value);

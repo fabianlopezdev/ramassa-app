@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@ramassa/shared/auth';
 import { toAppError } from '@ramassa/shared/errors';
 import { resolveLocalizedText, useLanguage } from '@ramassa/shared/i18n';
-import { resolveLocalizedKnowledgeBlocks } from '@ramassa/shared/knowledge';
+import { knowledgeArticleFile, resolveLocalizedKnowledgeBlocks } from '@ramassa/shared/knowledge';
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
 import { tokens } from '@ramassa/shared/tokens';
 
@@ -51,6 +51,8 @@ export default function PlayerKnowledgeDetailScreen() {
     article === undefined ? undefined : resolveLocalizedText(article.category.name, language);
   const body =
     article === undefined ? undefined : resolveLocalizedKnowledgeBlocks(article.body, language);
+  // A document can be a PDF in place of a written body (RAPP-1039).
+  const file = article === undefined ? null : knowledgeArticleFile(article);
   const openExternalResource = useCallback(() => {
     if (article?.external_url !== null && article?.external_url !== undefined) {
       void WebBrowser.openBrowserAsync(article.external_url);
@@ -106,7 +108,10 @@ export default function PlayerKnowledgeDetailScreen() {
   }
 
   const hasArticle =
-    article !== undefined && title !== undefined && category !== undefined && body !== undefined;
+    article !== undefined &&
+    title !== undefined &&
+    category !== undefined &&
+    (body !== undefined || file !== null);
   const articleView = hasArticle ? (
     <KnowledgeArticle
       article={{
@@ -120,6 +125,7 @@ export default function PlayerKnowledgeDetailScreen() {
         videoUrl: article.video_url,
         externalUrl: article.external_url,
         storyImageUrls: article.story_image_urls,
+        file,
       }}
       accessToken={accessToken}
       onOpenExternal={openExternalResource}

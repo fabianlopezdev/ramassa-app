@@ -239,6 +239,59 @@ describe('the knowledge form (RAPP-343)', () => {
   });
 });
 
+describe('a document as an uploaded PDF (RAPP-1039)', () => {
+  const file = {
+    objectKey:
+      '5eed0000-0000-4000-8000-000000000000/knowledge-base/5eed0000-0000-4000-8000-000000000002/2026/12/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf',
+    name: 'Codi de conducta.pdf',
+    contentType: 'application/pdf' as const,
+    size: 240_000,
+  };
+
+  test('a stored document with a file starts as a file', () => {
+    expect(startingKnowledgeDraft(undefined, CATEGORY, NOW).documentKind).toBe('written');
+    const row = {
+      id: '44444444-4444-4444-8444-444444444444',
+      category_id: CATEGORY,
+      title: { ca: 'Codi de conducta' },
+      body: {},
+      content_type: 'article',
+      file_object_key: file.objectKey,
+      file_name: file.name,
+      file_content_type: file.contentType,
+      file_size: file.size,
+      is_published: false,
+      published_at: null,
+      expires_at: null,
+    } as unknown as KnowledgeArticleListRow;
+    expect(startingKnowledgeDraft(row, CATEGORY, NOW).documentKind).toBe('file');
+  });
+
+  test('publishing needs only the title translated, and stores the file without a body', () => {
+    const form = { ...translatedForm(), mode: 'now' as const, videoUrl: 'https://youtu.be/x' };
+    const unapprovedBodies = { ...form, approvedLanguages: [] };
+    expect(areKnowledgeTranslationsApproved(unapprovedBodies, approvedTitle('Guia'), 'ca')).toBe(
+      false,
+    );
+    expect(
+      areKnowledgeTranslationsApproved(unapprovedBodies, approvedTitle('Guia'), 'ca', true),
+    ).toBe(true);
+    const input = toKnowledgeInput(form, approvedTitle('Guia'), {
+      stored: undefined,
+      canPublish: true,
+      file,
+      now: NOW,
+    });
+    expect([input.body, input.file, input.videoUrl, input.contentType]).toEqual([
+      {},
+      file,
+      null,
+      'article',
+    ]);
+    expect(knowledgeArticleInputSchema.safeParse(input).success).toBe(true);
+  });
+});
+
 describe('draftKnowledgeBody (RAPP-373)', () => {
   test('every language with text, approved or not, with device photos in their steps', () => {
     const form = {

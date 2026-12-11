@@ -16,6 +16,7 @@ import {
   type ParticipantStoryResend,
   type ParticipantStorySubmission,
 } from './story-submission';
+import { tokens } from './tokens';
 import type { Database } from './types/database';
 
 export const KNOWLEDGE_CONTENT_TYPES = [
@@ -89,17 +90,53 @@ export const knowledgeBlockSchema = z.discriminatedUnion('type', [
 export type KnowledgeBlock = z.infer<typeof knowledgeBlockSchema>;
 export const knowledgeBlocksSchema = z.array(knowledgeBlockSchema).min(1).max(50);
 
-export const localizedKnowledgeBodySchema = z
-  .object({
-    ca: knowledgeBlocksSchema.optional(),
-    es: knowledgeBlocksSchema.optional(),
-    en: knowledgeBlocksSchema.optional(),
-    fr: knowledgeBlocksSchema.optional(),
-    ar: knowledgeBlocksSchema.optional(),
-    fa: knowledgeBlocksSchema.optional(),
-  })
-  .refine((body) => languageCodeSchema.options.some((language) => body[language] !== undefined));
+/** The body per language, with no language required: a document with a file has none. */
+const localizedKnowledgeBlocksSchema = z.object({
+  ca: knowledgeBlocksSchema.optional(),
+  es: knowledgeBlocksSchema.optional(),
+  en: knowledgeBlocksSchema.optional(),
+  fr: knowledgeBlocksSchema.optional(),
+  ar: knowledgeBlocksSchema.optional(),
+  fa: knowledgeBlocksSchema.optional(),
+});
+
+function hasAnyBodyLanguage(body: z.infer<typeof localizedKnowledgeBlocksSchema>): boolean {
+  return languageCodeSchema.options.some((language) => body[language] !== undefined);
+}
+
+export const localizedKnowledgeBodySchema =
+  localizedKnowledgeBlocksSchema.refine(hasAnyBodyLanguage);
 export type LocalizedKnowledgeBody = z.infer<typeof localizedKnowledgeBodySchema>;
+
+/**
+ * A document in Ajuda can be an uploaded file instead of a written body
+ * (RAPP-1039). PDF only for now, as it opens on every phone; the size limit is
+ * the internal documents' one. One file serves every language.
+ */
+export const KNOWLEDGE_FILE_CONTENT_TYPES = ['application/pdf'] as const;
+/** The file picker's filter, in the browser's and the document picker's format. */
+export const KNOWLEDGE_FILE_ACCEPT = KNOWLEDGE_FILE_CONTENT_TYPES.join(',');
+export const MAX_KNOWLEDGE_FILE_NAME_LENGTH = 255;
+
+export const knowledgeFileSchema = z.object({
+  objectKey: z.string().trim().min(1).max(2_000),
+  name: nonEmptyText(MAX_KNOWLEDGE_FILE_NAME_LENGTH),
+  contentType: z.enum(KNOWLEDGE_FILE_CONTENT_TYPES),
+  size: z.int().min(1).max(tokens.upload.maxDocumentBytes),
+});
+export type KnowledgeFile = z.infer<typeof knowledgeFileSchema>;
+
+/** A file chosen on the device: it passes when it is a PDF within the size limit. */
+export function isAcceptedKnowledgeFile(file: {
+  readonly contentType: string;
+  readonly size: number;
+}): boolean {
+  return (
+    (KNOWLEDGE_FILE_CONTENT_TYPES as readonly string[]).includes(file.contentType) &&
+    file.size > 0 &&
+    file.size <= tokens.upload.maxDocumentBytes
+  );
+}
 
 export const knowledgeTitleSchema = z
   .object({
@@ -192,7 +229,10 @@ export const knowledgeArticleInputSchema = z
   .object({
     categoryId: z.uuid(),
     title: knowledgeTitleSchema,
-    body: localizedKnowledgeBodySchema,
+    /** Empty for a document with a file; the checks below ask for it otherwise. */
+    body: localizedKnowledgeBlocksSchema,
+    /** The uploaded file of a document (RAPP-1039); null for a written resource. */
+    file: knowledgeFileSchema.nullable().default(null),
     imageUrl: optionalObjectKey,
     /** The part of the cover cards keep (RAPP-932); null keeps the default crop. */
     imageFocus: photoFocusSchema.nullable(),
@@ -212,6 +252,33 @@ export const knowledgeArticleInputSchema = z
     expiresAt: z.iso.datetime({ offset: true }).nullable(),
   })
   .superRefine((article, context) => {
+    const hasFile = article.file !== null;
+    if (hasFile && hasAnyBodyLanguage(article.body)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['body'],
+        message: 'A document is either written or a file',
+      });
+    }
+    if (!hasFile && !hasAnyBodyLanguage(article.body)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['body'],
+        message: 'A written resource needs a body',
+      });
+    }
+    if (
+      hasFile &&
+      (article.contentType !== 'article' ||
+        article.videoUrl !== null ||
+        article.externalUrl !== null)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['file'],
+        message: 'A file is a staff document without a video or an external link',
+      });
+    }
     if (article.videoUrl !== null && normalizeVideoEmbedUrl(article.videoUrl) === null) {
       context.addIssue({ code: 'custom', path: ['videoUrl'], message: 'Video URL is not allowed' });
     }
@@ -274,7 +341,10 @@ export const knowledgeArticleInputSchema = z
         message: 'Only participant stories carry submission evidence',
       });
     }
-    if (!isStory && (article.title.ca === undefined || article.body.ca === undefined)) {
+    if (
+      !isStory &&
+      (article.title.ca === undefined || (!hasFile && article.body.ca === undefined))
+    ) {
       context.addIssue({
         code: 'custom',
         path: ['title'],
@@ -311,7 +381,7 @@ export const knowledgeArticleInputSchema = z
         message: 'Every title language must be complete before publication',
       });
     }
-    if (!hasAlignedKnowledgeBlocks(article.body)) {
+    if (!hasFile && !hasAlignedKnowledgeBlocks(article.body)) {
       context.addIssue({
         code: 'custom',
         path: ['body'],
@@ -353,6 +423,11 @@ export interface KnowledgeArticleListRow {
   readonly image_focus_y: number | null;
   readonly video_url: string | null;
   readonly external_url: string | null;
+  /** A document's uploaded file (RAPP-1039): all four set, or all null for a written one. */
+  readonly file_object_key: string | null;
+  readonly file_name: string | null;
+  readonly file_content_type: string | null;
+  readonly file_size: number | null;
   readonly content_type: KnowledgeContentType;
   readonly story_status: StoryStatus | null;
   readonly submission_language: LanguageCode | null;
@@ -379,7 +454,7 @@ export interface KnowledgeArticlePage {
 
 type Client = SupabaseClient<Database>;
 const KNOWLEDGE_COLUMNS =
-  'id, category_id, category:knowledge_categories!knowledge_articles_category_same_org(id, name, slug, icon, color, sort_order, is_base_documents), title, body, image_url, image_focus_x, image_focus_y, video_url, external_url, content_type, story_status, submission_language, story_image_urls, publication_consent, publication_consent_at, publication_consent_version, author_id, author_first_name, created_by, reviewer_note, is_published, published_at, expires_at, created_at, updated_at';
+  'id, category_id, category:knowledge_categories!knowledge_articles_category_same_org(id, name, slug, icon, color, sort_order, is_base_documents), title, body, image_url, image_focus_x, image_focus_y, video_url, external_url, file_object_key, file_name, file_content_type, file_size, content_type, story_status, submission_language, story_image_urls, publication_consent, publication_consent_at, publication_consent_version, author_id, author_first_name, created_by, reviewer_note, is_published, published_at, expires_at, created_at, updated_at';
 
 const KNOWLEDGE_CATEGORY_COLUMNS = 'id, name, slug, icon, color, sort_order, is_base_documents';
 
@@ -463,6 +538,22 @@ export async function deleteKnowledgeCategory(client: Client, categoryId: string
     .delete()
     .eq('id', z.uuid().parse(categoryId));
   if (error) throw new AppError('DB-1', { message: error.message });
+}
+
+/** A document's stored file (RAPP-1039), or null for a written resource. */
+export function knowledgeArticleFile(
+  article: Pick<
+    KnowledgeArticleListRow,
+    'file_object_key' | 'file_name' | 'file_content_type' | 'file_size'
+  >,
+): KnowledgeFile | null {
+  const parsed = knowledgeFileSchema.safeParse({
+    objectKey: article.file_object_key,
+    name: article.file_name,
+    contentType: article.file_content_type,
+    size: article.file_size,
+  });
+  return parsed.success ? parsed.data : null;
 }
 
 /** The kind of list an article belongs to in the dashboard (RAPP-999). */
@@ -694,6 +785,10 @@ function toDatabaseValues(input: KnowledgeArticleInput, includeAuthorId = true) 
     image_focus_y: input.imageUrl === null ? null : (input.imageFocus?.y ?? null),
     video_url: input.videoUrl === null ? null : normalizeVideoEmbedUrl(input.videoUrl),
     external_url: input.externalUrl,
+    file_object_key: input.file?.objectKey ?? null,
+    file_name: input.file?.name ?? null,
+    file_content_type: input.file?.contentType ?? null,
+    file_size: input.file?.size ?? null,
     content_type: input.contentType,
     story_status: input.storyStatus,
     ...(includeAuthorId ? { author_id: input.authorId } : {}),

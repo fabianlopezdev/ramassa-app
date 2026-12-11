@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -20,7 +21,9 @@ import { compressBrowserImage } from '@ramassa/shared/image-compression';
 import {
   applyStepImageUrls,
   createKnowledgeArticle,
+  isAcceptedKnowledgeFile,
   KNOWLEDGE_CONTENT_TYPES,
+  knowledgeArticleFile,
   knowledgeArticleInputSchema,
   MAX_KNOWLEDGE_TITLE_LENGTH,
   nextStoryPublicationState,
@@ -30,6 +33,7 @@ import {
   type KnowledgeArticleListRow,
   type KnowledgeCategoryRow,
   type KnowledgeContentType,
+  type KnowledgeFile,
   type LocalizedKnowledgeBody,
   type StoryStatus,
 } from '@ramassa/shared/knowledge';
@@ -42,9 +46,10 @@ import {
 } from '@ramassa/shared/translation';
 import { useTranslationReview } from '@ramassa/shared/translation/react';
 import { uploadFile } from '@ramassa/shared/upload-client';
-import { AuthenticatedMediaImage } from './authenticated-media-image';
+import { AuthenticatedMediaImage, downloadMediaObject } from './authenticated-media-image';
 import { KnowledgeBodyEditor } from './knowledge-body-editor';
 import { localDateTime, translateKnowledgeBody } from './knowledge-editor-helpers';
+import { KnowledgeFileField } from './knowledge-file-field';
 import { MultilingualEditor } from './multilingual-editor';
 import { ScheduledPublishFields, type PublishMode } from './scheduled-publish-fields';
 import { StructuredContentRenderer } from './structured-content-renderer';
@@ -88,6 +93,13 @@ function approveAll(
   for (const suggestion of review?.suggestions ?? []) approve(suggestion.language);
 }
 
+/** A document is written here, or it is an uploaded file (RAPP-1039). */
+type DocumentKind = 'written' | 'file';
+const DOCUMENT_KINDS = ['written', 'file'] as const satisfies readonly DocumentKind[];
+const DOCUMENT_KIND_KEYS = { written: 'kindWritten', file: 'typeFile' } as const;
+
+type EditorError = AppErrorCode | 'FILE-REQUIRED';
+
 function initialMode(article: KnowledgeArticleListRow | undefined): PublishMode {
   if (article?.is_published !== true) return 'draft';
   return article.published_at !== null && new Date(article.published_at).getTime() > Date.now()
@@ -112,8 +124,11 @@ export function KnowledgeEditor({
     article?.content_type ?? 'article',
   );
   const [title, setTitle] = useState(article?.title[sourceLanguage] ?? '');
+  // A document stored as a file has no body: writing it starts from one paragraph.
   const [body, setBody] = useState<LocalizedKnowledgeBody>(
-    article?.body ?? { [sourceLanguage]: [{ type: 'paragraph', text: '' }] },
+    article !== undefined && Object.keys(article.body).length > 0
+      ? article.body
+      : { [sourceLanguage]: [{ type: 'paragraph', text: '' }] },
   );
   const [approvedBodyLanguages, setApprovedBodyLanguages] = useState<Set<SupportedLanguage>>(
     () =>
@@ -132,8 +147,19 @@ export function KnowledgeEditor({
   const [expiresAt, setExpiresAt] = useState(localDateTime(article?.expires_at ?? null));
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [errorCode, setErrorCode] = useState<AppErrorCode | null>(null);
+  const [errorCode, setErrorCode] = useState<EditorError | null>(null);
   const titleReview = useTranslationReview(reviewOptions(article));
+  const storedFile = article === undefined ? null : knowledgeArticleFile(article);
+  const [documentKind, setDocumentKind] = useState<DocumentKind>(
+    storedFile === null ? 'written' : 'file',
+  );
+  const [pickedFile, setPickedFile] = useState<File | null>(null);
+  // The choice is offered for the base documents, and kept for a stored file
+  // wherever it was moved.
+  const offersFile =
+    categories.find((category) => category.id === categoryId)?.is_base_documents === true ||
+    storedFile !== null;
+  const isFile = offersFile && documentKind === 'file';
 
   async function generateTranslations() {
     setIsGenerating(true);
@@ -141,10 +167,13 @@ export function KnowledgeEditor({
     const result = await safeAsync(
       async () => {
         const sourceBlocks = body[sourceLanguage];
-        if (sourceBlocks === undefined) throw new AppError('VALIDATION-1');
+        if (!isFile && sourceBlocks === undefined) throw new AppError('VALIDATION-1');
+        // A file has no text to translate: only its title (RAPP-1039).
         const [titleResult, translatedBody] = await Promise.all([
           requestTranslation(title, sourceLanguage, targetLanguages),
-          translateKnowledgeBody(sourceBlocks, sourceLanguage),
+          isFile || sourceBlocks === undefined
+            ? undefined
+            : translateKnowledgeBody(sourceBlocks, sourceLanguage),
         ]);
         if (!titleResult.ok) throw titleResult.error;
         titleReview.start({
@@ -157,8 +186,10 @@ export function KnowledgeEditor({
             ]),
           ),
         });
-        setBody(translatedBody);
-        setApprovedBodyLanguages(new Set());
+        if (translatedBody !== undefined) {
+          setBody(translatedBody);
+          setApprovedBodyLanguages(new Set());
+        }
       },
       { code: 'TRANSLATION-1', context: { operation: 'translate-knowledge-resource' } },
     );
@@ -192,6 +223,55 @@ export function KnowledgeEditor({
     return applyStepImageUrls(body, Object.fromEntries(uploaded));
   }
 
+  /** The document's file: the one chosen here, uploaded now, or the stored one. */
+  async function uploadDocumentFile(): Promise<KnowledgeFile | null> {
+    if (pickedFile === null) return storedFile;
+    if (mediaWorkerUrl.length === 0) throw new AppError('UPLOAD-1');
+    const { data, error } = await supabase.auth.getSession();
+    if (error || data.session === null) throw new AppError('AUTH-2');
+    const contentType = uploadContentTypeSchema.safeParse(pickedFile.type);
+    if (!contentType.success) throw new AppError('UPLOAD-2');
+    const result = await uploadFile({
+      mediaWorkerUrl,
+      accessToken: data.session.access_token,
+      folder: 'knowledge-base',
+      file: { data: pickedFile, contentType: contentType.data, byteLength: pickedFile.size },
+    });
+    if (!result.ok) throw result.error;
+    return {
+      objectKey: result.value.objectKey,
+      name: pickedFile.name,
+      contentType: 'application/pdf',
+      size: pickedFile.size,
+    };
+  }
+
+  function selectDocumentFile(file: File) {
+    setErrorCode(null);
+    if (!isAcceptedKnowledgeFile({ contentType: file.type, size: file.size })) {
+      setErrorCode(file.type === 'application/pdf' ? 'UPLOAD-3' : 'UPLOAD-2');
+      return;
+    }
+    setPickedFile(file);
+  }
+
+  function downloadStoredFile(file: KnowledgeFile) {
+    void safeAsync(
+      async () => {
+        if (session === null || session === undefined) throw new AppError('AUTH-2');
+        await downloadMediaObject({
+          objectKey: file.objectKey,
+          mediaWorkerUrl,
+          accessToken: session.access_token,
+          fileName: file.name,
+        });
+      },
+      { code: 'UPLOAD-1', context: { operation: 'download-knowledge-file' } },
+    ).then((result) => {
+      if (!result.ok) setErrorCode(result.error.code);
+    });
+  }
+
   function publicationTime(): string | null {
     if (mode === 'draft') return null;
     if (mode === 'scheduled') return publishedAt ? new Date(publishedAt).toISOString() : null;
@@ -203,11 +283,15 @@ export function KnowledgeEditor({
     event.preventDefault();
     setErrorCode(null);
     const publishing = mode !== 'draft';
+    if (isFile && pickedFile === null && storedFile === null) {
+      setErrorCode('FILE-REQUIRED');
+      return;
+    }
     if (
       publishing &&
       (titleReview.review === undefined ||
         !isTranslationReviewPublishable(titleReview.review) ||
-        !targetLanguages.every((language) => approvedBodyLanguages.has(language)))
+        (!isFile && !targetLanguages.every((language) => approvedBodyLanguages.has(language))))
     ) {
       setErrorCode('TRANSLATION-4');
       return;
@@ -216,7 +300,8 @@ export function KnowledgeEditor({
     setIsSaving(true);
     const result = await safeAsync(
       async () => {
-        const storedBody = await uploadStepImages();
+        const storedBody = isFile ? {} : await uploadStepImages();
+        const file = isFile ? await uploadDocumentFile() : null;
         const input = {
           categoryId,
           title: {
@@ -228,12 +313,13 @@ export function KnowledgeEditor({
             ),
           },
           body: storedBody,
+          file,
           imageUrl: article?.image_url ?? null,
           // The cover is not edited here, so it keeps its focus (RAPP-932).
           imageFocus: photoFocusFromColumns(article?.image_focus_x, article?.image_focus_y),
-          videoUrl: videoUrl.trim() || null,
-          externalUrl: externalUrl.trim() || null,
-          contentType,
+          videoUrl: isFile ? null : videoUrl.trim() || null,
+          externalUrl: isFile ? null : externalUrl.trim() || null,
+          contentType: isFile ? 'article' : contentType,
           storyStatus: nextStoryPublicationState(article?.story_status ?? null, publishing),
           authorId: article?.author_id ?? null,
           submissionLanguage: article?.submission_language ?? null,
@@ -295,6 +381,7 @@ export function KnowledgeEditor({
         categoryId={categoryId}
         contentType={contentType}
         isParticipantStory={article?.content_type === 'participant_story'}
+        isFile={isFile}
         videoUrl={videoUrl}
         externalUrl={externalUrl}
         onCategoryChange={setCategoryId}
@@ -302,6 +389,35 @@ export function KnowledgeEditor({
         onVideoUrlChange={setVideoUrl}
         onExternalUrlChange={setExternalUrl}
       />
+      {offersFile ? (
+        <section className="flex flex-col gap-2">
+          <span id="knowledge-document-kind" className="text-sm font-medium">
+            {t('knowledge:fieldDocumentKind')}
+          </span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            value={documentKind}
+            onValueChange={(next) => {
+              // Pressing the chosen one again keeps it.
+              if (next !== '') setDocumentKind(next as DocumentKind);
+            }}
+            aria-labelledby="knowledge-document-kind"
+            className="w-fit"
+          >
+            {DOCUMENT_KINDS.map((kind) => (
+              <ToggleGroupItem
+                key={kind}
+                value={kind}
+                className="px-3 data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
+                data-testid={`knowledge-document-kind-${kind}`}
+              >
+                {t(`knowledge:${DOCUMENT_KIND_KEYS[kind]}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </section>
+      ) : null}
       <MultilingualEditor
         fieldId="knowledge-title"
         sourceLabel={
@@ -330,32 +446,42 @@ export function KnowledgeEditor({
         onReject={titleReview.reject}
         onApproveAll={() => approveAll(titleReview.review, titleReview.approve)}
       />
-      <KnowledgeBodyEditor
-        body={body}
-        sourceLanguage={sourceLanguage}
-        approvedLanguages={approvedBodyLanguages}
-        stepImageNames={Object.fromEntries(
-          Object.entries(stepFiles).map(([index, file]) => [index, file.name]),
-        )}
-        onSourceChange={(blocks) => {
-          setBody({ [sourceLanguage]: blocks });
-          setApprovedBodyLanguages(new Set());
-        }}
-        onTranslationChange={(language, blocks) => {
-          setBody((current) => ({ ...current, [language]: blocks }));
-          setApprovedBodyLanguages((current) => {
-            const next = new Set(current);
-            next.delete(language);
-            return next;
-          });
-        }}
-        onStepImageSelect={(index, file) =>
-          setStepFiles((current) => ({ ...current, [index]: file }))
-        }
-        onApprove={(language) =>
-          setApprovedBodyLanguages((current) => new Set(current).add(language))
-        }
-      />
+      {isFile ? (
+        <KnowledgeFileField
+          storedFile={storedFile}
+          pickedFile={pickedFile}
+          disabled={isSaving}
+          onSelect={selectDocumentFile}
+          onDownload={downloadStoredFile}
+        />
+      ) : (
+        <KnowledgeBodyEditor
+          body={body}
+          sourceLanguage={sourceLanguage}
+          approvedLanguages={approvedBodyLanguages}
+          stepImageNames={Object.fromEntries(
+            Object.entries(stepFiles).map(([index, file]) => [index, file.name]),
+          )}
+          onSourceChange={(blocks) => {
+            setBody({ [sourceLanguage]: blocks });
+            setApprovedBodyLanguages(new Set());
+          }}
+          onTranslationChange={(language, blocks) => {
+            setBody((current) => ({ ...current, [language]: blocks }));
+            setApprovedBodyLanguages((current) => {
+              const next = new Set(current);
+              next.delete(language);
+              return next;
+            });
+          }}
+          onStepImageSelect={(index, file) =>
+            setStepFiles((current) => ({ ...current, [index]: file }))
+          }
+          onApprove={(language) =>
+            setApprovedBodyLanguages((current) => new Set(current).add(language))
+          }
+        />
+      )}
       <Button
         type="button"
         size="lg"
@@ -366,13 +492,15 @@ export function KnowledgeEditor({
       >
         {isGenerating ? t('knowledge:generatingTranslations') : t('knowledge:generateTranslations')}
       </Button>
-      <StructuredContentRenderer
-        title={title}
-        blocks={body[sourceLanguage] ?? []}
-        videoUrl={normalizedVideo}
-        mediaWorkerUrl={mediaWorkerUrl}
-        accessToken={session?.access_token}
-      />
+      {isFile ? null : (
+        <StructuredContentRenderer
+          title={title}
+          blocks={body[sourceLanguage] ?? []}
+          videoUrl={normalizedVideo}
+          mediaWorkerUrl={mediaWorkerUrl}
+          accessToken={session?.access_token}
+        />
+      )}
       {article?.content_type === 'participant_story' && article.publication_consent === true ? (
         <section className="flex flex-col gap-2 rounded-lg border bg-muted/20 p-4">
           <h2 className="font-semibold">{t('knowledge:consentRecorded')}</h2>
@@ -422,7 +550,9 @@ export function KnowledgeEditor({
         <p role="alert" data-testid="knowledge-form-error" className="text-sm text-destructive">
           {errorCode === 'TRANSLATION-4'
             ? t('knowledge:translationRequired')
-            : t(`errors:${errorCode}`)}
+            : errorCode === 'FILE-REQUIRED'
+              ? t('knowledge:fileRequired')
+              : t(`errors:${errorCode}`)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -466,6 +596,8 @@ interface KnowledgeMetadataFieldsProps {
   readonly categoryId: string;
   readonly contentType: KnowledgeContentType;
   readonly isParticipantStory: boolean;
+  /** A document with a file (RAPP-1039) has no content type, video or link. */
+  readonly isFile: boolean;
   readonly videoUrl: string;
   readonly externalUrl: string;
   readonly onCategoryChange: (value: string) => void;
@@ -492,6 +624,15 @@ function KnowledgeMetadataFields(props: KnowledgeMetadataFieldsProps) {
           ))}
         </NativeSelect>
       </label>
+      {props.isFile ? null : <KnowledgeContentFields {...props} />}
+    </section>
+  );
+}
+
+function KnowledgeContentFields(props: KnowledgeMetadataFieldsProps) {
+  const { t } = useTranslation('knowledge');
+  return (
+    <>
       <label className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t('fieldContentType')}</span>
         <NativeSelect
@@ -532,6 +673,6 @@ function KnowledgeMetadataFields(props: KnowledgeMetadataFieldsProps) {
           onChange={(event) => props.onExternalUrlChange(event.target.value)}
         />
       </label>
-    </section>
+    </>
   );
 }

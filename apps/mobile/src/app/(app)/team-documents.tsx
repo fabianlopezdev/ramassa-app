@@ -14,7 +14,6 @@ import { ActionScreen } from '@/components/layout/screen-action';
 import { screenContentClassName } from '@/components/layout/screen-spacing';
 import { PressableScale } from '@/components/motion/pressable-scale';
 import { continuousCorners } from '@/lib/continuous-corners';
-import { documentSize } from '@/lib/document-file';
 import { playHaptic } from '@/lib/haptics/haptics';
 import { useDocumentActions, useInternalDocuments } from '@/lib/team-documents';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
@@ -23,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MADRID_TIME_ZONE } from '@ramassa/shared/events';
+import { formatFileSize } from '@ramassa/shared/file-size';
 import { DEFAULT_LANGUAGE } from '@ramassa/shared/i18n';
 
 const SEARCH_DELAY_MS = 300;
@@ -152,7 +152,7 @@ export default function TeamDocumentsScreen() {
                       {[
                         document.uploader_name,
                         dates.format(new Date(document.created_at)),
-                        documentSize(document.file_size, sizes),
+                        formatFileSize(document.file_size, sizes),
                       ].join(' · ')}
                     </Text>
                     <PressableScale

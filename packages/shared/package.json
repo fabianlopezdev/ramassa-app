@@ -55,6 +55,7 @@
     "./messaging": "./messaging/messaging.ts",
     "./messaging/outbox": "./messaging/outbox.ts",
     "./knowledge": "./knowledge.ts",
+    "./file-size": "./file-size.ts",
     "./story-submission": "./story-submission.ts",
     "./services": "./services/index.ts",
     "./services/entity": "./services/entity.ts",

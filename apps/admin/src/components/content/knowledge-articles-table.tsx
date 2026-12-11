@@ -266,5 +266,7 @@ function camelLabel(value: string): string {
 }
 
 function typeLabel(article: KnowledgeArticleListRow, t: (key: string) => string): string {
+  // A document can be a PDF (RAPP-1039).
+  if (article.file_object_key !== null) return t('knowledge:typeFile');
   return t(`knowledge:type${camelLabel(article.content_type)}`);
 }

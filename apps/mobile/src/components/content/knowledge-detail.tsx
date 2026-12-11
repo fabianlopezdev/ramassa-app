@@ -1,6 +1,7 @@
 /**
  * One knowledge resource for the team (RAPP-343): its status, type, category
- * and author, the blocks as a player reads them, a story's photos and its
+ * and author, the blocks as a player reads them or a document's PDF to open
+ * (RAPP-1039), a story's photos and its
  * recorded publication consent, and the reviewer's note. Edit opens the block
  * editor. A story's whole review sits here (RAPP-801): Start review, then
  * Publish, Request changes and Decline with the note to her. Deleting is for `knowledge.publish` holders, as the database
@@ -14,6 +15,7 @@ import {
 } from '@/components/announcements/feed-states';
 import { FailureNotice } from '@/components/error-code-line';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
+import { KnowledgeFileButton } from '@/components/knowledge/knowledge-file-button';
 import { PlayerStructuredContent } from '@/components/knowledge/player-structured-content';
 import { screenContentClassName } from '@/components/layout/screen-spacing';
 import { PressableScale } from '@/components/motion/pressable-scale';
@@ -34,9 +36,9 @@ import { isContentVisible } from '@ramassa/shared/announcements';
 import { useAuth } from '@ramassa/shared/auth';
 import { getErrorMessageKey, toAppError } from '@ramassa/shared/errors';
 import { DEFAULT_LANGUAGE, LANGUAGE_NATIVE_NAMES } from '@ramassa/shared/i18n';
-import { resolveLocalizedKnowledgeBlocks } from '@ramassa/shared/knowledge';
+import { knowledgeArticleFile, resolveLocalizedKnowledgeBlocks } from '@ramassa/shared/knowledge';
 import { tokens } from '@ramassa/shared/tokens';
-import { KNOWLEDGE_TYPE_KEYS, knowledgeStatusKey, knowledgeTitle } from './knowledge-labels';
+import { knowledgeStatusKey, knowledgeTitle, knowledgeTypeKey } from './knowledge-labels';
 import { StoryReviewActions } from './story-review-actions';
 
 const styles = StyleSheet.create({
@@ -93,6 +95,7 @@ export function KnowledgeDetail({
 
   const title = knowledgeTitle(data);
   const blocks = resolveLocalizedKnowledgeBlocks(data.body, data.submission_language ?? 'ca');
+  const file = knowledgeArticleFile(data);
   const failure = remove.error;
   const confirmDelete = () => {
     const done = () =>
@@ -131,7 +134,7 @@ export function KnowledgeDetail({
         <Text className={`text-start text-sm text-neutral-600 ${fontClass}`}>
           {[
             data.category.name.ca,
-            t(KNOWLEDGE_TYPE_KEYS[data.content_type]),
+            t(knowledgeTypeKey(data)),
             data.author_first_name === null
               ? null
               : t('participantAttribution', { name: data.author_first_name }),
@@ -225,6 +228,7 @@ export function KnowledgeDetail({
           unavailableLabel={t('contentUnavailable')}
         />
       )}
+      {file === null ? null : <KnowledgeFileButton file={file} title={title} />}
       {data.external_url === null ? null : (
         <Text selectable className={`text-start text-sm text-neutral-700 ${fontClass}`}>
           {`${t('fieldExternal')}: ${data.external_url}`}
