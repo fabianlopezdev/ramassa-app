@@ -57,8 +57,9 @@ test('no screen draws a section title by hand', () => {
 // section titles: a block a staff member wrote into a form, three cards of one
 // service review, a numbered heading inside an article, the title of one
 // article card, the places left on an event, and the notice that asks her to
-// confirm deleting her own post (RAPP-884), and the notice once she sent
-// something (RAPP-973).
+// confirm deleting her own post (RAPP-884), the notice once she sent
+// something (RAPP-973), and the count of players who opened one avís, at the
+// top of its seen-by card (RAPP-1048).
 const componentHeadingsThatAreNotSectionTitles = new Set([
   'components/layout/sent-notice.tsx',
   'components/forms/text-block.tsx',
@@ -67,6 +68,7 @@ const componentHeadingsThatAreNotSectionTitles = new Set([
   'components/knowledge/knowledge-article-card.tsx',
   'components/events/event-article.tsx',
   'components/forum/forum-own-post-actions.tsx',
+  'components/content/announcement-seen-by.tsx',
 ]);
 
 test('no component draws a section title by hand', () => {
