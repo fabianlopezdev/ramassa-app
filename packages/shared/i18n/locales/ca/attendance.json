@@ -59,5 +59,16 @@
   "selectSession": "Tria una sessió per passar llista.",
   "openParticipantCard": "Obre la fitxa de {{name}}",
   "markAction": "Passa llista",
-  "markRowLabel": "Assistència de {{name}}"
+  "markRowLabel": "Assistència de {{name}}",
+  "listOpen": "Imprimeix o descarrega",
+  "listTitle": "Llista d’assistència",
+  "listColumns": "Columnes",
+  "listPlayers": "Jugadores",
+  "listPlayersAll": "Totes",
+  "listPlayersPresent": "Només presents",
+  "listPrint": "Imprimeix",
+  "listShare": "Comparteix la llista",
+  "listFirstName": "Nom",
+  "listLastName": "Cognoms",
+  "eventFilterClear": "Treu el filtre d’activitat"
 }

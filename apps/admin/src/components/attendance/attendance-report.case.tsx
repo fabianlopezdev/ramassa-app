@@ -41,6 +41,9 @@ mock.module('@ramassa/shared/attendance', () => ({
   subscribeToAttendance: () => () => undefined,
 }));
 mock.module('@ramassa/shared/auth', () => ({ useAuth: () => ({ permissions }) }));
+mock.module('@/components/auth/step-up', () => ({
+  useStepUp: () => (run: () => Promise<unknown>) => run(),
+}));
 mock.module('@tanstack/react-router', () => ({
   Link: ({ to, children }: { readonly to: string; readonly children: ReactNode }) => (
     <a href={to}>{children}</a>

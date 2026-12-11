@@ -1,5 +1,6 @@
 import { useStepUp } from '@/components/auth/step-up';
 import { AuditChanges, useAuditValueText } from '@/components/data/audit-changes';
+import { ExportReasonFields, isExportReasonReady } from '@/components/data/export-reason-fields';
 import { Page } from '@/components/layout/page';
 import { FilterSelect } from '@/components/ui-patterns/filter-select';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { auditElementName } from '@/lib/audit-changes';
 import { auditFormLink, type AuditFormFacts } from '@/lib/audit-form-links';
 import { downloadExportCsv, downloadExportXlsx } from '@/lib/data-export-download';
@@ -125,7 +125,7 @@ function FullExportControls({
   const { t } = useTranslation('admin');
   const [reason, setReason] = useState('');
   const [confirmed, setConfirmed] = useState(false);
-  const disabled = busy || !confirmed || reason.trim().length < 10;
+  const disabled = busy || !isExportReasonReady(reason, confirmed);
   const base = {
     dataset,
     scope: 'full' as const,
@@ -141,23 +141,12 @@ function FullExportControls({
           <h2>{t('exportFullTitle')}</h2>
         </CardTitle>
         <p className="text-sm text-muted-foreground">{t('exportFullDescription')}</p>
-        <label className="grid gap-2 text-sm font-medium">
-          {t('exportReason')}
-          <Textarea
-            value={reason}
-            maxLength={500}
-            onChange={(event) => setReason(event.target.value)}
-          />
-        </label>
-        <label className="flex min-h-12 items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            checked={confirmed}
-            className="size-5"
-            onChange={(event) => setConfirmed(event.target.checked)}
-          />
-          {t('exportFullConfirm')}
-        </label>
+        <ExportReasonFields
+          reason={reason}
+          confirmed={confirmed}
+          onReasonChange={setReason}
+          onConfirmedChange={setConfirmed}
+        />
         <div className="flex flex-wrap gap-3">
           <ExportButton
             label={t('exportFullCsv')}

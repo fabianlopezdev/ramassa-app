@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { AppError, databaseErrorCode } from './errors';
+import { resolveLocalizedText } from './i18n/localized-content';
+import type { LanguageCode } from './schemas/language';
 import type { Database } from './types/database';
 
 // `participants`: one row per player, one column per field (RAPP-662).
@@ -13,6 +15,10 @@ export const DATA_EXPORT_DATASETS = [
   'attendance',
   'events',
 ] as const;
+// One session's attendance list (RAPP-1033): asked from its attendance page,
+// never chosen on the Exportacions page, so it is not in the list above.
+export const ATTENDANCE_LIST_DATASET = 'attendance_list';
+const DATA_EXPORT_RESPONSE_DATASETS = [...DATA_EXPORT_DATASETS, ATTENDANCE_LIST_DATASET] as const;
 export const DATA_EXPORT_SCOPES = ['default', 'full'] as const;
 export const DATA_EXPORT_FORMATS = ['csv', 'xlsx'] as const;
 
@@ -22,7 +28,7 @@ export const dataExportResponseSchema = z
   .object({
     version: z.literal(1),
     export_id: z.uuid(),
-    dataset: z.enum(DATA_EXPORT_DATASETS),
+    dataset: z.enum(DATA_EXPORT_RESPONSE_DATASETS),
     scope: z.enum(DATA_EXPORT_SCOPES),
     format: z.enum(DATA_EXPORT_FORMATS),
     generated_at: z.iso.datetime({ offset: true }),
@@ -120,6 +126,215 @@ export async function createDataExport(
   if (error !== null)
     throw new AppError(databaseErrorCode(error.message), { message: error.message });
   return dataExportResponseSchema.parse(data);
+}
+
+// A session's attendance list (RAPP-1033) ------------------------------------------------------
+
+const localizedLabelSchema = z.record(z.string(), z.string());
+
+/** One field of Dades de les jugadores a list can hold as a column. */
+export interface AttendanceListField {
+  readonly id: string;
+  readonly label: Readonly<Record<string, string>>;
+  readonly privacy: 'normal' | 'personal' | 'sensitive';
+  readonly readPermission: string | null;
+}
+
+const attendanceListFieldRowSchema = z.object({
+  id: z.uuid(),
+  label: localizedLabelSchema,
+  privacy: z.enum(['normal', 'personal', 'sensitive']),
+  read_permission: z.string().nullable(),
+  sort_order: z.number(),
+  system_key: z.string().nullable(),
+  section: z.object({ sort_order: z.number() }).nullable(),
+});
+
+/**
+ * The fields of Dades de les jugadores in the order the team reads them,
+ * without her names, which every list holds anyway.
+ */
+export async function fetchAttendanceListFields(
+  client: Pick<Client, 'from'>,
+  signal?: AbortSignal,
+): Promise<readonly AttendanceListField[]> {
+  let query = client
+    .from('profile_fields')
+    .select(
+      'id, label, privacy, read_permission, sort_order, system_key, section:profile_sections(sort_order)',
+    )
+    .neq('kind', 'survey')
+    .eq('is_archived', false)
+    .not('section_id', 'is', null);
+  if (signal !== undefined) query = query.abortSignal(signal);
+  const { data, error } = await query;
+  if (error !== null) throw new AppError('DB-1', { message: error.message });
+  return z
+    .array(attendanceListFieldRowSchema)
+    .parse(data ?? [])
+    .filter((row) => row.system_key !== 'first_name' && row.system_key !== 'last_name')
+    .sort(
+      (left, right) =>
+        (left.section?.sort_order ?? 0) - (right.section?.sort_order ?? 0) ||
+        left.sort_order - right.sort_order,
+    )
+    .map((row) => ({
+      id: row.id,
+      label: row.label,
+      privacy: row.privacy,
+      readPermission: row.read_permission,
+    }));
+}
+
+/**
+ * The fields a staff member may put in a list, by what the database lets her
+ * export: Normal and Personal fields with the participants export, Sensitive
+ * ones with the full participants export, and a field with a permission
+ * of its own (health) only with that permission.
+ */
+export function attendanceListFieldsFor(
+  fields: readonly AttendanceListField[],
+  permissions: ReadonlySet<string>,
+): readonly AttendanceListField[] {
+  const mayExportSensitive =
+    permissions.has('export.participants_sensitive') &&
+    permissions.has('participants.view_sensitive');
+  return fields.filter((field) => {
+    if (field.readPermission !== null && !permissions.has(field.readPermission)) return false;
+    return field.privacy === 'sensitive'
+      ? mayExportSensitive
+      : permissions.has('export.participants');
+  });
+}
+
+/** A list with a Sensitive field is a full export, with its reason and confirmation. */
+export function attendanceListScope(
+  fields: readonly Pick<AttendanceListField, 'id' | 'privacy'>[],
+  chosenIds: readonly string[],
+): (typeof DATA_EXPORT_SCOPES)[number] {
+  return fields.some((field) => field.privacy === 'sensitive' && chosenIds.includes(field.id))
+    ? 'full'
+    : 'default';
+}
+
+export const attendanceListRequestSchema = z
+  .object({
+    occurrenceId: z.uuid(),
+    fieldIds: z.array(z.uuid()).max(100),
+    presentOnly: z.boolean(),
+    scope: z.enum(DATA_EXPORT_SCOPES),
+    format: z.enum(DATA_EXPORT_FORMATS),
+    reason: z.string().trim().max(500).optional(),
+    confirmed: z.boolean().default(false),
+  })
+  .superRefine((request, context) => {
+    if (request.scope === 'full' && request.confirmed !== true) {
+      context.addIssue({
+        code: 'custom',
+        path: ['confirmed'],
+        message: 'Confirmation is required',
+      });
+    }
+    if (request.scope === 'full' && (request.reason?.trim().length ?? 0) < 10) {
+      context.addIssue({ code: 'custom', path: ['reason'], message: 'A reason is required' });
+    }
+  });
+
+export type AttendanceListRequest = z.input<typeof attendanceListRequestSchema>;
+
+/**
+ * A session's list through the audited export function: the database asks for
+ * the authenticator code and the permission, and writes the audit line.
+ */
+export async function createAttendanceListExport(
+  client: RpcClient,
+  input: AttendanceListRequest,
+): Promise<DataExport> {
+  const request = attendanceListRequestSchema.parse(input);
+  const rpc = client.rpc.bind(client) as unknown as UntypedRpc;
+  const { data, error } = await rpc('create_data_export', {
+    p_dataset: ATTENDANCE_LIST_DATASET,
+    p_scope: request.scope,
+    p_format: request.format,
+    p_start_date: null,
+    p_end_date: null,
+    p_reason: request.reason ?? null,
+    p_confirmed: request.confirmed,
+    p_occurrence_id: request.occurrenceId,
+    p_field_ids: request.fieldIds,
+    p_present_only: request.presentOnly,
+  });
+  if (error !== null)
+    throw new AppError(databaseErrorCode(error.message), { message: error.message });
+  return dataExportResponseSchema.parse(data);
+}
+
+/**
+ * The list as people read it: each column under its name in the reader's
+ * language and each mark as a word. Two columns with one name keep both.
+ */
+export function labelAttendanceList(
+  exportData: DataExport,
+  labels: {
+    readonly column: (column: string) => string;
+    readonly cell: (column: string, value: string | number | boolean | null) => string | null;
+  },
+): DataExport {
+  const seen = new Map<string, number>();
+  const names = exportData.columns.map((column) => {
+    const name = labels.column(column);
+    const count = (seen.get(name) ?? 0) + 1;
+    seen.set(name, count);
+    return count === 1 ? name : `${name} (${count})`;
+  });
+  return {
+    ...exportData,
+    columns: names,
+    rows: exportData.rows.map((row) =>
+      Object.fromEntries(
+        exportData.columns.map((column, index) => [
+          names[index]!,
+          labels.cell(column, row[column] ?? null),
+        ]),
+      ),
+    ),
+  };
+}
+
+/** The words a list is labelled with, in the reader's language. */
+export interface AttendanceListWords {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly status: string;
+  /** A mark as a word: present, absent, excused. */
+  readonly statusValue: (status: string) => string;
+}
+
+/** How a session's list reads: its fixed columns by name, its fields by label. */
+export function attendanceListLabels(
+  fields: readonly Pick<AttendanceListField, 'id' | 'label'>[],
+  language: LanguageCode,
+  words: AttendanceListWords,
+): Parameters<typeof labelAttendanceList>[1] {
+  const fieldLabels = new Map(
+    fields.map((field) => [
+      field.id,
+      resolveLocalizedText(field.label, language)?.text ?? field.label.ca ?? field.id,
+    ]),
+  );
+  const fixed: Readonly<Record<string, string>> = {
+    first_name: words.firstName,
+    last_name: words.lastName,
+    status: words.status,
+  };
+  return {
+    column: (column) => fixed[column] ?? fieldLabels.get(column) ?? column,
+    cell: (column, value) => {
+      if (value === null) return null;
+      if (column === 'status') return words.statusValue(String(value));
+      return String(value);
+    },
+  };
 }
 
 export const auditLogFiltersSchema = z

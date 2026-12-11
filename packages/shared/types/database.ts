@@ -6990,7 +6990,10 @@ export type Database = {
           p_confirmed?: boolean;
           p_dataset: string;
           p_end_date?: string;
+          p_field_ids?: string[];
           p_format: string;
+          p_occurrence_id?: string;
+          p_present_only?: boolean;
           p_reason?: string;
           p_scope: string;
           p_start_date?: string;

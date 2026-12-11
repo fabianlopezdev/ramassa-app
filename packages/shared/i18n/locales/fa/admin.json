@@ -42,6 +42,7 @@
   "exportDataset": "مجموعه داده",
   "exportParticipants": "شرکت‌کنندگان",
   "exportAttendance": "حضور",
+  "exportAttendanceList": "فهرست حضور یک جلسه",
   "exportEvents": "سابقه برنامه‌ها",
   "exportDefaultTitle": "خروجی پیش‌فرض",
   "exportDefaultDescription": "پیشنهادشده. فیلدهای رمزگذاری‌شده هویت، تماس و نشانی را حذف می‌کند.",

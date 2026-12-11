@@ -59,5 +59,16 @@
   "selectSession": "Choose a session to take attendance.",
   "openParticipantCard": "Open {{name}}’s card",
   "markAction": "Take attendance",
-  "markRowLabel": "Attendance for {{name}}"
+  "markRowLabel": "Attendance for {{name}}",
+  "listOpen": "Print or download",
+  "listTitle": "Attendance list",
+  "listColumns": "Columns",
+  "listPlayers": "Players",
+  "listPlayersAll": "All",
+  "listPlayersPresent": "Present only",
+  "listPrint": "Print",
+  "listShare": "Share the list",
+  "listFirstName": "First name",
+  "listLastName": "Last name",
+  "eventFilterClear": "Clear the activity filter"
 }

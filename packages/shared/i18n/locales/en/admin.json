@@ -42,6 +42,7 @@
   "exportDataset": "Dataset",
   "exportParticipants": "Participants",
   "exportAttendance": "Attendance",
+  "exportAttendanceList": "Attendance list of one session",
   "exportEvents": "Activity history",
   "exportDefaultTitle": "Default export",
   "exportDefaultDescription": "Recommended. Encrypted identity, contact, and address fields are excluded.",

@@ -3,6 +3,7 @@ import {
   AnnouncementFeedError,
   AnnouncementFeedSkeleton,
 } from '@/components/announcements/feed-states';
+import { AttendanceListSheet } from '@/components/attendance/attendance-list-sheet';
 import {
   AttendanceRow,
   attendanceStatusKey,
@@ -50,6 +51,8 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
   const { push } = useRouter();
   const { permissions } = useAccountAccess();
   const mayOpenCard = canOpenParticipantCard(permissions);
+  // The session's list to share (RAPP-1033), for those who may export attendance.
+  const mayShareList = permissions.has('export.attendance');
   const openCard = useCallback((playerId: string) => push(participantCardHref(playerId)), [push]);
   const title =
     data === undefined
@@ -135,6 +138,12 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
             {t('summary', { marked, expected: participants.length })}
           </Text>
         </View>
+        {mayShareList && data !== undefined && participants.length > 0 ? (
+          <AttendanceListSheet
+            occurrenceId={id}
+            fileDate={data.occurrence.starts_at.slice(0, 10)}
+          />
+        ) : null}
         {/* The shell banner says the phone is offline (RAPP-807); this says
             what happens to the marks. */}
         {isOffline ? (

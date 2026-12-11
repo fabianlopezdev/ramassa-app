@@ -23,12 +23,9 @@ import {
 } from '@ramassa/shared/attendance';
 import { useAuth } from '@ramassa/shared/auth';
 import { resolveLocalizedText, type SupportedLanguage } from '@ramassa/shared/i18n';
+import { AttendanceListDialog } from './attendance-list-dialog';
 import { useAttendanceMarking } from './attendance-marking';
-
-function attendanceStatusKey(status: AttendanceStatus) {
-  if (status === 'present') return 'statusPresent' as const;
-  return status === 'absent' ? ('statusAbsent' as const) : ('statusExcused' as const);
-}
+import { attendanceStatusKey } from './attendance-status';
 
 function StatusBadge({ status }: { readonly status: AttendanceStatus }) {
   const { t } = useTranslation('attendance');
@@ -84,6 +81,7 @@ export function AttendanceOccurrenceReport({ sheet: loaded }: { readonly sheet: 
   const language = (i18n.resolvedLanguage ?? 'ca') as SupportedLanguage;
   const { permissions } = useAuth();
   const canMark = permissions.has('attendance.mark');
+  const canExportList = permissions.has('export.attendance');
   const { sheet, statusOf, errorOf, mark } = useAttendanceMarking(loaded);
   const dateFormatter = useMemo(
     () =>
@@ -95,6 +93,8 @@ export function AttendanceOccurrenceReport({ sheet: loaded }: { readonly sheet: 
     [language],
   );
   const { participants } = sheet;
+  const title = resolveLocalizedText(sheet.event.title, language)?.text ?? sheet.event.title.ca;
+  const subtitle = `${dateFormatter.format(new Date(sheet.occurrence.starts_at))} · ${sheet.event.location}`;
   const counts = { present: 0, absent: 0, excused: 0 };
   for (const participant of participants) {
     const status = statusOf(participant);
@@ -105,13 +105,21 @@ export function AttendanceOccurrenceReport({ sheet: loaded }: { readonly sheet: 
   return (
     <Page>
       <BackLink to="/attendance">{t('reportBack')}</BackLink>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">
-          {resolveLocalizedText(sheet.event.title, language)?.text ?? sheet.event.title.ca}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {dateFormatter.format(new Date(sheet.occurrence.starts_at))} · {sheet.event.location}
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold">{title}</h1>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
+        </div>
+        {canExportList && participants.length > 0 ? (
+          <div className="flex flex-col items-end gap-1">
+            <AttendanceListDialog
+              occurrenceId={sheet.occurrence.id}
+              title={title}
+              subtitle={subtitle}
+              fileDate={sheet.occurrence.starts_at.slice(0, 10)}
+            />
+          </div>
+        ) : null}
       </header>
       {participants.length === 0 ? (
         <Card className="flex min-h-48 flex-col items-center justify-center gap-2 text-center">

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
-import { CheckCircle2, Circle, Clock3 } from 'lucide-react';
+import { CheckCircle2, Circle, Clock3, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -172,6 +172,24 @@ export function AttendanceOverview({
           </NativeSelect>
         </label>
       </div>
+      {/* One activity's sessions, opened from its page in Activitats (RAPP-1033). */}
+      {search.event === undefined ? null : (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={t('eventFilterClear')}
+            data-testid="attendance-event-filter"
+            onClick={() => applySearch({ event: undefined })}
+          >
+            {rows[0] === undefined
+              ? t('columnEvent')
+              : (resolveLocalizedText(rows[0].title, language)?.text ?? rows[0].title.ca)}
+            <X aria-hidden data-icon="inline-end" />
+          </Button>
+        </div>
+      )}
 
       <TableCard>
         <DataTable

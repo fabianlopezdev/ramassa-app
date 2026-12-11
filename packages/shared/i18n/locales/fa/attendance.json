@@ -59,5 +59,16 @@
   "selectSession": "یک جلسه را برای حضور و غیاب انتخاب کنید.",
   "openParticipantCard": "باز کردن کارت {{name}}",
   "markAction": "حضور و غیاب",
-  "markRowLabel": "حضور {{name}}"
+  "markRowLabel": "حضور {{name}}",
+  "listOpen": "چاپ یا دانلود",
+  "listTitle": "فهرست حضور",
+  "listColumns": "ستون‌ها",
+  "listPlayers": "بازیکنان",
+  "listPlayersAll": "همه",
+  "listPlayersPresent": "فقط حاضرین",
+  "listPrint": "چاپ",
+  "listShare": "اشتراک‌گذاری فهرست",
+  "listFirstName": "نام",
+  "listLastName": "نام خانوادگی",
+  "eventFilterClear": "حذف فیلتر فعالیت"
 }

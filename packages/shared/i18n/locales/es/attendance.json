@@ -59,5 +59,16 @@
   "selectSession": "Elige una sesión para pasar lista.",
   "openParticipantCard": "Abrir la ficha de {{name}}",
   "markAction": "Pasar lista",
-  "markRowLabel": "Asistencia de {{name}}"
+  "markRowLabel": "Asistencia de {{name}}",
+  "listOpen": "Imprimir o descargar",
+  "listTitle": "Lista de asistencia",
+  "listColumns": "Columnas",
+  "listPlayers": "Jugadoras",
+  "listPlayersAll": "Todas",
+  "listPlayersPresent": "Solo presentes",
+  "listPrint": "Imprimir",
+  "listShare": "Compartir la lista",
+  "listFirstName": "Nombre",
+  "listLastName": "Apellidos",
+  "eventFilterClear": "Quitar el filtro de actividad"
 }

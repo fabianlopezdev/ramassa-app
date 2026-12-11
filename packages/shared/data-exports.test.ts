@@ -1,10 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  attendanceListFieldsFor,
+  attendanceListLabels,
+  attendanceListScope,
   buildExportCsv,
+  createAttendanceListExport,
   createDataExport,
   dataExportResponseSchema,
   fetchAuditLogActors,
   fetchAuditLogPage,
+  labelAttendanceList,
+  type AttendanceListField,
 } from './data-exports';
 
 const PARTICIPANT_EXPORT = {
@@ -173,5 +179,153 @@ describe('audit log names (RAPP-1003)', () => {
       error: { message: 'audit viewer requires admin access' },
     });
     await expect(fetchAuditLogActors({ rpc } as never)).rejects.toMatchObject({ code: 'DB-1' });
+  });
+});
+
+describe('a session attendance list (RAPP-1033)', () => {
+  const OCCURRENCE = '10330000-0000-4000-8000-000000000001';
+  const BIRTH = '10330000-0000-4000-8000-000000000002';
+  const DOCUMENT = '10330000-0000-4000-8000-000000000003';
+  const HEALTH = '10330000-0000-4000-8000-000000000004';
+  const FIELDS: readonly AttendanceListField[] = [
+    {
+      id: BIRTH,
+      label: { ca: 'Data de naixement', en: 'Date of birth' },
+      privacy: 'personal',
+      readPermission: null,
+    },
+    {
+      id: DOCUMENT,
+      label: { ca: 'Número de document' },
+      privacy: 'sensitive',
+      readPermission: null,
+    },
+    {
+      id: HEALTH,
+      label: { ca: 'Salut' },
+      privacy: 'sensitive',
+      readPermission: 'participants.view_health',
+    },
+  ];
+  const LIST = {
+    version: 1,
+    export_id: '10330000-0000-4000-8000-000000000099',
+    dataset: 'attendance_list',
+    scope: 'full',
+    format: 'csv',
+    generated_at: '2026-12-12T10:00:00Z',
+    columns: ['first_name', 'last_name', 'status', BIRTH, DOCUMENT],
+    rows: [
+      {
+        first_name: 'Amina',
+        last_name: 'Torelló',
+        status: 'present',
+        [BIRTH]: '1996-03-01',
+        [DOCUMENT]: 'Y1234567Z',
+      },
+      { first_name: 'Sara', last_name: 'Vidal', status: null },
+    ],
+  } as const;
+
+  test('offers each field by the export permissions, and health only with its own', () => {
+    const ids = (codes: string[]) =>
+      attendanceListFieldsFor(FIELDS, new Set(codes)).map((field) => field.id);
+    expect(ids(['export.attendance'])).toEqual([]);
+    expect(ids(['export.participants'])).toEqual([BIRTH]);
+    expect(
+      ids(['export.participants', 'export.participants_sensitive', 'participants.view_sensitive']),
+    ).toEqual([BIRTH, DOCUMENT]);
+    expect(
+      ids([
+        'export.participants_sensitive',
+        'participants.view_sensitive',
+        'participants.view_health',
+      ]),
+    ).toEqual([DOCUMENT, HEALTH]);
+  });
+
+  test('a list with a Sensitive field is a full export', () => {
+    expect(attendanceListScope(FIELDS, [BIRTH])).toBe('default');
+    expect(attendanceListScope(FIELDS, [BIRTH, DOCUMENT])).toBe('full');
+  });
+
+  test('goes through the one audited export function with its session and fields', async () => {
+    let call: { name: string; args: unknown } | undefined;
+    const rpc = async (name: string, args: unknown) => {
+      call = { name, args };
+      return { data: LIST, error: null };
+    };
+    const list = await createAttendanceListExport({ rpc } as never, {
+      occurrenceId: OCCURRENCE,
+      fieldIds: [BIRTH, DOCUMENT],
+      presentOnly: true,
+      scope: 'full',
+      format: 'csv',
+      reason: 'List asked by the venue',
+      confirmed: true,
+    });
+    expect(list.dataset).toBe('attendance_list');
+    expect(call).toEqual({
+      name: 'create_data_export',
+      args: {
+        p_dataset: 'attendance_list',
+        p_scope: 'full',
+        p_format: 'csv',
+        p_start_date: null,
+        p_end_date: null,
+        p_reason: 'List asked by the venue',
+        p_confirmed: true,
+        p_occurrence_id: OCCURRENCE,
+        p_field_ids: [BIRTH, DOCUMENT],
+        p_present_only: true,
+      },
+    });
+  });
+
+  test('a full list without its reason never reaches the database', async () => {
+    let called = false;
+    const rpc = async () => {
+      called = true;
+      return { data: LIST, error: null };
+    };
+    await expect(
+      createAttendanceListExport({ rpc } as never, {
+        occurrenceId: OCCURRENCE,
+        fieldIds: [DOCUMENT],
+        presentOnly: false,
+        scope: 'full',
+        format: 'csv',
+        confirmed: true,
+      }),
+    ).rejects.toThrow();
+    expect(called).toBe(false);
+  });
+
+  test('reads in the reader language: names, marks as words, fields by label', () => {
+    const labels = attendanceListLabels(FIELDS, 'en', {
+      firstName: 'First name',
+      lastName: 'Last name',
+      status: 'Status',
+      statusValue: (status) => (status === 'present' ? 'Present' : status),
+    });
+    const labelled = labelAttendanceList(dataExportResponseSchema.parse(LIST), labels);
+    expect(labelled.columns).toEqual([
+      'First name',
+      'Last name',
+      'Status',
+      'Date of birth',
+      'Número de document',
+    ]);
+    expect(labelled.rows[0]?.Status).toBe('Present');
+    expect(labelled.rows[1]?.Status).toBeNull();
+    expect(buildExportCsv(labelled)).toContain('"Y1234567Z"');
+  });
+
+  test('two columns with one name both stay', () => {
+    const labelled = labelAttendanceList(dataExportResponseSchema.parse(LIST), {
+      column: () => 'Same',
+      cell: (_column, value) => (value === null ? null : String(value)),
+    });
+    expect(labelled.columns).toEqual(['Same', 'Same (2)', 'Same (3)', 'Same (4)', 'Same (5)']);
   });
 });

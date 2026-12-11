@@ -302,6 +302,8 @@ export const attendanceOverviewSearchSchema = z.object({
     .enum(['all', ...ATTENDANCE_OVERVIEW_STATES])
     .catch('all')
     .default('all'),
+  // One activity's sessions, opened from its page in Activitats (RAPP-1033).
+  event: z.uuid().optional().catch(undefined),
 });
 export type AttendanceOverviewSearch = z.infer<typeof attendanceOverviewSearchSchema>;
 
@@ -318,6 +320,7 @@ export function filterAttendanceOverview(
 ): readonly AttendanceOverviewRow[] {
   const needle = normalizedSearchValue(search.q);
   return rows.filter((row) => {
+    if (search.event !== undefined && row.event_id !== search.event) return false;
     if (search.status !== 'all' && row.state !== search.status) return false;
     if (needle.length === 0) return true;
     const content = [...Object.values(row.title), row.location].join(' ');
