@@ -39,7 +39,9 @@ describe('nothing flashes while a screen arrives or rebuilds', () => {
   test('Comunitat is one list whose header stays while the view changes (RAPP-977)', async () => {
     const community = await read('../app/(app)/(tabs)/community.tsx');
     // The same list in the same place for every view, so React keeps it.
-    expect(community.match(/segmentList = \(\n\s+<FlashList\n\s+ref=\{holdList\}\n/g)).toHaveLength(3);
+    expect(community.match(/segmentList = \(\n\s+<FlashList\n\s+ref=\{holdList\}\n/g)).toHaveLength(
+      3,
+    );
     expect(community.match(/ListHeaderComponent=\{header\}/g)).toHaveLength(3);
     expect(community).toContain('{...galleryList}');
     expect(community).toContain('{...storyList}');

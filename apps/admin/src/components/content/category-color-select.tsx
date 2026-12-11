@@ -83,11 +83,7 @@ export function CategoryColorSelect({
         {t('categoryColor')}
       </label>
       <Select dir={i18n.dir()} required value={value} onValueChange={onChange}>
-        <SelectTrigger
-          id={id}
-          data-testid={testId}
-          className="w-full min-w-0"
-        >
+        <SelectTrigger id={id} data-testid={testId} className="w-full min-w-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper">

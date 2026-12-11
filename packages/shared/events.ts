@@ -751,6 +751,8 @@ export async function deleteEvent(client: Client, eventId: string): Promise<void
 }
 
 /** The sign-up type an editor shows for a stored activity: "interest" reads as "confirm". */
-export function editableEventSignupMode(mode: EventSignupMode | null | undefined): EventSignupChoice {
+export function editableEventSignupMode(
+  mode: EventSignupMode | null | undefined,
+): EventSignupChoice {
   return mode === 'none' || mode === undefined || mode === null ? 'none' : 'confirm';
 }

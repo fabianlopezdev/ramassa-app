@@ -11,8 +11,8 @@ import { z } from 'zod';
 import { localizedTextFromReview } from '@ramassa/shared/announcements';
 import {
   buildWeeklyRecurrenceRule,
-  EVENT_SIGNUP_MODES,
   editableEventSignupMode,
+  EVENT_SIGNUP_MODES,
   MAX_EVENT_RECURRENCE_INTERVAL,
   parseWeeklyRecurrenceRule,
   type EventInput,
