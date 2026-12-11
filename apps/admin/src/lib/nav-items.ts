@@ -381,15 +381,6 @@ export const STAFF_NAV_ITEMS = [
     anyPermission: ['knowledge.edit', 'knowledge.publish'],
   },
   {
-    // The base documents, the Documents segment of Ajuda (RAPP-972, RAPP-999).
-    to: '/content/documents',
-    icon: Files,
-    labelKey: 'playerServices:segmentDocuments',
-    group: 'app',
-    parent: 'help',
-    anyPermission: ['knowledge.edit', 'knowledge.publish'],
-  },
-  {
     // The services of the Serveis segment of Ajuda (RAPP-999).
     to: '/content/services',
     icon: Wrench,
@@ -403,6 +394,16 @@ export const STAFF_NAV_ITEMS = [
     to: '/content/knowledge',
     icon: BookOpen,
     labelKey: 'playerServices:segmentGuides',
+    group: 'app',
+    parent: 'help',
+    anyPermission: ['knowledge.edit', 'knowledge.publish'],
+  },
+  {
+    // The base documents, the Documents segment of Ajuda (RAPP-972, RAPP-999), last in
+    // Ajuda after Serveis and Guies, the core of the project (RAPP-1040).
+    to: '/content/documents',
+    icon: Files,
+    labelKey: 'playerServices:segmentDocuments',
     group: 'app',
     parent: 'help',
     anyPermission: ['knowledge.edit', 'knowledge.publish'],

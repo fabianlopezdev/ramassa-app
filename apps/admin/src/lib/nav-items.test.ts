@@ -204,9 +204,9 @@ test('the menu groups by audience, and the app group mirrors the five tabs (RAPP
       '/forum',
       '/gallery',
       '/content/stories',
-      '/content/documents',
       '/content/services',
       '/content/knowledge',
+      '/content/documents',
       '/incidents',
       '/messages',
       '/mentoring',
@@ -229,7 +229,7 @@ test('each app tab and Condicions legals hold their own entries (RAPP-999)', () 
     home: ['/content/announcements'],
     activities: ['/content/events', '/attendance'],
     community: ['/forum', '/gallery', '/content/stories'],
-    help: ['/content/documents', '/content/services', '/content/knowledge'],
+    help: ['/content/services', '/content/knowledge', '/content/documents'],
     contact: ['/incidents', '/messages', '/mentoring', '/feedback'],
   });
 });
