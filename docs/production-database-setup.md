@@ -10,12 +10,12 @@ yes.
 
 Placeholders used below. Fill them at run time and never commit them:
 
-| Placeholder        | What it is                                                     |
-| ------------------ | -------------------------------------------------------------- |
-| `<PROD_REF>`       | The production project reference, shown after step 2           |
-| `<ADMIN_URL>`      | The production dashboard address (open in RAPP-69)             |
-| `<PLAYER_WEB_URL>` | The production player web address, if one ships (RAPP-69)      |
-| `<SMTP_*>`         | The values from the chosen email provider (RAPP-226)           |
+| Placeholder              | What it is                                                      |
+| ------------------------ | --------------------------------------------------------------- |
+| `<PROD_REF>`             | The production project reference, shown after step 2            |
+| `<ADMIN_URL>`            | The production dashboard address (open in RAPP-69)              |
+| `<PLAYER_WEB_URL>`       | The production player web address, if one ships (RAPP-69)       |
+| `<SMTP_*>`               | The values from the chosen email provider (RAPP-226)            |
 | `$SUPABASE_ACCESS_TOKEN` | A personal access token of the operator, held in the shell only |
 
 ## What the fresh-apply dry run proved (2026-12-11)
@@ -224,6 +224,7 @@ On staging the first admin was made by hand (RAPP-546). The path, proved on the 
 
    The trigger `profiles_sync_role_permissions` gives the profile the Admin preset: all 47
    permissions and one `team_member_access` row.
+
 3. The admin signs in at `<ADMIN_URL>` with the emailed code (needs step 7c) and sets up the
    authenticator at that first sign-in. Every permission check needs the second factor.
 
@@ -234,20 +235,20 @@ Check: `select count(*) from public.team_member_permissions;` returns 47.
 The fresh apply plus step 6 gives every system table the app needs. Staging holds more, entered by
 hand or by the tester tool:
 
-| Table                           | Staging | Fresh + org row | Where the difference comes from                     | In production                                 |
-| ------------------------------- | ------- | --------------- | --------------------------------------------------- | --------------------------------------------- |
-| `profile_fields`                | 40      | 28              | 12 questions added in the onboarding design         | Re-enter, or a fixed import (see below)       |
-| `field_placements`              | 63      | 50              | placements of those questions                       | Same                                          |
-| `custom_form_screens`           | 17      | 11              | screens of staff forms and the onboarding design     | Same                                          |
-| `custom_question_options`       | 46      | 36              | options of the added questions                      | Same                                          |
-| `custom_forms`                  | 11      | 6               | 5 staff test forms (one archived, one titled "knknkj") | Leave behind                               |
-| `custom_form_versions`          | 5       | 0               | published versions of those test forms              | Leave behind                                  |
-| `app_terms_versions`            | 2       | 1               | one unpublished draft of the app terms               | Re-enter if the draft is the final text       |
-| `event_categories`              | 7       | 0               | tester tool (`scripts/tester-ground`, activitats)   | Create in the dashboard (category manager)    |
-| `forum_categories`              | 5       | 0               | tester tool (comunitat)                             | Create in the dashboard                       |
-| `knowledge_categories`          | 6       | 0               | tester tool (comunitat, ajuda)                      | Create in the dashboard                       |
-| `service_categories`            | 8       | 0               | tester tool (ajuda)                                 | Create in the dashboard                       |
-| `intake_screens`, `intake_builtin_screens`, `intake_flow_orders` | 2, 2, 1 | 0 | the old onboarding model | Not read by the apps any more; leave behind |
+| Table                                                            | Staging | Fresh + org row | Where the difference comes from                        | In production                               |
+| ---------------------------------------------------------------- | ------- | --------------- | ------------------------------------------------------ | ------------------------------------------- |
+| `profile_fields`                                                 | 40      | 28              | 12 questions added in the onboarding design            | Re-enter, or a fixed import (see below)     |
+| `field_placements`                                               | 63      | 50              | placements of those questions                          | Same                                        |
+| `custom_form_screens`                                            | 17      | 11              | screens of staff forms and the onboarding design       | Same                                        |
+| `custom_question_options`                                        | 46      | 36              | options of the added questions                         | Same                                        |
+| `custom_forms`                                                   | 11      | 6               | 5 staff test forms (one archived, one titled "knknkj") | Leave behind                                |
+| `custom_form_versions`                                           | 5       | 0               | published versions of those test forms                 | Leave behind                                |
+| `app_terms_versions`                                             | 2       | 1               | one unpublished draft of the app terms                 | Re-enter if the draft is the final text     |
+| `event_categories`                                               | 7       | 0               | tester tool (`scripts/tester-ground`, activitats)      | Create in the dashboard (category manager)  |
+| `forum_categories`                                               | 5       | 0               | tester tool (comunitat)                                | Create in the dashboard                     |
+| `knowledge_categories`                                           | 6       | 0               | tester tool (comunitat, ajuda)                         | Create in the dashboard                     |
+| `service_categories`                                             | 8       | 0               | tester tool (ajuda)                                    | Create in the dashboard                     |
+| `intake_screens`, `intake_builtin_screens`, `intake_flow_orders` | 2, 2, 1 | 0               | the old onboarding model                               | Not read by the apps any more; leave behind |
 
 Unchanged between staging and fresh: permissions, presets and their grants, consents and placements,
 authorization version, form blocks, onboarding form chain, equipment item types, profile sections,
@@ -299,7 +300,7 @@ account is marked as a test account.
 
 ## Who approves what
 
-| Step | Approval |
-| ---- | -------- |
+| Step                       | Approval                 |
+| -------------------------- | ------------------------ |
 | 1, 2, 4, 5, 6, 7, 8, 9, 10 | Owner yes before running |
-| 3, 11 | Free, read only or local |
+| 3, 11                      | Free, read only or local |
