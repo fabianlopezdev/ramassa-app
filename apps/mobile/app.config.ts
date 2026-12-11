@@ -11,7 +11,9 @@
  *   production, development and preview resolve exactly as from app.json.
  * - `APP_VARIANT=staging`: "Ramassà Staging", Android `com.ramassa.app.staging`,
  *   installed next to the real app and pointed at staging by the EAS "preview"
- *   environment. Only this variant takes over-the-air updates.
+ *   environment. It always takes over-the-air updates from the staging channel.
+ * - `RAMASSA_UPDATES_CHANNEL=production` on the normal app: the same app with
+ *   expo-updates on, for the install link build (RAPP-1052). Off by default.
  *
  * iOS staging waits for Fabián's choice between Ramassà's Apple enrolment and a
  * temporary Fabulous Apps identifier (RAPP-83). Until `STAGING_IOS_BUNDLE_ID`
@@ -84,7 +86,7 @@ function readStagingIosBundleIdentifier(env: AppVariantEnv): string | undefined 
 function readEasProjectId(config: ExpoConfig): string {
   const projectId: unknown = config.extra?.['eas']?.projectId;
   if (typeof projectId !== 'string' || projectId === '') {
-    throw new Error('The staging variant needs extra.eas.projectId in app.json for EAS Update.');
+    throw new Error('EAS Update needs extra.eas.projectId in app.json.');
   }
   return projectId;
 }
@@ -96,8 +98,55 @@ function withIosStagingBlocked(config: ExpoConfig): ExpoConfig {
   });
 }
 
+/**
+ * Over-the-air updates for the real app (RAPP-1052). The install link build
+ * (`production-link` in eas.json) sets this variable in its `env`. "off" or
+ * unset keeps the real app exactly as app.json describes it, with expo-updates
+ * off. "production" turns expo-updates on and points the build at the
+ * `production` channel. Only these two values are accepted.
+ */
+export const REAL_APP_UPDATES_CHANNEL_ENV = 'RAMASSA_UPDATES_CHANNEL';
+export const REAL_APP_UPDATES_OFF = 'off';
+export const REAL_APP_UPDATES_CHANNEL = 'production';
+
+function readRealAppUpdatesChannel(env: AppVariantEnv): string | undefined {
+  const value = env[REAL_APP_UPDATES_CHANNEL_ENV]?.trim() ?? '';
+  if (value === '' || value === REAL_APP_UPDATES_OFF) return undefined;
+  if (value === REAL_APP_UPDATES_CHANNEL) return value;
+  throw new Error(
+    `${REAL_APP_UPDATES_CHANNEL_ENV} "${value}" is not accepted. Use "${REAL_APP_UPDATES_OFF}" or "${REAL_APP_UPDATES_CHANNEL}".`,
+  );
+}
+
+/**
+ * The real app with updates on. The channel goes in as the request header
+ * (https://docs.expo.dev/eas-update/getting-started/, "Configure update
+ * channels in app.json"), so one value in the build profile switches it.
+ */
+function withRealAppUpdates(config: ExpoConfig, channel: string): ExpoConfig {
+  return {
+    ...config,
+    updates: {
+      ...config.updates,
+      url: easUpdateUrl(readEasProjectId(config)),
+      requestHeaders: { ...config.updates?.requestHeaders, 'expo-channel-name': channel },
+    },
+    runtimeVersion: { policy: 'fingerprint' },
+  };
+}
+
 export function resolveAppConfig(config: ExpoConfig, env: AppVariantEnv): ExpoConfig {
-  if (!isStagingVariant(env)) return config;
+  const realAppUpdatesChannel = readRealAppUpdatesChannel(env);
+  if (!isStagingVariant(env)) {
+    return realAppUpdatesChannel === undefined
+      ? config
+      : withRealAppUpdates(config, realAppUpdatesChannel);
+  }
+  if (realAppUpdatesChannel !== undefined) {
+    throw new Error(
+      `${REAL_APP_UPDATES_CHANNEL_ENV} belongs to the real app. The staging variant takes its updates from the staging channel only.`,
+    );
+  }
 
   const iosBundleIdentifier = readStagingIosBundleIdentifier(env);
   // google-services.json lists both Android packages, the real one and the

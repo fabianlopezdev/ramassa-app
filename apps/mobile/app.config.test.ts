@@ -52,6 +52,26 @@ describe('the normal app keeps exactly the app.json config (RAPP-620)', () => {
     }
   });
 
+  test('updates set to "off" keep the real app untouched (RAPP-1052)', () => {
+    const base = baseConfig();
+    expect(resolveAppConfig(base, { RAMASSA_UPDATES_CHANNEL: 'off' })).toBe(base);
+    expect(resolveAppConfig(base, { RAMASSA_UPDATES_CHANNEL: ' ' })).toBe(base);
+  });
+
+  test('an unknown update channel is refused (RAPP-1052)', () => {
+    for (const value of ['staging', 'on', 'Production']) {
+      expect(() => resolveAppConfig(baseConfig(), { RAMASSA_UPDATES_CHANNEL: value })).toThrow(
+        'RAMASSA_UPDATES_CHANNEL',
+      );
+    }
+  });
+
+  test('updates on leave the base config object unmodified (RAPP-1052)', () => {
+    const base = baseConfig();
+    resolveAppConfig(base, { RAMASSA_UPDATES_CHANNEL: 'production' });
+    expect(base).toEqual(baseConfig());
+  });
+
   test('an unknown variant is refused, so a typo never builds the real identity', () => {
     expect(() => resolveAppConfig(baseConfig(), { APP_VARIANT: 'stagign' })).toThrow(
       'Unknown APP_VARIANT "stagign"',

@@ -1,12 +1,20 @@
 /**
- * The production build profile (RAPP-1052): the real Android app for Google
- * Play. Sources, read 2026-12-11: https://docs.expo.dev/eas/json/ (`buildType`,
+ * The production build profiles (RAPP-1052): the real Android app for Google
+ * Play, and the same app as an APK behind an install link outside Google Play. Sources, read 2026-12-11: https://docs.expo.dev/eas/json/ (`buildType`,
  * `channel`, `environment`, `track`, `releaseStatus`) and
  * https://docs.expo.dev/build-reference/app-versions/ (remote version source).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
+import type { ExpoConfig } from 'expo/config';
+import {
+  REAL_APP_UPDATES_CHANNEL,
+  REAL_APP_UPDATES_CHANNEL_ENV,
+  REAL_APP_UPDATES_OFF,
+  resolveAppConfig,
+} from './app.config';
+import { isProductionBuildProfile, PRODUCTION_BUILD_PROFILES } from './scripts/check-eas-build-env';
 
 interface BuildProfile {
   readonly distribution?: string;
@@ -57,5 +65,105 @@ describe('the production profile builds the real Android app for Google Play (RA
   test('a later upload goes to the internal testing track as a draft', () => {
     expect(easJson.submit['production']?.android?.['track']).toBe('internal');
     expect(easJson.submit['production']?.android?.['releaseStatus']).toBe('draft');
+  });
+});
+
+const productionLink = easJson.build['production-link'];
+
+function baseConfig(): ExpoConfig {
+  const appJson = JSON.parse(readFileSync(join(import.meta.dir, 'app.json'), 'utf8')) as {
+    expo: ExpoConfig;
+  };
+  return appJson.expo;
+}
+
+describe('the production-link profile builds the real app as an install link (RAPP-1052)', () => {
+  test('it reads the EAS production environment', () => {
+    expect(productionLink?.environment).toBe('production');
+  });
+
+  test('it builds an APK for internal distribution, so a plain link installs it', () => {
+    expect(productionLink?.distribution).toBe('internal');
+    expect(productionLink?.android?.buildType).toBe('apk');
+  });
+
+  test('it raises the same remote version code as the store build', () => {
+    expect(productionLink?.autoIncrement).toBe(true);
+  });
+
+  test('it never sets the staging variant or the test sign-in flag', () => {
+    expect(productionLink?.env?.['APP_VARIANT']).toBeUndefined();
+    expect(productionLink?.env?.['EXPO_PUBLIC_TEST_SIGN_IN']).toBeUndefined();
+  });
+
+  test('updates are off as prepared, and the switch is the one value in its env', () => {
+    expect(productionLink?.channel).toBeUndefined();
+    expect(productionLink?.env).toEqual({ [REAL_APP_UPDATES_CHANNEL_ENV]: REAL_APP_UPDATES_OFF });
+  });
+
+  test('it resolves to the real app: Ramassà, com.ramassa.app, no update address', () => {
+    const resolved = resolveAppConfig(baseConfig(), productionLink?.env ?? {});
+    expect(resolved.name).toBe('Ramassà');
+    expect(resolved.android?.package).toBe('com.ramassa.app');
+    expect(resolved.updates).toBeUndefined();
+    expect(resolved.runtimeVersion).toBeUndefined();
+  });
+
+  test('switched to the production channel, it resolves to the real app with updates on', () => {
+    const resolved = resolveAppConfig(baseConfig(), {
+      ...productionLink?.env,
+      [REAL_APP_UPDATES_CHANNEL_ENV]: REAL_APP_UPDATES_CHANNEL,
+    });
+    expect(resolved.name).toBe('Ramassà');
+    expect(resolved.android?.package).toBe('com.ramassa.app');
+    expect(resolved.updates?.url).toBe('https://u.expo.dev/8c8deaa4-cc83-42e4-9572-6f0f0d933969');
+    expect(resolved.updates?.requestHeaders).toEqual({ 'expo-channel-name': 'production' });
+    expect(resolved.runtimeVersion).toEqual({ policy: 'fingerprint' });
+  });
+
+  test('it has no submit profile: nothing from it goes to Google Play', () => {
+    expect(easJson.submit['production-link']).toBeUndefined();
+  });
+});
+
+describe('no build profile mixes the staging variant with production (RAPP-1052)', () => {
+  const profiles = Object.entries(easJson.build);
+
+  test('every profile on the production environment is checked as a production build', () => {
+    const onProduction = profiles
+      .filter(([, profile]) => profile.environment === 'production')
+      .map(([name]) => name);
+    expect(onProduction.sort()).toEqual([...PRODUCTION_BUILD_PROFILES].sort());
+    for (const name of onProduction) expect(isProductionBuildProfile(name)).toBe(true);
+  });
+
+  test('a profile named as production always reads the production environment', () => {
+    for (const [name, profile] of profiles) {
+      if (isProductionBuildProfile(name)) expect(profile.environment).toBe('production');
+    }
+  });
+
+  test('the staging variant never reads the production environment or a production channel', () => {
+    for (const [, profile] of profiles) {
+      if (profile.env?.['APP_VARIANT'] === undefined) continue;
+      expect(profile.environment).not.toBe('production');
+      expect(profile.channel).not.toBe('production');
+      expect(profile.env[REAL_APP_UPDATES_CHANNEL_ENV]).toBeUndefined();
+    }
+  });
+
+  test('a production profile never takes the staging channel', () => {
+    for (const [, profile] of profiles) {
+      if (profile.environment === 'production') expect(profile.channel).not.toBe('staging');
+    }
+  });
+
+  test('the staging variant refuses the real app update channel', () => {
+    expect(() =>
+      resolveAppConfig(baseConfig(), {
+        APP_VARIANT: 'staging',
+        [REAL_APP_UPDATES_CHANNEL_ENV]: REAL_APP_UPDATES_CHANNEL,
+      }),
+    ).toThrow(REAL_APP_UPDATES_CHANNEL_ENV);
   });
 });
