@@ -3102,6 +3102,36 @@ values
    '5eed0000-0000-4000-8100-000000000002', '{"ca":"Seguiment","es":"Seguimiento","en":"Follow-up"}'::jsonb, 0)
 on conflict (id) do nothing;
 
+-- The incident screen's introduction (RAPP-1042), as the migration
+-- 20261212140000_incident_screen_says_what_an_incident_is.sql writes it on the
+-- hosted databases: the organization here is created after the migrations run.
+update public.custom_form_screens as screen
+   set intro = jsonb_build_object(
+  'ca', 'Si has viscut o has vist alguna cosa que no està bé, o que t''ha fet sentir insegura o incòmoda, ens ho pots explicar aquí. Som aquí per escoltar-te.'
+        || E'\n\n' || 'Aquesta informació és confidencial i la rebrà l''equip de coordinació de Ramassà.'
+        || E'\n\n' || 'Pots triar si ho reportes de manera anònima o amb el teu nom, perquè et puguem contactar. Si tries l''opció anònima, no et podrem contactar per fer-te seguiment.',
+  'es', 'Si viviste o viste algo que no está bien, o que te hizo sentir insegura o incómoda, puedes contárnoslo aquí. Estamos para escucharte.'
+        || E'\n\n' || 'Esta información es confidencial y será recibida por el equipo de coordinación de Ramassà.'
+        || E'\n\n' || 'Puedes elegir si reportarlo de forma anónima o con tu nombre, para que podamos contactarte. Si eliges la opción anónima, no podremos contactarte para darte seguimiento.',
+  'en', 'If you experienced or saw something that is not right, or that made you feel unsafe or uncomfortable, you can tell us about it here. We are here to listen to you.'
+        || E'\n\n' || 'This information is confidential and will be received by the Ramassà coordination team.'
+        || E'\n\n' || 'You can choose whether to report it anonymously or with your name, so that we can contact you. If you choose the anonymous option, we will not be able to contact you to follow up.',
+  'fr', 'Si tu as vécu ou vu quelque chose qui ne va pas, ou qui t’a fait te sentir en insécurité ou mal à l’aise, tu peux nous le raconter ici. Nous sommes là pour t’écouter.'
+        || E'\n\n' || 'Ces informations sont confidentielles et seront reçues par l’équipe de coordination de Ramassà.'
+        || E'\n\n' || 'Tu peux choisir de le signaler de façon anonyme ou avec ton nom, pour que nous puissions te contacter. Si tu choisis l’option anonyme, nous ne pourrons pas te contacter pour assurer un suivi.',
+  'ar', 'إذا عشتِ أو رأيتِ شيئًا ليس على ما يرام، أو جعلكِ تشعرين بعدم الأمان أو بعدم الارتياح، يمكنكِ أن تخبرينا به هنا. نحن هنا لنستمع إليكِ.'
+        || E'\n\n' || 'هذه المعلومات سرية وسيتلقاها فريق التنسيق في راماسا.'
+        || E'\n\n' || 'يمكنكِ أن تختاري الإبلاغ دون ذكر اسمكِ أو باسمكِ، لكي نتمكن من التواصل معكِ. إذا اخترتِ الإبلاغ دون ذكر اسمكِ، فلن نتمكن من التواصل معكِ لمتابعة الأمر.',
+  'fa', 'اگر چیزی را تجربه کردید یا دیدید که درست نیست، یا باعث شد احساس ناامنی یا ناراحتی کنید، می‌توانید اینجا آن را با ما در میان بگذارید. ما اینجا هستیم تا به حرف‌های شما گوش دهیم.'
+        || E'\n\n' || 'این اطلاعات محرمانه است و تیم هماهنگی راماسا آن را دریافت می‌کند.'
+        || E'\n\n' || 'می‌توانید انتخاب کنید که آن را به‌صورت ناشناس گزارش دهید یا با نام خودتان، تا بتوانیم با شما تماس بگیریم. اگر گزینهٔ ناشناس را انتخاب کنید، نمی‌توانیم برای پیگیری با شما تماس بگیریم.')
+  from public.custom_forms as form
+ where screen.form_id = form.id
+   and form.org_id = '5eed0000-0000-4000-8000-000000000000'
+   and form.system_key = 'incident'
+   and screen.system_screen = 'incident_report'
+   and screen.intro is null;
+
 insert into public.field_placements
   (id, org_id, field_id, surface, screen_key, custom_form_id, sort_order, required)
 values

@@ -99,6 +99,17 @@ export function incidentFixedQuestions(labels: {
   ];
 }
 
+/**
+ * What a new report starts with (RAPP-1035): the day it happened is today in
+ * Madrid, which she changes by typing. Only the incident's own date starts
+ * filled; every other date question, her date of birth included, starts empty.
+ */
+export function incidentStartingAnswers(
+  today: string = madridToday(),
+): Readonly<Record<string, string>> {
+  return { [INCIDENT_FIXED_FIELD_IDS.when]: today };
+}
+
 /** The incident form as she fills it in now; null from a server before it. */
 export type IncidentForm = OnDemandForm;
 

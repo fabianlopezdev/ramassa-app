@@ -8,6 +8,7 @@ import {
   incidentFormCatalog,
   incidentReportFromWalk,
   incidentReportSchema,
+  incidentStartingAnswers,
   sendIncidentReport,
   setIncidentReportStatus,
   todayInMadrid,
@@ -109,6 +110,30 @@ describe('the incident report (RAPP-973)', () => {
   test('today is the day in Madrid', () => {
     // 23:30 UTC on the 25th is already the 26th in Madrid.
     expect(todayInMadrid(new Date('2026-11-25T23:30:00Z'))).toBe('2026-11-26');
+  });
+
+  test('a new report starts with the day it happened on today, and nothing else (RAPP-1035)', () => {
+    expect(incidentStartingAnswers('2026-12-11')).toEqual({
+      [INCIDENT_FIXED_FIELD_IDS.when]: '2026-12-11',
+    });
+    expect(incidentStartingAnswers()).toEqual({
+      [INCIDENT_FIXED_FIELD_IDS.when]: todayInMadrid(),
+    });
+    // Left as it starts, today is the day sent; typed over, the day she typed is.
+    const started = incidentStartingAnswers('2026-12-11');
+    const answer = {
+      [INCIDENT_FIXED_FIELD_IDS.what]: 'Algo',
+      [INCIDENT_FIXED_FIELD_IDS.where]: 'Al camp',
+    };
+    expect(incidentReportFromWalk({ ...started, ...answer }, false).report.happenedOn).toBe(
+      '2026-12-11',
+    );
+    expect(
+      incidentReportFromWalk(
+        { ...started, ...answer, [INCIDENT_FIXED_FIELD_IDS.when]: '2026-12-02' },
+        false,
+      ).report.happenedOn,
+    ).toBe('2026-12-02');
   });
 
   test('her phone walks what, when and where first on the fixed screen, then the questions staff added', async () => {

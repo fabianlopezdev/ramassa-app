@@ -2,7 +2,8 @@
  * A new incident report (RAPP-973), opened from her reports. The form is
  * walked with the shared form walker (`FormWalker`), as a survey's is: what
  * happened, when and where come first on its fixed screen as questions of the
- * engine, then the questions staff added. Under them on that screen sits the
+ * engine, then the questions staff added. The day it happened starts on today
+ * (RAPP-1035). Under them on that screen sits the
  * switch to send it anonymously, with the one line she needs: the team cannot
  * reply to her privately then.
  *
@@ -24,16 +25,17 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 import { toAppError } from '@ramassa/shared/errors';
 import { useLanguage } from '@ramassa/shared/i18n';
-import { INCIDENT_REPORT_SCREEN, incidentFormCatalog } from '@ramassa/shared/incidents';
+import {
+  INCIDENT_REPORT_SCREEN,
+  incidentFormCatalog,
+  incidentStartingAnswers,
+} from '@ramassa/shared/incidents';
 import {
   customFormById,
   formWalkPayload,
   type CustomAnswerValue,
 } from '@ramassa/shared/intake-builder';
 import { tokens } from '@ramassa/shared/tokens';
-
-/** A report asks nothing she answered before: it starts empty. */
-const NO_ANSWERS: Readonly<Record<string, CustomAnswerValue>> = {};
 
 export default function NewIncidentRoute() {
   const { t } = useTranslation('incidents');
@@ -42,6 +44,10 @@ export default function NewIncidentRoute() {
   const source = useIncidentFormSource();
   const send = useSendIncidentReport();
   const [isAnonymous, setIsAnonymous] = useState(false);
+  // The day it happened starts on today, read once as the screen opens (RAPP-1035).
+  const [startingAnswers] = useState<Readonly<Record<string, CustomAnswerValue>>>(() =>
+    incidentStartingAnswers(),
+  );
   const data = source.data;
   const catalog = useMemo(() => {
     if (data === undefined || data.form === null) return undefined;
@@ -82,7 +88,7 @@ export default function NewIncidentRoute() {
     <FormWalker
       catalog={catalog}
       form={form}
-      saved={NO_ANSWERS}
+      saved={startingAnswers}
       flowLabel={t('title')}
       sendLabel={t('submit')}
       failureMessage={t('submitFailed')}

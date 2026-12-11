@@ -81,7 +81,9 @@ export function PhoneFrame({
               {content.title === '' ? ' ' : content.title}
             </p>
             {content.intro === '' ? null : (
-              <p className="text-start text-sm leading-5 text-muted-foreground">{content.intro}</p>
+              <p className="text-start text-sm leading-5 whitespace-pre-line text-muted-foreground">
+                {content.intro}
+              </p>
             )}
             {content.help === '' ? null : (
               <p className="text-start text-sm leading-5">{content.help}</p>

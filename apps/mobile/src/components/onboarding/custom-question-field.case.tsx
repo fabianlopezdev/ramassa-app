@@ -242,8 +242,16 @@ const base: CustomQuestion = {
   options: [],
 };
 let lastValue: CustomAnswerValue | undefined;
-function Question({ question, errorMessage }: { question: CustomQuestion; errorMessage?: string }) {
-  const [value, setValue] = useState<CustomAnswerValue | undefined>();
+function Question({
+  question,
+  errorMessage,
+  start,
+}: {
+  question: CustomQuestion;
+  errorMessage?: string;
+  start?: CustomAnswerValue;
+}) {
+  const [value, setValue] = useState<CustomAnswerValue | undefined>(start);
   return createElement(CustomQuestionField, {
     question,
     value,
@@ -348,6 +356,27 @@ test('a date is asked as day, month and year, as her date of birth', () => {
   act(() => typing.get(ca.monthLabel)!('2'));
   act(() => typing.get(ca.yearLabel)!('2001'));
   expect(lastValue).toBe('2001-02-05');
+});
+
+test('a date starts empty, as her date of birth, unless the form gives it a day (RAPP-1035)', () => {
+  const empty = render(typed('date'));
+  for (const label of [ca.dayLabel, ca.monthLabel, ca.yearLabel]) {
+    expect((empty.getByRole('textbox', { name: label }) as HTMLInputElement).value).toBe('');
+  }
+  empty.unmount();
+  // The incident's day starts on today; she changes it by typing.
+  const started = render(
+    createElement(Question, { question: { ...base, type: 'date' }, start: '2026-12-11' }),
+  );
+  const shown = (label: string) =>
+    (started.getByRole('textbox', { name: label }) as HTMLInputElement).value;
+  expect([shown(ca.dayLabel), shown(ca.monthLabel), shown(ca.yearLabel)]).toEqual([
+    '11',
+    '12',
+    '2026',
+  ]);
+  act(() => typing.get(ca.dayLabel)!('2'));
+  expect(lastValue).toBe('2026-12-02');
 });
 
 test('a country and a municipality use the pickers of her own screens, by canonical name', () => {
