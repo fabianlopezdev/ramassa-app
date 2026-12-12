@@ -77,8 +77,7 @@ function AttendanceOccurrencesScreen() {
         <AttendanceOccurrenceRow
           id={item.id}
           title={title}
-          location={item.event.location}
-          time={timeFormatter.format(new Date(item.starts_at))}
+          detail={`${timeFormatter.format(new Date(item.starts_at))} · ${item.event.location}`}
           accessibilityLabel={t('openSheet', { title })}
           languageFontClass={languageFontClass}
           onOpen={open}

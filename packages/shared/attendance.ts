@@ -346,16 +346,40 @@ const SIGNUP_COLUMNS = 'event_id, player_id, state';
 const MARK_COLUMNS =
   'id, occurrence_id, player_id, status, punctual, marked_by, marked_at, updated_at';
 
+/** The start of the club's day and of the next one, as UTC instants. */
+function madridDayRange(now: Date): { readonly from: string; readonly until: string } {
+  const madridNow = new TZDate(now, MADRID_TIME_ZONE);
+  const localDay = format(madridNow, 'yyyy-MM-dd');
+  const untilDay = format(addDays(madridNow, 1), 'yyyy-MM-dd');
+  return { from: toUtcInstant(`${localDay}T00:00`), until: toUtcInstant(`${untilDay}T00:00`) };
+}
+
+/**
+ * One activity's sessions in the order the team marks them on the phone
+ * (RAPP-1064): today's and the past ones first, newest on top, so the session
+ * at the pitch leads; then the coming ones, soonest first.
+ */
+export function orderAttendanceSessionsForMarking(
+  rows: readonly AttendanceOverviewRow[],
+  now = new Date(),
+): readonly AttendanceOverviewRow[] {
+  const endOfToday = Date.parse(madridDayRange(now).until);
+  const startsAt = (row: AttendanceOverviewRow) => Date.parse(row.starts_at);
+  const started = rows.filter((row) => startsAt(row) < endOfToday);
+  const coming = rows.filter((row) => startsAt(row) >= endOfToday);
+  // `filter` made new arrays, so sorting them in place leaves the caller's rows alone.
+  return [
+    ...started.sort((left, right) => startsAt(right) - startsAt(left)),
+    ...coming.sort((left, right) => startsAt(left) - startsAt(right)),
+  ];
+}
+
 export async function fetchAttendanceOccurrencesForDay(
   client: Client,
   now = new Date(),
   signal?: AbortSignal,
 ): Promise<readonly AttendanceOccurrenceListRow[]> {
-  const madridNow = new TZDate(now, MADRID_TIME_ZONE);
-  const localDay = format(madridNow, 'yyyy-MM-dd');
-  const from = toUtcInstant(`${localDay}T00:00`);
-  const untilDay = format(addDays(madridNow, 1), 'yyyy-MM-dd');
-  const until = toUtcInstant(`${untilDay}T00:00`);
+  const { from, until } = madridDayRange(now);
   let occurrencesQuery = client
     .from('event_occurrences')
     .select(OCCURRENCE_COLUMNS)
@@ -434,32 +458,74 @@ export async function fetchAttendanceSheet(
   });
 }
 
+/**
+ * The sessions of the attendance overview with their counts. With an
+ * activity in the search (RAPP-1033), every request asks for that activity's
+ * rows only, so the phone's activity page (RAPP-1064) loads its own sessions
+ * and their marks without the whole season's.
+ */
 export async function fetchAttendanceOverview(
   client: Client,
   search: AttendanceOverviewSearch,
+  signal?: AbortSignal,
 ): Promise<readonly AttendanceOverviewRow[]> {
-  const [occurrencesResult, eventsResult, profilesResult, signupsResult, marksResult] =
+  const eventId = search.event;
+  let occurrencesQuery = client
+    .from('event_occurrences')
+    .select(OCCURRENCE_COLUMNS)
+    .order('starts_at', { ascending: false });
+  let eventsQuery = client.from('events').select(EVENT_COLUMNS);
+  let profilesQuery = client.from('profiles').select(PROFILE_COLUMNS).eq('role', 'player');
+  let signupsQuery = client.from('event_signups').select(SIGNUP_COLUMNS);
+  if (eventId !== undefined) {
+    occurrencesQuery = occurrencesQuery.eq('event_id', eventId);
+    eventsQuery = eventsQuery.eq('id', eventId);
+    signupsQuery = signupsQuery.eq('event_id', eventId);
+  }
+  if (signal !== undefined) {
+    occurrencesQuery = occurrencesQuery.abortSignal(signal);
+    eventsQuery = eventsQuery.abortSignal(signal);
+    profilesQuery = profilesQuery.abortSignal(signal);
+    signupsQuery = signupsQuery.abortSignal(signal);
+  }
+  const marksFor = (occurrenceIds?: readonly string[]) => {
+    let marksQuery = client.from('attendance').select(MARK_COLUMNS);
+    if (occurrenceIds !== undefined) marksQuery = marksQuery.in('occurrence_id', occurrenceIds);
+    if (signal !== undefined) marksQuery = marksQuery.abortSignal(signal);
+    return marksQuery;
+  };
+  const [occurrencesResult, eventsResult, profilesResult, signupsResult, allMarksResult] =
     await Promise.all([
-      client
-        .from('event_occurrences')
-        .select(OCCURRENCE_COLUMNS)
-        .order('starts_at', { ascending: false }),
-      client.from('events').select(EVENT_COLUMNS),
-      client.from('profiles').select(PROFILE_COLUMNS).eq('role', 'player'),
-      client.from('event_signups').select(SIGNUP_COLUMNS),
-      client.from('attendance').select(MARK_COLUMNS),
+      occurrencesQuery,
+      eventsQuery,
+      profilesQuery,
+      signupsQuery,
+      // The whole overview reads every mark at once.
+      eventId === undefined ? marksFor() : null,
     ]);
+  const occurrences = (occurrencesResult.data ?? []) as AttendanceOccurrence[];
+  // One activity's marks are read by its own sessions, once those are known.
+  const marksResult =
+    allMarksResult ??
+    (occurrences.length === 0
+      ? { data: [], error: null }
+      : await marksFor(occurrences.map((occurrence) => occurrence.id)));
   const failed = [occurrencesResult, eventsResult, profilesResult, signupsResult, marksResult].find(
     (result) => result.error !== null,
   );
   if (failed?.error) throw new AppError('DB-1', { message: failed.error.message });
+  const marks = (marksResult.data ?? []) as unknown as AttendanceMark[];
   return filterAttendanceOverview(
     buildAttendanceOverview({
-      occurrences: (occurrencesResult.data ?? []) as AttendanceOccurrence[],
+      occurrences,
       events: (eventsResult.data ?? []) as unknown as AttendanceEvent[],
-      profiles: await withShownNames(client, (profilesResult.data ?? []) as AttendanceProfile[]),
+      profiles: await withShownNames(
+        client,
+        (profilesResult.data ?? []) as AttendanceProfile[],
+        signal,
+      ),
       signups: (signupsResult.data ?? []) as (AttendanceSignup & { event_id: string })[],
-      marks: (marksResult.data ?? []) as unknown as AttendanceMark[],
+      marks,
     }),
     search,
   );

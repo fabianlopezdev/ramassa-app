@@ -1,7 +1,8 @@
 /**
  * One event for the team (RAPP-342): its status, category and schedule, the
  * place with its map link, places and sign-up, the publication, the Catalan
- * description, and the sessions the database made from the schedule. Edit
+ * description, and the sessions the database made from the schedule. Who may
+ * mark attendance reaches each session's attendance there (RAPP-1064). Edit
  * opens the editor; deleting is for `events.publish` holders, as the database
  * requires, and asks first. A screen of its own on a phone; the right half of
  * the list on a tablet.
@@ -11,6 +12,7 @@ import {
   AnnouncementFeedError,
   AnnouncementFeedSkeleton,
 } from '@/components/announcements/feed-states';
+import { EventAttendanceSessions } from '@/components/attendance/event-attendance-sessions';
 import { FailureNotice } from '@/components/error-code-line';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
 import { SectionTitle } from '@/components/layout/screen-section';
@@ -58,7 +60,10 @@ export function EventDetail({
   const { t: tProfile } = useTranslation('profile');
   const { t: tErrors } = useTranslation('errors');
   const fontClass = useLanguageFontClass();
-  const canPublish = useAccountAccess().permissions.has('events.publish');
+  const { permissions } = useAccountAccess();
+  const canPublish = permissions.has('events.publish');
+  // The same permission as marking on Avui (RAPP-1064).
+  const canMarkAttendance = permissions.has('attendance.mark');
   const { push } = useRouter();
   const event = useContentEvent(eventId);
   const occurrences = useContentEventOccurrences(eventId);
@@ -211,7 +216,10 @@ export function EventDetail({
           {data.description.ca}
         </Text>
       )}
-      {occurrences.data === undefined || occurrences.data.length < 2 ? null : (
+      {/* Each session opens its attendance, so it replaces the plain list of dates. */}
+      {canMarkAttendance ? (
+        <EventAttendanceSessions eventId={data.id} />
+      ) : occurrences.data === undefined || occurrences.data.length < 2 ? null : (
         <View className="gap-md" testID="event-detail-sessions">
           <SectionTitle title={t('sessionsTitle', { count: occurrences.data.length })} />
           <View className="gap-xs">
