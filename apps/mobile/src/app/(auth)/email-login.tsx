@@ -13,10 +13,11 @@ export default function EmailLoginScreen() {
   const { t } = useTranslation('auth');
   const router = useRouter();
   const { errorCode, setErrorCode } = useAuthFlowStatus();
-  const [sentToEmail, setSentToEmail] = useState<string | null>(null);
+  const [codeStep, setCodeStep] = useState<{ email: string; wasSent: boolean } | null>(null);
+  const sentToEmail = codeStep?.email ?? null;
   const goBack = () => {
     setErrorCode(null);
-    if (sentToEmail) setSentToEmail(null);
+    if (sentToEmail) setCodeStep(null);
     else if (router.canGoBack()) router.back();
     else router.replace('/(auth)');
   };
@@ -24,7 +25,12 @@ export default function EmailLoginScreen() {
     <AuthScreen
       title={sentToEmail ? t('emailOtpSentTitle') : t('emailLoginTitle')}
       subtitle={
-        sentToEmail ? t('emailOtpSentBody', { email: sentToEmail }) : t('emailOtpFreshHint')
+        codeStep === null
+          ? t('emailOtpFreshHint')
+          : // "Ja tinc un codi" sends nothing, so the line says only whose code it is (RAPP-1063).
+            t(codeStep.wasSent ? 'emailOtpSentBody' : 'emailOtpOwnCodeBody', {
+              email: codeStep.email,
+            })
       }
       onBack={goBack}
       bottomAction={action}
@@ -42,6 +48,9 @@ export default function EmailLoginScreen() {
   return sentToEmail ? (
     <EmailOtpVerifyForm email={sentToEmail} renderLayout={renderLayout} />
   ) : (
-    <EmailOtpRequestForm onSent={setSentToEmail} renderLayout={renderLayout} />
+    <EmailOtpRequestForm
+      onSent={(email, wasSent) => setCodeStep({ email, wasSent })}
+      renderLayout={renderLayout}
+    />
   );
 }

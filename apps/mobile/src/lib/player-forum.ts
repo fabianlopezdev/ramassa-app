@@ -89,7 +89,8 @@ export function useForumReplies(postId: string | undefined) {
   });
 }
 
-export function useOwnForumPostingStatus() {
+/** `isEnabled` false for a reader who writes nothing, such as a team member. */
+export function useOwnForumPostingStatus(isEnabled = true) {
   const { user } = useAuth();
   const userId = user?.id ?? 'signed-out';
   return useQuery<boolean>({
@@ -98,7 +99,7 @@ export function useOwnForumPostingStatus() {
       if (user === null) throw new AppError('AUTH-2');
       return fetchOwnForumPostingStatus(supabase, user.id, { signal });
     },
-    enabled: user !== null,
+    enabled: isEnabled && user !== null,
     staleTime: FORUM_POSTING_STATUS_STALE_TIME_MS,
   });
 }

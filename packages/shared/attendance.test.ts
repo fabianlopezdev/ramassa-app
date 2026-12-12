@@ -4,12 +4,15 @@ import {
   buildAttendanceOverview,
   buildAttendanceSheet,
   calculateAttendanceRate,
+  fetchAttendanceOccurrencesForDay,
+  fetchAttendanceOverview,
   filterAttendanceOverview,
   mergeAttendanceMark,
   mergeAttendanceMarks,
   mergeAttendanceSheetMark,
   nextAttendanceMarkedAt,
   nextAttendanceStatus,
+  orderAttendanceSessionsForMarking,
   type AttendanceMark,
 } from './attendance';
 
@@ -264,5 +267,150 @@ describe('attendance overview', () => {
     });
     expect(search.status).toBe('all');
     expect(filterAttendanceOverview(rows, search)).toEqual([]);
+  });
+});
+
+describe('fetchAttendanceOverview', () => {
+  const eventId = '33000000-0000-4000-8000-000000000001';
+  type Call = { readonly table: string; readonly filters: string[] };
+
+  /** A client that answers each table with its rows and records the filters asked for. */
+  function stubClient(tables: Readonly<Record<string, readonly unknown[]>>) {
+    const calls: Call[] = [];
+    const client = {
+      from: (table: string) => {
+        const call: Call = { table, filters: [] };
+        calls.push(call);
+        const builder = {
+          select: () => builder,
+          order: () => builder,
+          abortSignal: () => builder,
+          gte: () => builder,
+          lt: () => builder,
+          eq: (column: string, value: unknown) => {
+            call.filters.push(`${column}=${String(value)}`);
+            return builder;
+          },
+          in: (column: string, values: readonly unknown[]) => {
+            call.filters.push(`${column} in ${values.join(',')}`);
+            return builder;
+          },
+          then: (resolve: (value: unknown) => unknown) =>
+            resolve({ data: tables[table] ?? [], error: null }),
+        };
+        return builder;
+      },
+      rpc: () => ({
+        abortSignal() {
+          return this;
+        },
+        then: (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null }),
+      }),
+    };
+    return { client: client as never, calls };
+  }
+
+  test("one activity asks only for its sessions, its sign-ups and those sessions' marks", async () => {
+    const session = { ...occurrence, id: 'occurrence-9', event_id: eventId };
+    const { client, calls } = stubClient({
+      event_occurrences: [session],
+      events: [{ ...event, id: eventId }],
+      profiles,
+      attendance: [mark({ occurrence_id: 'occurrence-9', player_id: 'player-1' })],
+    });
+    const rows = await fetchAttendanceOverview(
+      client,
+      attendanceOverviewSearchSchema.parse({ event: eventId }),
+    );
+    expect(rows.map((row) => [row.occurrence_id, row.marked_count, row.expected_count])).toEqual([
+      ['occurrence-9', 1, 2],
+    ]);
+    const filtersOf = (table: string) => calls.find((call) => call.table === table)?.filters;
+    expect(filtersOf('event_occurrences')).toEqual([`event_id=${eventId}`]);
+    expect(filtersOf('events')).toEqual([`id=${eventId}`]);
+    expect(filtersOf('event_signups')).toEqual([`event_id=${eventId}`]);
+    expect(filtersOf('attendance')).toEqual(['occurrence_id in occurrence-9']);
+  });
+
+  test('an activity without sessions reads no marks', async () => {
+    const { client, calls } = stubClient({ profiles });
+    const rows = await fetchAttendanceOverview(
+      client,
+      attendanceOverviewSearchSchema.parse({ event: eventId }),
+    );
+    expect(rows).toEqual([]);
+    expect(calls.some((call) => call.table === 'attendance')).toBe(false);
+  });
+
+  test("Avui's sessions carry their activity's category icon, or none", async () => {
+    const { client } = stubClient({
+      event_occurrences: [occurrence, { ...occurrence, id: 'occurrence-2', event_id: 'event-2' }],
+      events: [
+        { ...event, category: { icon: 'graduation-cap' } },
+        { ...event, id: 'event-2' },
+      ],
+    });
+    const rows = await fetchAttendanceOccurrencesForDay(client, new Date('2026-12-14T09:00:00Z'));
+    expect(rows.map((row) => row.event.category)).toEqual([{ icon: 'graduation-cap' }, null]);
+  });
+
+  test('the whole overview keeps reading every session and mark unfiltered', async () => {
+    const { client, calls } = stubClient({
+      event_occurrences: [occurrence],
+      events: [event],
+      profiles,
+      attendance: [mark({ player_id: 'player-1' })],
+    });
+    const rows = await fetchAttendanceOverview(client, attendanceOverviewSearchSchema.parse({}));
+    expect(rows.map((row) => row.occurrence_id)).toEqual(['occurrence-1']);
+    expect(calls.find((call) => call.table === 'attendance')?.filters).toEqual([]);
+    expect(calls.find((call) => call.table === 'event_occurrences')?.filters).toEqual([]);
+  });
+});
+
+describe('orderAttendanceSessionsForMarking', () => {
+  const session = (id: string, startsAt: string) => ({
+    occurrence_id: id,
+    event_id: 'event-1',
+    title: { ca: 'Entrenament' },
+    location: 'Camp',
+    starts_at: startsAt,
+    ends_at: null,
+    expected_count: 0,
+    marked_count: 0,
+    state: 'empty' as const,
+  });
+
+  test("today's session leads, then the past newest first, then the coming ones soonest first", () => {
+    // 14 Dec 2026, 10:00 in Madrid (UTC+1).
+    const now = new Date('2026-12-14T09:00:00Z');
+    const rows = [
+      session('next-month', '2027-01-11T17:00:00Z'),
+      session('last-week', '2026-12-07T17:00:00Z'),
+      session('tonight', '2026-12-14T22:30:00Z'),
+      session('next-week', '2026-12-21T17:00:00Z'),
+      session('two-weeks-ago', '2026-11-30T17:00:00Z'),
+    ];
+    expect(orderAttendanceSessionsForMarking(rows, now).map((row) => row.occurrence_id)).toEqual([
+      'tonight',
+      'last-week',
+      'two-weeks-ago',
+      'next-week',
+      'next-month',
+    ]);
+    expect(rows[0]!.occurrence_id).toBe('next-month');
+  });
+
+  test('a session just after midnight in Madrid belongs to the next day', () => {
+    const now = new Date('2026-12-14T09:00:00Z');
+    // 15 Dec 2026, 00:30 in Madrid.
+    const rows = [
+      session('tomorrow', '2026-12-14T23:30:00Z'),
+      session('today', '2026-12-14T08:00:00Z'),
+    ];
+    expect(orderAttendanceSessionsForMarking(rows, now).map((row) => row.occurrence_id)).toEqual([
+      'today',
+      'tomorrow',
+    ]);
   });
 });

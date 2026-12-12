@@ -14,6 +14,7 @@
   "offlineQueued": "Les présences sont enregistrées sur cet appareil. Elles se synchronisent toutes seules quand tu te reconnectes.",
   "summary": "{{marked}} sur {{expected}} notées",
   "signedUp": "Inscription confirmée",
+  "notSignedUp": "Sans inscription",
   "statusUnmarked": "Non notée",
   "statusPresent": "Présente",
   "statusAbsent": "Absente",

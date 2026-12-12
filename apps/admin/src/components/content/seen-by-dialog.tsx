@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppErrorCode } from '@ramassa/shared/errors';
 import {
+  hasSeenByAudience,
   isPublishedBeforeSeenRecord,
   SEEN_BY_TEXT_KEYS,
   type SeenBy,
@@ -57,6 +58,9 @@ export function SeenByDialog({
     setBusyId(null);
     setErrorCode(failure);
   }
+
+  // Nobody counted it reached: no "0 of 0" button (RAPP-1067).
+  if (!hasSeenByAudience(seenBy)) return null;
 
   return (
     <Dialog>

@@ -125,7 +125,8 @@ export function SeasonAnswerRows({
       {shows('childcare_need') ? (
         <Row
           icon="people"
-          label={label('childcare_need', t('onboarding:childcareNeedLabel'))}
+          // Only she reads these rows (her profile, her summary): the question as asked of her (RAPP-1063).
+          label={label('childcare_need', t('onboarding:childcareNeedOwnLabel'))}
           value={
             childcareNeed === null
               ? emptyLabel

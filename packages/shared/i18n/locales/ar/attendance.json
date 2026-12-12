@@ -14,6 +14,7 @@
   "offlineQueued": "تبقى العلامات على هذا الجهاز وتتزامن تلقائيًا عند عودة الاتصال.",
   "summary": "تم تسجيل {{marked}} من {{expected}}",
   "signedUp": "مسجل",
+  "notSignedUp": "بلا تسجيل",
   "statusUnmarked": "غير مسجل",
   "statusPresent": "حاضر",
   "statusAbsent": "غائب",

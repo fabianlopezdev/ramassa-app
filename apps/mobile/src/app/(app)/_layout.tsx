@@ -42,6 +42,9 @@ const hiddenHeaderScreenOptions = { headerShown: false } as const;
 // Her signature is a drag across the screen, which iOS would read as swipe back
 // and close the handover. The screen has its own Back button (RAPP-249).
 const noSwipeBackOptions = { gestureEnabled: false, fullScreenGestureEnabled: false } as const;
+// A form staff build may hold a signature (RAPP-1062): only the swipe from the
+// screen's edge goes back, so drawing it never closes the form.
+const edgeSwipeBackOptions = { fullScreenGestureEnabled: false } as const;
 // A gallery photo opens over its item screen on black and fades in and out;
 // the lightbox closes itself on a drag or its close button (RAPP-913).
 const photoLightboxOptions = { presentation: 'transparentModal', animation: 'fade' } as const;
@@ -146,6 +149,8 @@ function AppNavigator() {
   const blockingFormPath =
     chainFormPath ?? (blockingForm === null ? null : `/form/${blockingForm.responseId}`);
   const mustAnswerForm = blockingFormPath !== null;
+  // Her app past every gate: the tabs and the screens pushed over them.
+  const isPlayerAppOpen = area === 'player' && !mustSign && !mustAcceptTerms && !mustAnswerForm;
   // Signing mode on a staff tablet (RAPP-305): while a player signs, every
   // other screen is off, so no link, notification or gesture opens one.
   const { session: signingSession } = useSigningSession();
@@ -317,9 +322,7 @@ function AppNavigator() {
             <Stack.Protected guard={area === 'player' && !mustSign && !mustAcceptTerms}>
               <Stack.Screen name="form/[responseId]" options={noSwipeBackOptions} />
             </Stack.Protected>
-            <Stack.Protected
-              guard={area === 'player' && !mustSign && !mustAcceptTerms && !mustAnswerForm}
-            >
+            <Stack.Protected guard={isPlayerAppOpen}>
               <Stack.Screen name="(tabs)" />
               {/* Pushed OVER the tabs, not inside them: the edit form and the
               erasure request are full-screen tasks, and the floating tab bar
@@ -346,7 +349,6 @@ function AppNavigator() {
               <Stack.Screen name="service/[id]" />
               <Stack.Screen name="story/submit" />
               <Stack.Screen name="forum/create" />
-              <Stack.Screen name="forum/[id]" />
               <Stack.Screen name="gallery/index" />
               <Stack.Screen name="gallery/upload" />
               <Stack.Screen name="gallery/[id]" />
@@ -357,7 +359,7 @@ function AppNavigator() {
               <Stack.Screen name="feedback/index" />
               {/* Reportar un incident (RAPP-973): her reports, and the form walked to send one. */}
               <Stack.Screen name="incident/index" />
-              <Stack.Screen name="incident/new" />
+              <Stack.Screen name="incident/new" options={edgeSwipeBackOptions} />
               <Stack.Screen name="survey/[id]" />
               {/* A survey on the form engine (RAPP-929): a signature-free walk, so swipe back stays. */}
               <Stack.Screen name="survey-form/[responseId]" />
@@ -467,6 +469,12 @@ function AppNavigator() {
             </Stack.Protected>
             <Stack.Protected guard={isTeam && team.forumModeration}>
               <Stack.Screen name="forum-categories" />
+            </Stack.Protected>
+            {/* A forum post: hers to read and answer, and for a forum moderator
+            to read with its replies, from a player's card (RAPP-1067). A
+            screen name is listed once, so both areas share this guard. */}
+            <Stack.Protected guard={isPlayerAppOpen || (isTeam && team.forumModeration)}>
+              <Stack.Screen name="forum/[id]" />
             </Stack.Protected>
             <Stack.Protected guard={isTeam && team.attendance}>
               <Stack.Screen name="attendance/[id]" />

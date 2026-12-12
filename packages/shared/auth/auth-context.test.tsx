@@ -200,6 +200,35 @@ test('a profile without terms acceptance still needs onboarding', async () => {
   await waitFor(() => expect(textContentOf(getByTestId('probe'))).toBe('ready|in|player|onboard'));
 });
 
+// RAPP-1061: the Onboarding is the player's. A team member or an entity
+// contact never needs it, whatever her terms column holds; an invited woman
+// still does.
+for (const [role, termsAcceptedAt, expected] of [
+  ['staff', null, 'ok'],
+  ['admin', null, 'ok'],
+  ['staff', '2026-12-01T10:00:00Z', 'ok'],
+  ['entity', null, 'ok'],
+  ['invited', null, 'onboard'],
+] as const) {
+  test(`role ${role} with terms ${termsAcceptedAt === null ? 'empty' : 'accepted'} is "${expected}" (RAPP-1061)`, async () => {
+    const { client } = makeClient({
+      initialSession: { user: { id: 'u1' } },
+      profile: {
+        data: { role, terms_accepted_at: termsAcceptedAt, is_active: true },
+        error: null,
+      },
+    });
+    const { getByTestId } = render(
+      <AuthProvider client={client}>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+    await waitFor(() =>
+      expect(textContentOf(getByTestId('probe'))).toBe(`ready|in|${role}|${expected}`),
+    );
+  });
+}
+
 test('refreshProfile flips the gate after the wizard completes', async () => {
   const { client, state } = makeClient({
     initialSession: { user: { id: 'u-new' } },

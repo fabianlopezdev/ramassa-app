@@ -243,6 +243,12 @@ export interface FormWalkStepProps {
   readonly flowLabel?: string;
   /** Her answers on this screen as she gives them, checked or not. */
   readonly onAnswersChange?: (answers: CustomAnswerDraft) => void;
+  /**
+   * What she gave on this screen, answers, strokes and ticks, each time one
+   * changes (RAPP-1062). Her Onboarding keeps it in her draft at once, so a
+   * system back that skips the screen's Back loses nothing.
+   */
+  readonly onDraftChange?: (draft: FormWalkDraft) => void;
 }
 
 export function FormWalkStep({
@@ -261,6 +267,7 @@ export function FormWalkStep({
   fillText = (text: string) => text,
   flowLabel,
   onAnswersChange,
+  onDraftChange,
 }: FormWalkStepProps) {
   const { t } = useTranslation('onboarding');
   const { language } = useLanguage();
@@ -283,6 +290,21 @@ export function FormWalkStep({
     signatures: signatures.drafted(draft.signatures),
     consents: consents.drafted(draft.consents),
   });
+  // What she gave and who hears it, as of the last render.
+  const given = useRef({ report: onDraftChange, draft: current(answers) });
+  useEffect(() => {
+    given.current = { report: onDraftChange, draft: current(answers) };
+  });
+  // Heard each time an answer, a stroke or a tick changes. Opening the screen
+  // changes nothing, so it is not heard then.
+  const hasOpened = useRef(false);
+  useEffect(() => {
+    if (!hasOpened.current) {
+      hasOpened.current = true;
+      return;
+    }
+    given.current.report?.(given.current.draft);
+  }, [answers, signatures.strokes, consents.ticks]);
 
   return (
     <WizardFrame
@@ -301,6 +323,15 @@ export function FormWalkStep({
         own.continueLabel ?? continueLabelFor(answers) ?? t('continueAction'),
       )}
       isContinueBusy={isSending}
+      // Above the main button, so a failed send is read in full on a small
+      // phone (RAPP-1063). Mounted only while there IS a failure.
+      actionNotice={
+        failure === null ? undefined : (
+          <View testID="custom-form-failed">
+            <FailureNotice code={failure.code} message={failure.message} />
+          </View>
+        )
+      }
       onContinue={() => {
         // The shared checks, as on her Onboarding (RAPP-610).
         // Her document number keeps her document type's check on a form too (RAPP-782).
@@ -351,12 +382,6 @@ export function FormWalkStep({
         {/* The authorization's season documents (RAPP-773). */}
         <FormAttachments attachments={screen.attachments ?? []} />
       </View>
-      {/* Mounted only while there IS a failure, so it never takes a slot in the gap. */}
-      {failure === null ? null : (
-        <View testID="custom-form-failed">
-          <FailureNotice code={failure.code} message={failure.message} />
-        </View>
-      )}
       {footer}
     </WizardFrame>
   );

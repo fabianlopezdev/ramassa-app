@@ -85,7 +85,9 @@ export interface AuthState {
   /**
    * True when the signed-in identity has no completed onboarding: either no
    * profile row yet (every brand-new player) or a profile whose terms were
-   * never accepted (staff-created edge cases). The (app) layout routes on it.
+   * never accepted (staff-created edge cases). Always false for a team member
+   * and an entity contact (RAPP-1061): the Onboarding is the player's. The
+   * phone's (app) layout routes on it; the dashboard does not read it.
    * Deliberately FALSE when the profile lookup failed: "we could not read the
    * profile" is not evidence there is no profile, and mis-routing an onboarded
    * player into the wizard is worse than showing an error.
@@ -198,7 +200,15 @@ export function AuthProvider({ client, children, onError }: AuthProviderProps) {
           );
           setPermissionsLevel(assuranceLevelOf(nextSession));
           setSecondFactorWaived(waived);
-          setNeedsOnboarding(summary === null || summary.termsAcceptedAt === null);
+          // The Onboarding is the player's way in (RAPP-21). A team member or an
+          // entity contact never goes through it, whatever her terms column
+          // holds (RAPP-1061): the team and entity invitations fill it, but an
+          // account made another way (the tester ground) leaves it empty.
+          setNeedsOnboarding(
+            !isTeamMember &&
+              summary?.role !== 'entity' &&
+              (summary === null || summary.termsAcceptedAt === null),
+          );
           setNeedsTermsAcceptance(termsNeeded);
         }
       } catch (error) {

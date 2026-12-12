@@ -88,6 +88,10 @@ export default function ForumPostDetailScreen() {
   const { back } = useRouter();
   const { t } = useTranslation(['forum', 'common']);
   const { user, session } = useAuth();
+  const { area, permissions } = useAccountAccess();
+  // A team member reads the post and its replies here, from a player's card
+  // (RAPP-1067). She answers, reports and edits nothing on this screen.
+  const isTeamReader = area === 'team';
   const languageFontClass = useLanguageFontClass();
   // What players write reads in her app language once translated (RAPP-1038).
   const { language } = useLanguage();
@@ -125,7 +129,7 @@ export default function ForumPostDetailScreen() {
   const createReply = useCreateForumReply(postId);
   const editPost = useEditForumPost(postId);
   const deletePost = useDeleteForumPost(postId);
-  const postingStatus = useOwnForumPostingStatus();
+  const postingStatus = useOwnForumPostingStatus(!isTeamReader);
   const refetchPost = postQuery.refetch;
   const refetchReplies = repliesQuery.refetch;
   const createReplyAsync = createReply.mutateAsync;
@@ -153,14 +157,19 @@ export default function ForumPostDetailScreen() {
   const post = postQuery.data;
   // The post opens onto the wash of its category's colour (RAPP-893).
   const { wash, screenStyle } = useForumPostWash(post?.category_id, styles.screen);
-  useMarkForumPostSeen(post?.id);
+  // Only a player's open counts as seen.
+  useMarkForumPostSeen(isTeamReader ? undefined : post?.id);
   // Who has opened the post (RAPP-1059), for forum moderators only.
-  const canSeeWhoOpened = useAccountAccess().permissions.has('forum.moderate');
+  const canSeeWhoOpened = permissions.has('forum.moderate');
   const isOwnPost =
-    post !== undefined && post.author_id === user?.id && post.visibility === 'visible';
+    !isTeamReader &&
+    post !== undefined &&
+    post.author_id === user?.id &&
+    post.visibility === 'visible';
   const replyMutationCode = createReply.error === null ? null : toAppError(createReply.error).code;
   const postingDisabled = postingStatus.data === true;
-  const canReplyHere = post !== undefined && post.visibility !== 'deleted' && !postingDisabled;
+  const canReplyHere =
+    !isTeamReader && post !== undefined && post.visibility !== 'deleted' && !postingDisabled;
   const isReplyDisabled = !isOnline || postingStatus.isPending;
   const imageSource = useMemo(
     () =>
@@ -365,7 +374,9 @@ export default function ForumPostDetailScreen() {
             flagAccessibilityLabel={t('forum:flagReply')}
             isFlagDisabled={!isOnline}
             onFlag={
-              reply.author_id === user?.id || reply.visibility !== 'visible' ? null : flagReply
+              isTeamReader || reply.author_id === user?.id || reply.visibility !== 'visible'
+                ? null
+                : flagReply
             }
             replyLabel={t('forum:reply')}
             isReplyDisabled={isReplyDisabled}
@@ -381,6 +392,7 @@ export default function ForumPostDetailScreen() {
       highlightedId,
       isOnline,
       isReplyDisabled,
+      isTeamReader,
       language,
       languageFontClass,
       openLinkLabel,
@@ -429,7 +441,7 @@ export default function ForumPostDetailScreen() {
   const isComposerOpen = replyTarget !== null && canReplyHere;
   const threadHead = (
     <PageWidth>
-      {isOnline && !postingDisabled ? null : (
+      {isTeamReader || (isOnline && !postingDisabled) ? null : (
         <View className="gap-sm px-lg pb-md">
           {isOnline ? null : (
             <Text
@@ -468,7 +480,7 @@ export default function ForumPostDetailScreen() {
         openLinkLabel={openLinkLabel}
         flagAccessibilityLabel={t('forum:flagPost')}
         isFlagDisabled={!isOnline}
-        onFlag={isOwnPost || post.visibility !== 'visible' ? null : flagPost}
+        onFlag={isTeamReader || isOwnPost || post.visibility !== 'visible' ? null : flagPost}
         replyLabel={t('forum:reply')}
         isReplyDisabled={isReplyDisabled}
         onReply={
@@ -537,16 +549,6 @@ export default function ForumPostDetailScreen() {
           />
         )}
       </ForumThreadMessage>
-      {canSeeWhoOpened ? (
-        <View className="px-lg pb-md">
-          <SeenBy
-            kind="forumPost"
-            itemId={post.id}
-            publishedAt={post.created_at}
-            hasReachedPlayers
-          />
-        </View>
-      ) : null}
     </PageWidth>
   );
 
@@ -611,6 +613,22 @@ export default function ForumPostDetailScreen() {
               {threadHead}
             </PhotoHero>
           )
+        }
+        // Who has opened the post comes after the whole thread, as on an avís
+        // and a story, so the thread line runs unbroken (RAPP-1067).
+        ListFooterComponent={
+          canSeeWhoOpened ? (
+            <PageWidth>
+              <View className="px-lg pt-lg">
+                <SeenBy
+                  kind="forumPost"
+                  itemId={post.id}
+                  publishedAt={post.created_at}
+                  hasReachedPlayers
+                />
+              </View>
+            </PageWidth>
+          ) : null
         }
         ListEmptyComponent={
           repliesQuery.isPending && repliesQuery.data === undefined ? (

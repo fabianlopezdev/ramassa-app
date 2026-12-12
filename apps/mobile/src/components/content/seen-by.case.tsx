@@ -6,6 +6,7 @@ const PLAYER = '10590000-0000-4000-8000-000000000012';
 const asked: unknown[] = [];
 const openChat = mock(() => undefined);
 let permissions = new Set<string>(['messages.inbox']);
+let audienceCount = 12;
 
 mock.module('@/lib/seen-by', () => ({
   useSeenBy: (kind: string, itemId: string, hasReachedPlayers: boolean) => {
@@ -15,7 +16,7 @@ mock.module('@/lib/seen-by', () => ({
       isError: false,
       data: {
         since: '2026-11-20T12:00:00+00:00',
-        audienceCount: 12,
+        audienceCount,
         seenCount: 7,
         notSeen: [{ participantId: PLAYER, fullName: 'Berta Real' }],
       },
@@ -89,6 +90,21 @@ test('a forum post uses its own words, and no chat shows without the inbox (RAPP
   expect(card).toContain('notSeenTitlePost');
   expect(view.queryByTestId(`not-seen-chat-${PLAYER}`)).toBeNull();
   view.unmount();
+});
+
+test('nothing shows when the thing reached no counted player (RAPP-1067)', () => {
+  audienceCount = 0;
+  const view = render(
+    <SeenBy
+      kind="forumPost"
+      itemId="post"
+      publishedAt="2026-11-01T09:00:00+00:00"
+      hasReachedPlayers
+    />,
+  );
+  expect(view.queryByTestId('seen-by')).toBeNull();
+  view.unmount();
+  audienceCount = 12;
 });
 
 test('nothing shows before the thing has reached players', () => {
