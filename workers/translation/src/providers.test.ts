@@ -133,6 +133,124 @@ describe('translation provider contract', () => {
     }
   });
 
+  test("every DeepL request says the team is a women's team, in the source language", async () => {
+    const requestBodies: Record<string, unknown>[] = [];
+    const provider = createDeepLTranslationProvider({
+      apiKey: 'deepl-key:fx',
+      costPerMillionCharactersUsd: 0,
+      fetchImplementation: async (_input, init) => {
+        requestBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return Response.json({
+          translations: [{ detected_source_language: 'CA', text: 'Text', billed_characters: 4 }],
+        });
+      },
+    });
+
+    await provider.translate({ text: 'Les companyes', from: 'ca', to: ['es', 'fr', 'en'] });
+    expect(requestBodies).toHaveLength(3);
+    for (const body of requestBodies) {
+      expect(body.context).toBe(
+        "Text de l'app d'un equip de futbol femení. L'escriuen i el llegeixen les dones de l'equip: les jugadores i les seves companyes.",
+      );
+      const instructions = body.custom_instructions as string[];
+      expect(instructions.length).toBeGreaterThan(0);
+      expect(instructions.length).toBeLessThanOrEqual(10);
+      expect(instructions.every((instruction) => instruction.length <= 300)).toBe(true);
+      expect(instructions.join(' ')).toContain('feminine');
+    }
+
+    // Each source language gets a context written in that language.
+    const contexts = new Set<unknown>();
+    for (const source of ['ca', 'es', 'en', 'fr', 'ar', 'fa'] as const) {
+      requestBodies.length = 0;
+      await provider.translate({ text: 'Text', from: source, to: [source === 'ca' ? 'es' : 'ca'] });
+      expect(typeof requestBodies[0]?.context).toBe('string');
+      contexts.add(requestBodies[0]?.context);
+    }
+    expect(contexts.size).toBe(6);
+  });
+
+  test('a DeepL refusal of the custom instructions still translates, with the context alone', async () => {
+    for (const refusedStatus of [400, 403]) {
+      const requestBodies: Record<string, unknown>[] = [];
+      const provider = createDeepLTranslationProvider({
+        apiKey: 'deepl-key:fx',
+        costPerMillionCharactersUsd: 0,
+        fetchImplementation: async (_input, init) => {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          requestBodies.push(body);
+          if ('custom_instructions' in body) {
+            return Response.json({ message: 'Bad request' }, { status: refusedStatus });
+          }
+          return Response.json({
+            translations: [
+              { detected_source_language: 'CA', text: 'Las compañeras', billed_characters: 13 },
+            ],
+          });
+        },
+      });
+
+      const result = await provider.translate({ text: 'Les companyes', from: 'ca', to: ['es'] });
+      expect(result.translations).toEqual({ es: 'Las compañeras' });
+      expect(requestBodies).toHaveLength(2);
+      expect(requestBodies[0]?.custom_instructions).toBeDefined();
+      expect(requestBodies[1]?.custom_instructions).toBeUndefined();
+      expect(requestBodies[1]?.context).toBe(requestBodies[0]?.context);
+      expect(requestBodies[1]?.source_lang).toBe('CA');
+      expect(requestBodies[1]?.target_lang).toBe('ES');
+    }
+  });
+
+  test('DeepL is asked only once when it accepts the custom instructions or fails otherwise', async () => {
+    for (const status of [200, 429, 456, 500]) {
+      let requestCount = 0;
+      const provider = createDeepLTranslationProvider({
+        apiKey: 'deepl-key',
+        costPerMillionCharactersUsd: 0,
+        fetchImplementation: async () => {
+          requestCount += 1;
+          return status === 200
+            ? Response.json({
+                translations: [
+                  { detected_source_language: 'CA', text: 'Hola', billed_characters: 4 },
+                ],
+              })
+            : new Response('Refused', { status });
+        },
+      });
+
+      await provider.translate({ text: 'Hola', from: 'ca', to: ['es'] }).catch(() => undefined);
+      expect(requestCount).toBe(1);
+    }
+  });
+
+  test("English keeps its DeepL codes with the women's team context added", async () => {
+    const requestBodies: Record<string, unknown>[] = [];
+    const provider = createDeepLTranslationProvider({
+      apiKey: 'deepl-key',
+      costPerMillionCharactersUsd: 0,
+      fetchImplementation: async (_input, init) => {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        requestBodies.push(body);
+        if ('custom_instructions' in body) {
+          return new Response('Bad request', { status: 400 });
+        }
+        return Response.json({
+          translations: [{ detected_source_language: 'EN', text: 'Text', billed_characters: 4 }],
+        });
+      },
+    });
+
+    await provider.translate({ text: 'Teammates', from: 'en', to: ['es'] });
+    await provider.translate({ text: 'Companyes', from: 'ca', to: ['en'] });
+    expect(requestBodies.map((body) => [body.source_lang, body.target_lang])).toEqual([
+      ['EN', 'ES'],
+      ['EN', 'ES'],
+      ['CA', 'EN-GB'],
+      ['CA', 'EN-GB'],
+    ]);
+  });
+
   test('the optional hybrid routes only configured fallback languages to Claude', async () => {
     const deepLTargets: string[][] = [];
     const claudeTargets: string[][] = [];
@@ -185,6 +303,36 @@ describe('provider response validation', () => {
     } catch (error) {
       expect(isAppError(error) && error.code).toBe('TRANSLATION-2');
     }
+  });
+
+  test("the Claude request says the team is a women's team and asks for the feminine", async () => {
+    let requestBody: Record<string, unknown> = {};
+    const provider = createClaudeTranslationProvider({
+      apiKey: 'claude-key',
+      model: 'claude-haiku-4-5-20251001',
+      inputCostPerMillionTokensUsd: 1,
+      outputCostPerMillionTokensUsd: 5,
+      fetchImplementation: async (_input, init) => {
+        requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return Response.json({
+          content: [{ type: 'text', text: '{"es":"Las compañeras"}' }],
+          usage: { input_tokens: 100, output_tokens: 20 },
+        });
+      },
+    });
+
+    await provider.translate({ text: 'Les companyes', from: 'ca', to: ['es'] });
+    const system = String(requestBody.system);
+    expect(system).toContain("women's football team");
+    expect(system).toContain('A feminine form in the source stays feminine in the translation.');
+    expect(system).toContain(
+      'When the source is gender neutral and the target language must choose a gender for a group of people, choose the feminine form.',
+    );
+    expect(system).toContain('Preserve names, dates, formatting, tone, and meaning.');
+    expect(system).toContain('Return only the requested JSON object.');
+    expect(requestBody.messages).toEqual([
+      { role: 'user', content: JSON.stringify({ from: 'ca', to: ['es'], text: 'Les companyes' }) },
+    ]);
   });
 
   test('Claude structured output is parsed and costed without logging content', async () => {
