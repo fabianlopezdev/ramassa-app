@@ -117,6 +117,14 @@ test('the shared pieces carry the relief', () => {
   // A row that marks attendance and a photo that opens are raised surfaces,
   // and the two dialogs answer with the shared buttons.
   expect(read('components/attendance/attendance-row.tsx')).toContain('<SelectionChoiceSurface');
+  // Its card button and punctuality choices take their 44 point touch from
+  // the tested sizes (RAPP-1065).
+  expect(read('components/attendance/attendance-row.tsx')).toContain(
+    'hitSlop={sizes.cardButtonHitSlop}',
+  );
+  expect(read('components/attendance/attendance-row.tsx')).toContain(
+    'hitSlop={sizes.punctualityHitSlop}',
+  );
   expect(read('components/gallery/gallery-tile.tsx')).toContain('<SelectionChoiceSurface');
   expect(read('components/push-permission-rationale.tsx')).toContain('<RaisedActionButton');
   expect(read('app/(app)/profile-delete-data.tsx')).toContain('<RaisedActionButton');
