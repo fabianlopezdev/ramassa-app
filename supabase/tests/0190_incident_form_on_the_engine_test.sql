@@ -46,8 +46,8 @@ select is(
   0, 'and every preset that holds mentoring.manage holds incidents.manage');
 select results_eq(
   $$ select area, sort_order from public.permissions where code = 'incidents.manage' $$,
-  $$ values ('community', (select sort_order + 1 from public.permissions where code = 'mentoring.manage')) $$,
-  'incidents.manage is a community permission, right after mentoring.manage');
+  $$ values ('community', (select sort_order + 1 from public.permissions where code = 'mentoring.manage_assigned')) $$,
+  'incidents.manage is a community permission, right after the two mentoring permissions (RAPP-1045)');
 select results_eq(
   $$ select builtin_key from public.permission_preset_defaults
       where permission_code = 'incidents.manage' order by builtin_key $$,

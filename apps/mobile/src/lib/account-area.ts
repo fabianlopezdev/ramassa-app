@@ -16,7 +16,7 @@
  * still crosses the database's permission checks.
  */
 import type { PermissionCode } from '@ramassa/shared/permissions';
-import { PERMISSION_CATALOG } from '@ramassa/shared/permissions';
+import { canHandleMentoring, PERMISSION_CATALOG } from '@ramassa/shared/permissions';
 import type { AppRole } from '@ramassa/shared/schemas';
 import { contentKinds, teamAreas, teamHome } from './team-shell';
 
@@ -201,7 +201,8 @@ export function teamScreens(permissions: ReadonlySet<PermissionCode>): {
     auditLog: permissions.has('audit.view'),
     staff: permissions.has('team.manage'),
     impact: permissions.has('impact.view'),
-    mentoring: permissions.has('mentoring.manage'),
+    // A coordinator, or a mentor with her own requests (RAPP-1045).
+    mentoring: canHandleMentoring(permissions),
     // The incidents players report (RAPP-973): their own permission, and only it.
     incidents: permissions.has('incidents.manage'),
     messages: permissions.has('messages.inbox'),

@@ -444,5 +444,16 @@
     "noAnswers": "لا توجد إجابات بعد.",
     "player": "اللاعبة",
     "answeredAt": "تاريخ الإجابة"
+  },
+  "team": {
+    "preset": {
+      "mentor": "مرشدة"
+    }
+  },
+  "permissions": {
+    "mentoring_manage_assigned": {
+      "label": "الإرشاد المعيَّن",
+      "description": "عرض طلبات الإرشاد المعيّنة لهذا الشخص فقط وجدولتها، بما في ذلك موضوعها الخاص."
+    }
   }
 }

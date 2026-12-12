@@ -57,6 +57,7 @@
   "adminRequestDetail": "Participant private note",
   "adminSchedule": "Appointment date and time",
   "adminAssignee": "Assigned staff member",
+  "adminAssignAction": "Assign",
   "adminStaffNotes": "Private staff notes (optional)",
   "adminScheduleAction": "Schedule and notify",
   "adminRescheduleAction": "Update and notify",

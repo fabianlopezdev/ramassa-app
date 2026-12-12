@@ -58,14 +58,14 @@ describe('permission catalog parity', () => {
     ]);
   });
 
-  test('the Coach, Staff and Onboarding design product defaults match the code', () => {
+  test('the Coach, Staff, Onboarding design and Mentora product defaults match the code', () => {
     // Later migrations add defaults in their own block (RAPP-305), so the rows
     // of every migration's block count, compared in catalog order.
     const rows = allMigrations.flatMap((sql) =>
       sql.includes('-- permission-preset-defaults:start')
         ? [
             ...block('permission-preset-defaults', sql).matchAll(
-              /\('(coach|staff|onboarding_design)', '([a-z_.]+)'\)/g,
+              /\('(coach|staff|onboarding_design|mentor)', '([a-z_.]+)'\)/g,
             ),
           ]
         : [],
@@ -82,6 +82,14 @@ describe('permission catalog parity', () => {
     expect(fromSql('onboarding_design')).toEqual(
       inCatalogOrder(BUILTIN_PRESET_DEFAULTS.onboarding_design),
     );
+    expect(fromSql('mentor')).toEqual(inCatalogOrder(BUILTIN_PRESET_DEFAULTS.mentor));
+  });
+
+  test("Mentora holds only the mentor's own requests, and no other profile holds them (RAPP-1045)", () => {
+    expect(BUILTIN_PRESET_DEFAULTS.mentor).toEqual(['mentoring.manage_assigned']);
+    for (const preset of ['coach', 'staff', 'onboarding_design'] as const) {
+      expect(BUILTIN_PRESET_DEFAULTS[preset]).not.toContain('mentoring.manage_assigned');
+    }
   });
 
   test('Onboarding design holds exactly the onboarding and the test players (RAPP-615)', () => {

@@ -56,6 +56,9 @@ export const PERMISSION_CATALOG = [
   { code: 'gallery.moderate', area: 'community' },
   { code: 'messages.inbox', area: 'community' },
   { code: 'mentoring.manage', area: 'community' },
+  // The mentoring requests assigned to her and nothing else (RAPP-1045): a mentor
+  // from outside the club's team lists, opens and schedules her own requests.
+  { code: 'mentoring.manage_assigned', area: 'community' },
   // Read the incidents players report and close them (RAPP-973). Staff and Admin by default.
   { code: 'incidents.manage', area: 'community' },
   { code: 'feedback.view', area: 'community' },
@@ -81,7 +84,13 @@ export const PERMISSION_CATALOG = [
 
 export type PermissionCode = (typeof PERMISSION_CATALOG)[number]['code'];
 
-export const BUILTIN_PRESET_KEYS = ['coach', 'staff', 'admin', 'onboarding_design'] as const;
+export const BUILTIN_PRESET_KEYS = [
+  'coach',
+  'staff',
+  'admin',
+  'onboarding_design',
+  'mentor',
+] as const;
 
 export type BuiltinPresetKey = (typeof BUILTIN_PRESET_KEYS)[number];
 
@@ -116,6 +125,12 @@ const STAFF_DEFAULT_EXTRAS: readonly PermissionCode[] = [
   'impact.view',
 ];
 
+/**
+ * The narrow mentor permission belongs to the Mentora profile (RAPP-1045).
+ * Staff holds the full `mentoring.manage`, which already reaches every request.
+ */
+const STAFF_DEFAULT_LEFT_OUT: readonly PermissionCode[] = ['mentoring.manage_assigned'];
+
 /** The product defaults that "Restore default" brings back. */
 export const BUILTIN_PRESET_DEFAULTS: Readonly<
   Record<BuiltinPresetKey, readonly PermissionCode[]>
@@ -130,13 +145,16 @@ export const BUILTIN_PRESET_DEFAULTS: Readonly<
   ],
   staff: PERMISSION_CATALOG.filter(
     (permission) =>
-      STAFF_DEFAULT_AREAS.includes(permission.area) ||
+      (STAFF_DEFAULT_AREAS.includes(permission.area) &&
+        !STAFF_DEFAULT_LEFT_OUT.includes(permission.code)) ||
       STAFF_DEFAULT_EXTRAS.includes(permission.code),
   ).map((permission) => permission.code),
   admin: PERMISSION_CATALOG.map((permission) => permission.code),
   // The onboarding design sandbox (RAPP-615): the onboarding settings and the
   // test players, nothing else.
   onboarding_design: ['test_players.manage', 'onboarding.design'],
+  // An outside mentor (RAPP-1045): the mentoring requests assigned to her, nothing else.
+  mentor: ['mentoring.manage_assigned'],
 };
 
 /** The two permissions of the onboarding design role (RAPP-615). */

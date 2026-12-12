@@ -12,16 +12,19 @@ import { supabase } from '@/lib/supabase';
 import { useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@ramassa/shared/auth';
 import { toAppError } from '@ramassa/shared/errors';
 import {
+  assignMentoringRequest,
   completeMentoringRequest,
   scheduleMentoringRequest,
   summarizeMentoringTopics,
+  type MentoringStaffMember,
   type MentoringStatus,
   type MentoringTopic,
   type StaffMentoringRequest,
 } from '@ramassa/shared/mentoring';
-import type { ConversationStaffMember } from '@ramassa/shared/messaging';
+import { canAssignMentoring } from '@ramassa/shared/permissions';
 
 const topicKey: Readonly<Record<MentoringTopic, string>> = {
   personal_development: 'topicPersonalDevelopment',
@@ -58,10 +61,14 @@ export function StaffMentoringQueue({
   staff,
 }: {
   readonly requests: readonly StaffMentoringRequest[];
-  readonly staff: readonly ConversationStaffMember[];
+  /** Who a request can be given to; a mentor reads only herself (RAPP-1045). */
+  readonly staff: readonly MentoringStaffMember[];
 }) {
   const { t, i18n } = useTranslation('mentoring');
   const router = useRouter();
+  // A coordinator gives an open request to a mentor before it has a date (RAPP-1045).
+  const { permissions } = useAuth();
+  const mayAssign = canAssignMentoring(permissions);
   const [drafts, setDrafts] = useState<Readonly<Record<string, ScheduleDraft>>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -114,6 +121,22 @@ export function StaffMentoringQueue({
         scheduledAt: new Date(draft.scheduledAt).toISOString(),
         assignedStaffId: draft.assignedStaffId,
         staffNotes: draft.staffNotes,
+      });
+      await router.invalidate();
+    } catch (error) {
+      setErrorCode(toAppError(error).code);
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const assign = async (request: StaffMentoringRequest) => {
+    setSavingId(request.id);
+    setErrorCode(null);
+    try {
+      await assignMentoringRequest(supabase, {
+        requestId: request.id,
+        assignedStaffId: draftFor(request).assignedStaffId,
       });
       await router.invalidate();
     } catch (error) {
@@ -287,6 +310,20 @@ export function StaffMentoringQueue({
                                   : 'adminScheduleAction',
                               )}
                         </Button>
+                        {mayAssign && request.status === 'requested' ? (
+                          <Button
+                            data-testid={`mentoring-assign-${request.id}`}
+                            variant="outline"
+                            disabled={
+                              isSaving ||
+                              draft.assignedStaffId.length === 0 ||
+                              draft.assignedStaffId === request.assignedStaffId
+                            }
+                            onClick={() => void assign(request)}
+                          >
+                            {t('adminAssignAction')}
+                          </Button>
+                        ) : null}
                         {request.status === 'scheduled' ? (
                           <Button
                             data-testid={`mentoring-complete-${request.id}`}

@@ -15,12 +15,23 @@
  *
  * A pure function, like `resolveRouteAccess`, so the whole URL table is tested
  * without a router.
+ *
+ * An outside mentor (RAPP-1045) is the other narrow profile: a person whose
+ * only access is `mentoring.manage_assigned` reaches the Mentoria page and her
+ * own account page, and every other admin URL sends her to Mentoria. The
+ * database shows her only the requests assigned to her
+ * (`private.may_handle_mentoring_request`) and no real player's rows
+ * (`private.limited_to_test_players`).
  */
 
 import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
-import { isLimitedToTestPlayers, type PermissionCode } from '@ramassa/shared/permissions';
+import {
+  isLimitedToAssignedMentoring,
+  isLimitedToTestPlayers,
+  type PermissionCode,
+} from '@ramassa/shared/permissions';
 
-export type DesignRoleLanding = '/onboarding' | '/participants';
+export type DesignRoleLanding = '/onboarding' | '/participants' | '/mentoring';
 
 const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -88,6 +99,11 @@ function isOnDemandFormPath(pathname: string): boolean {
   );
 }
 
+/** The mentoring queue (RAPP-1045). The form players fill in stays closed to her. */
+function isMentoringQueuePath(pathname: string): boolean {
+  return pathname === '/mentoring' || pathname === '/mentoring/';
+}
+
 /** Dades de les jugadores (RAPP-650, RAPP-654) and Dades legals (RAPP-699). */
 function isProfileLayoutPath(pathname: string): boolean {
   return ['/profile-layout', '/legal-data'].some(
@@ -96,6 +112,7 @@ function isProfileLayoutPath(pathname: string): boolean {
 }
 
 export function designRoleLanding(permissions: ReadonlySet<PermissionCode>): DesignRoleLanding {
+  if (isLimitedToAssignedMentoring(permissions)) return '/mentoring';
   return permissions.has('onboarding.design') ? '/onboarding' : '/participants';
 }
 
@@ -104,6 +121,12 @@ export function designRoleRedirect(
   pathname: string,
   permissions: ReadonlySet<PermissionCode>,
 ): DesignRoleLanding | null {
+  // An outside mentor: her requests and her account (RAPP-1045).
+  if (isLimitedToAssignedMentoring(permissions)) {
+    return isOwnAccountPath(pathname) || isMentoringQueuePath(pathname)
+      ? null
+      : designRoleLanding(permissions);
+  }
   if (!isLimitedToTestPlayers(permissions)) return null;
   if (isOwnAccountPath(pathname)) return null;
   if (permissions.has('onboarding.design') && isOnboardingPath(pathname)) return null;

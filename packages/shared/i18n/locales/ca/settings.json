@@ -109,6 +109,7 @@
       "staff": "Equip tècnic",
       "admin": "Administració",
       "onboarding_design": "Disseny de l'onboarding",
+      "mentor": "Mentora",
       "custom": "Personalitzat"
     }
   },
@@ -228,6 +229,10 @@
     "mentoring_manage": {
       "label": "Mentoria",
       "description": "Veure les sol·licituds de mentoria, també el tema privat, i escriure les notes de l'equip."
+    },
+    "mentoring_manage_assigned": {
+      "label": "Mentoria assignada",
+      "description": "Veure i programar només les sol·licituds de mentoria assignades a aquesta persona, també el tema privat."
     },
     "incidents_manage": {
       "label": "Incidents",

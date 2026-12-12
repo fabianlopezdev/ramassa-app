@@ -218,6 +218,17 @@ describe('moreGroups (RAPP-796)', () => {
     ]);
   });
 
+  test('an outside mentor opens Mentoria, and no player preview (RAPP-1045)', () => {
+    expect(titles(codes('mentoring.manage_assigned'))).toEqual([
+      ['players', ['mentoring']],
+      ['app', ['settings', 'signOut']],
+    ]);
+    expect(titles(codes('mentoring.manage_assigned', 'messages.inbox')).at(-1)).toEqual([
+      'app',
+      ['preview', 'settings', 'signOut'],
+    ]);
+  });
+
   test('each entry keeps its own permission rule', () => {
     expect(titles(codes('equipment.handover'))).toHaveLength(1);
     expect(titles(codes('equipment.items'))[0]).toEqual(['field', ['stock']]);

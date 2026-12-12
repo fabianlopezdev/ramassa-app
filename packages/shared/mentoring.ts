@@ -293,6 +293,52 @@ export async function scheduleMentoringRequest(
   if (error) databaseFailure(error.message);
 }
 
+/** A team member a request can be given to (RAPP-1045). */
+export interface MentoringStaffMember {
+  readonly id: string;
+  readonly firstName: string;
+  readonly lastName: string;
+}
+
+const mentoringStaffRowSchema = z.object({
+  id: z.uuid(),
+  first_name: z.string(),
+  last_name: z.string(),
+});
+
+/**
+ * Who a request can be given to: the team members who hold a mentoring
+ * permission. A mentor reads only herself, so she schedules for herself.
+ */
+export async function fetchMentoringStaff(
+  client: RpcClient,
+  signal?: AbortSignal,
+): Promise<readonly MentoringStaffMember[]> {
+  let query = client.rpc('list_mentoring_staff');
+  if (signal !== undefined) query = query.abortSignal(signal);
+  const { data, error } = await query;
+  if (error) databaseFailure(error.message);
+  return z
+    .array(mentoringStaffRowSchema)
+    .parse(data ?? [])
+    .map((row) => ({ id: row.id, firstName: row.first_name, lastName: row.last_name }));
+}
+
+/**
+ * Gives an open request to a team member who takes mentoring, before it has a
+ * date (RAPP-1045). Coordinators only; the database refuses anyone else.
+ */
+export async function assignMentoringRequest(
+  client: RpcClient,
+  input: { readonly requestId: string; readonly assignedStaffId: string },
+): Promise<void> {
+  const { error } = await client.rpc('assign_mentoring_request', {
+    p_request_id: z.uuid().parse(input.requestId),
+    p_assigned_staff_id: z.uuid().parse(input.assignedStaffId),
+  });
+  if (error) databaseFailure(error.message);
+}
+
 export async function completeMentoringRequest(
   client: RpcClient,
   requestId: string,
