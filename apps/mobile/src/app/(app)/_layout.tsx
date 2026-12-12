@@ -42,6 +42,9 @@ const hiddenHeaderScreenOptions = { headerShown: false } as const;
 // Her signature is a drag across the screen, which iOS would read as swipe back
 // and close the handover. The screen has its own Back button (RAPP-249).
 const noSwipeBackOptions = { gestureEnabled: false, fullScreenGestureEnabled: false } as const;
+// A form staff build may hold a signature (RAPP-1062): only the swipe from the
+// screen's edge goes back, so drawing it never closes the form.
+const edgeSwipeBackOptions = { fullScreenGestureEnabled: false } as const;
 // A gallery photo opens over its item screen on black and fades in and out;
 // the lightbox closes itself on a drag or its close button (RAPP-913).
 const photoLightboxOptions = { presentation: 'transparentModal', animation: 'fade' } as const;
@@ -357,7 +360,7 @@ function AppNavigator() {
               <Stack.Screen name="feedback/index" />
               {/* Reportar un incident (RAPP-973): her reports, and the form walked to send one. */}
               <Stack.Screen name="incident/index" />
-              <Stack.Screen name="incident/new" />
+              <Stack.Screen name="incident/new" options={edgeSwipeBackOptions} />
               <Stack.Screen name="survey/[id]" />
               {/* A survey on the form engine (RAPP-929): a signature-free walk, so swipe back stays. */}
               <Stack.Screen name="survey-form/[responseId]" />

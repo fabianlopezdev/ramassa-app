@@ -243,6 +243,12 @@ export interface FormWalkStepProps {
   readonly flowLabel?: string;
   /** Her answers on this screen as she gives them, checked or not. */
   readonly onAnswersChange?: (answers: CustomAnswerDraft) => void;
+  /**
+   * What she gave on this screen, answers, strokes and ticks, each time one
+   * changes (RAPP-1062). Her Onboarding keeps it in her draft at once, so a
+   * system back that skips the screen's Back loses nothing.
+   */
+  readonly onDraftChange?: (draft: FormWalkDraft) => void;
 }
 
 export function FormWalkStep({
@@ -261,6 +267,7 @@ export function FormWalkStep({
   fillText = (text: string) => text,
   flowLabel,
   onAnswersChange,
+  onDraftChange,
 }: FormWalkStepProps) {
   const { t } = useTranslation('onboarding');
   const { language } = useLanguage();
@@ -283,6 +290,21 @@ export function FormWalkStep({
     signatures: signatures.drafted(draft.signatures),
     consents: consents.drafted(draft.consents),
   });
+  // What she gave and who hears it, as of the last render.
+  const given = useRef({ report: onDraftChange, draft: current(answers) });
+  useEffect(() => {
+    given.current = { report: onDraftChange, draft: current(answers) };
+  });
+  // Heard each time an answer, a stroke or a tick changes. Opening the screen
+  // changes nothing, so it is not heard then.
+  const hasOpened = useRef(false);
+  useEffect(() => {
+    if (!hasOpened.current) {
+      hasOpened.current = true;
+      return;
+    }
+    given.current.report?.(given.current.draft);
+  }, [answers, signatures.strokes, consents.ticks]);
 
   return (
     <WizardFrame

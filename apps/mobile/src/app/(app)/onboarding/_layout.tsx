@@ -49,7 +49,10 @@ import { fetchMyTestScenarioStamp } from '@ramassa/shared/participants';
 import { fetchOwnProfile } from '@ramassa/shared/profile';
 import type { LanguageCode } from '@ramassa/shared/schemas';
 
-const hiddenHeaderScreenOptions = { headerShown: false } as const;
+// iOS 26 turns every screen into a back swipe by default. Her signature is a
+// sideways drag on several steps, which it read as Back (RAPP-1062), so only
+// the swipe from the screen's edge goes back here.
+const wizardScreenOptions = { headerShown: false, fullScreenGestureEnabled: false } as const;
 
 /**
  * Staff's Ask or Don't ask on their questions for her (RAPP-643). It never
@@ -111,9 +114,10 @@ function seedWizardDraft(intake: WizardIntake, language: LanguageCode): void {
 /**
  * The wizard's own stack (RAPP-21). Native headers OFF for every step: the
  * frames render their own header (RAPP-93/94, the native one vanishes under
- * RTL on Android). Steps are pushed so the platform back gesture works, but
- * data safety never depends on it: every screen persists its draft on
- * Continue AND on Back.
+ * RTL on Android). Steps are pushed so the platform back gesture works (from
+ * the screen's edge only, RAPP-1062), but data safety never depends on it:
+ * every screen persists its draft on Continue AND on Back, and her strokes
+ * and ticks as she gives them.
  *
  * Before any step mounts, it loads what is already known about her (RAPP-300)
  * and seeds the draft, so each screen opens with staff answers in place and
@@ -245,7 +249,7 @@ function OnboardingScreens() {
     <WizardIntakeProvider intake={intake.data}>
       {/* Staff wording of the built-in screens (RAPP-612), read by every frame. */}
       <ScreenWordingProvider catalog={intake.data.catalog} language={language}>
-        <Stack screenOptions={hiddenHeaderScreenOptions} />
+        <Stack screenOptions={wizardScreenOptions} />
       </ScreenWordingProvider>
     </WizardIntakeProvider>
   );
