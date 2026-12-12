@@ -56,6 +56,31 @@ describe('resolveAccountArea', () => {
     );
   });
 
+  // RAPP-1061: a team member whose terms column is empty landed in the
+  // player's Onboarding. Her role decides first, whatever the flag says.
+  test('a team member never enters the Onboarding, with or without terms', () => {
+    for (const role of ['staff', 'admin'] as const) {
+      for (const needsOnboarding of [true, false]) {
+        expect(resolveAccountArea({ role, needsOnboarding, remembered: null })).toBe('team');
+      }
+    }
+  });
+
+  test('an entity contact never enters the Onboarding', () => {
+    expect(resolveAccountArea({ role: 'entity', needsOnboarding: true, remembered: null })).toBe(
+      'entity',
+    );
+  });
+
+  test('a player without terms and an invited woman still go to the Onboarding', () => {
+    expect(resolveAccountArea({ role: 'player', needsOnboarding: true, remembered: null })).toBe(
+      'onboarding',
+    );
+    expect(resolveAccountArea({ role: 'invited', needsOnboarding: true, remembered: null })).toBe(
+      'onboarding',
+    );
+  });
+
   test('an unchecked account uses what this device remembers, offline', () => {
     expect(
       resolveAccountArea({
