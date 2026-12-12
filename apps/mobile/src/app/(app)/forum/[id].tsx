@@ -549,16 +549,6 @@ export default function ForumPostDetailScreen() {
           />
         )}
       </ForumThreadMessage>
-      {canSeeWhoOpened ? (
-        <View className="px-lg pb-md">
-          <SeenBy
-            kind="forumPost"
-            itemId={post.id}
-            publishedAt={post.created_at}
-            hasReachedPlayers
-          />
-        </View>
-      ) : null}
     </PageWidth>
   );
 
@@ -623,6 +613,22 @@ export default function ForumPostDetailScreen() {
               {threadHead}
             </PhotoHero>
           )
+        }
+        // Who has opened the post comes after the whole thread, as on an avís
+        // and a story, so the thread line runs unbroken (RAPP-1067).
+        ListFooterComponent={
+          canSeeWhoOpened ? (
+            <PageWidth>
+              <View className="px-lg pt-lg">
+                <SeenBy
+                  kind="forumPost"
+                  itemId={post.id}
+                  publishedAt={post.created_at}
+                  hasReachedPlayers
+                />
+              </View>
+            </PageWidth>
+          ) : null
         }
         ListEmptyComponent={
           repliesQuery.isPending && repliesQuery.data === undefined ? (

@@ -78,6 +78,15 @@ export async function fetchSeenBy(client: Client, kind: SeenByKind, id: string):
 }
 
 /**
+ * Whether the thing reached any player the record counts. A thing that reached
+ * nobody counted (it came before the record started, or before any player
+ * joined) shows no count at all, since "0 of 0" reads as a fault (RAPP-1067).
+ */
+export function hasSeenByAudience(seenBy: Pick<SeenBy, 'audienceCount'>): boolean {
+  return seenBy.audienceCount > 0;
+}
+
+/**
  * Whether the thing reached players before its opens were recorded, so the
  * team is told that the count starts later than the thing.
  */

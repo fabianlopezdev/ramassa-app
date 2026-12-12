@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { fetchSeenBy, isPublishedBeforeSeenRecord, type SeenByKind } from './seen-by';
+import {
+  fetchSeenBy,
+  hasSeenByAudience,
+  isPublishedBeforeSeenRecord,
+  type SeenByKind,
+} from './seen-by';
 
 const ITEM = '10480000-0000-4000-8048-000000000002';
 const PLAYER = '10480000-0000-4000-8000-000000000013';
@@ -68,6 +73,11 @@ describe('who has opened an avís, a story or a forum post (RAPP-1048, RAPP-1059
     const asked = { value: null as unknown };
     await expect(fetchSeenBy(answeringClient(asked), 'story', 'not-an-id')).rejects.toThrow();
     expect(asked.value).toBeNull();
+  });
+
+  test('a thing that reached no counted player has no count to show (RAPP-1067)', () => {
+    expect(hasSeenByAudience({ audienceCount: 0 })).toBe(false);
+    expect(hasSeenByAudience({ audienceCount: 1 })).toBe(true);
   });
 
   test('a thing published before the record started is told apart', () => {

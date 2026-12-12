@@ -75,3 +75,15 @@ test('a story and a forum post use the words that agree with them (RAPP-1059)', 
   expect(postDialog.textContent).toContain('No la han abierto');
   post.unmount();
 });
+
+test('a thing that reached no counted player shows no count (RAPP-1067)', () => {
+  const view = withI18n(
+    <SeenByDialog
+      kind="forumPost"
+      seenBy={{ ...seenBy, audienceCount: 0, seenCount: 0, notSeen: [] }}
+      publishedAt="2026-11-01T09:00:00+00:00"
+      onOpenChat={null}
+    />,
+  );
+  expect(view.queryByTestId('seen-by')).toBeNull();
+});

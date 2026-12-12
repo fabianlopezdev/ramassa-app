@@ -62,5 +62,8 @@ describe('a team member reads a forum post without writing in it (RAPP-1067)', (
     // "Vist per N de M", the shared piece of an avís and a story.
     expect(source).toContain('<SeenBy');
     expect(source).toContain('kind="forumPost"');
+    // After the whole thread, as on an avís and a story: the thread line runs unbroken.
+    expect(source).toMatch(/ListFooterComponent=\{\s*canSeeWhoOpened \?[\s\S]*?<SeenBy/);
+    expect(source.match(/<SeenBy/g)).toHaveLength(1);
   });
 });
