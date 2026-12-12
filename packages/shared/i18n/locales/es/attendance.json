@@ -14,6 +14,7 @@
   "offlineQueued": "Las marcas se guardan en este dispositivo y se sincronizan automáticamente cuando vuelvas a conectarte.",
   "summary": "{{marked}} de {{expected}} marcadas",
   "signedUp": "Inscripción confirmada",
+  "notSignedUp": "Sin inscripción",
   "statusUnmarked": "Sin marcar",
   "statusPresent": "Presente",
   "statusAbsent": "Ausente",

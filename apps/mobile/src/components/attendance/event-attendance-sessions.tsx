@@ -9,6 +9,7 @@ import { AttendanceOccurrenceRow } from '@/components/attendance/attendance-occu
 import { FailureNotice } from '@/components/error-code-line';
 import { SectionTitle } from '@/components/layout/screen-section';
 import { useEventAttendanceSessions } from '@/lib/attendance';
+import { sessionStartFormatter } from '@/lib/session-start-format';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
@@ -16,8 +17,6 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { AttendanceOverviewState } from '@ramassa/shared/attendance';
 import { getErrorMessageKey, toAppError } from '@ramassa/shared/errors';
-import { MADRID_TIME_ZONE } from '@ramassa/shared/events';
-import { DEFAULT_LANGUAGE } from '@ramassa/shared/i18n';
 
 const STATE_KEYS: Record<
   AttendanceOverviewState,
@@ -36,12 +35,7 @@ export function EventAttendanceSessions({ eventId }: { readonly eventId: string 
   const { push } = useRouter();
   const sessions = useEventAttendanceSessions(eventId);
   const format = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.resolvedLanguage ?? DEFAULT_LANGUAGE, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: MADRID_TIME_ZONE,
-      }),
+    () => sessionStartFormatter(i18n.resolvedLanguage),
     [i18n.resolvedLanguage],
   );
   const open = useCallback((id: string) => push(`/attendance/${id}`), [push]);

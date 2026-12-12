@@ -3,8 +3,9 @@ import { SelectionChoiceSurface } from '@/components/forms/selection-choice-surf
 import { Icon, type IconName, type IconWeight } from '@/components/icons/icon';
 import { PressableScale } from '@/components/motion/pressable-scale';
 import type { AttendanceSyncState } from '@/lib/attendance';
-import { memo, useCallback } from 'react';
-import { Text, View } from 'react-native';
+import { continuousCorners } from '@/lib/continuous-corners';
+import { memo, useCallback, useMemo } from 'react';
+import { Text, useWindowDimensions, View } from 'react-native';
 import type { AttendanceStatus } from '@ramassa/shared/attendance';
 import type { AppErrorCode } from '@ramassa/shared/errors';
 import { tokens } from '@ramassa/shared/tokens';
@@ -49,13 +50,11 @@ export function attendanceSyncKey(state: AttendanceSyncState, rejection: AppErro
 interface AttendanceRowProps {
   readonly playerId: string;
   readonly name: string;
-  readonly signedUp: boolean;
   readonly status: AttendanceStatus | null;
   readonly markedAt: string | null;
   readonly syncState: AttendanceSyncState;
   readonly accessibilityLabel: string;
   readonly statusLabel: string;
-  readonly signedUpLabel: string;
   readonly syncLabel: string;
   readonly languageFontClass: string;
   /** Shown only for a refused mark (RAPP-237). */
@@ -75,6 +74,8 @@ interface AttendanceRowProps {
   readonly punctual: boolean | null;
   readonly punctualLabel: string;
   readonly notPunctualLabel: string;
+  /** The screen reader's name for the two punctuality choices of this row. */
+  readonly punctualityGroupLabel: string;
   readonly onMarkPunctual: (
     playerId: string,
     punctual: boolean | null,
@@ -82,16 +83,20 @@ interface AttendanceRowProps {
   ) => void;
 }
 
+/**
+ * One player on the sheet, in one line (RAPP-1065): her mark, the punctuality
+ * choice and her card side by side, with the two punctuality buttons stacked.
+ * The row is always as tall as those two buttons, marked or not, so a mark
+ * never moves the list, and nothing under the row waits empty for them.
+ */
 export const AttendanceRow = memo(function AttendanceRow({
   playerId,
   name,
-  signedUp,
   status,
   markedAt,
   syncState,
   accessibilityLabel,
   statusLabel,
-  signedUpLabel,
   syncLabel,
   languageFontClass,
   retryLabel,
@@ -104,8 +109,19 @@ export const AttendanceRow = memo(function AttendanceRow({
   punctual,
   punctualLabel,
   notPunctualLabel,
+  punctualityGroupLabel,
   onMarkPunctual,
 }: AttendanceRowProps) {
+  const { fontScale } = useWindowDimensions();
+  const punctualityChoiceStyle = useMemo(
+    () => ({
+      ...continuousCorners,
+      // A whole tap target with the raised edge under the face.
+      minHeight:
+        tokens.tapTarget.min * Math.max(1, fontScale) - tokens.languageChoice.shadowBlockOffset,
+    }),
+    [fontScale],
+  );
   const handlePress = useCallback(
     () => onMark(playerId, status, markedAt),
     [markedAt, onMark, playerId, status],
@@ -124,53 +140,97 @@ export const AttendanceRow = memo(function AttendanceRow({
   );
   const visualStatus = status ?? 'unmarked';
   const isPresent = status === 'present';
+  const hasSyncLine = status !== null || syncState !== 'synced';
 
   return (
-    <View className="gap-sm px-lg pb-md">
+    <View className="gap-sm px-lg pb-sm">
       <View className="flex-row items-stretch gap-sm">
         <SelectionChoiceSurface
           testID={`attendance-player-${playerId}`}
           label={accessibilityLabel}
           onPress={handlePress}
           className="flex-1"
-          contentClassName="grow flex-row items-center gap-md py-md"
+          paddingClassName="px-md"
+          contentClassName="grow flex-row items-center gap-sm py-sm"
         >
           <Icon
             name={attendanceStatusIcons[visualStatus].name}
             weight={attendanceStatusIcons[visualStatus].weight}
-            size={tokens.fontSize['3xl']}
+            size={tokens.fontSize['2xl']}
             color={attendanceStatusColors[visualStatus]}
           />
           <View className="flex-1 gap-xs">
-            <Text className={`text-start text-lg font-bold text-neutral-900 ${languageFontClass}`}>
+            <Text className={`text-start text-md font-bold text-neutral-900 ${languageFontClass}`}>
               {name}
             </Text>
-            <View className="flex-row flex-wrap items-center gap-sm">
-              <Text
-                testID={`attendance-status-${playerId}-${visualStatus}`}
-                className={`text-start text-sm font-semibold text-neutral-800 ${languageFontClass}`}
-              >
-                {statusLabel}
-              </Text>
-              {signedUp ? (
-                <Text className={`text-start text-xs text-neutral-600 ${languageFontClass}`}>
-                  {signedUpLabel}
-                </Text>
-              ) : null}
-            </View>
-            {status !== null || syncState !== 'synced' ? (
-              <Text
-                testID={`attendance-sync-${playerId}-${syncState}`}
-                accessibilityLiveRegion="polite"
-                className={`text-start text-xs ${
-                  syncState === 'rejected' ? 'font-semibold text-error' : 'text-neutral-600'
-                } ${languageFontClass}`}
-              >
-                {syncLabel}
-              </Text>
-            ) : null}
+            <Text
+              testID={`attendance-status-${playerId}-${visualStatus}`}
+              className={`text-start text-sm font-semibold text-neutral-800 ${languageFontClass}`}
+            >
+              {statusLabel}
+            </Text>
+            {/* The sync line keeps its place before the first mark, so the first mark moves nothing. */}
+            <Text
+              testID={hasSyncLine ? `attendance-sync-${playerId}-${syncState}` : undefined}
+              accessibilityLiveRegion={hasSyncLine ? 'polite' : 'none'}
+              accessibilityElementsHidden={!hasSyncLine}
+              importantForAccessibility={hasSyncLine ? 'auto' : 'no-hide-descendants'}
+              className={`text-start text-xs ${
+                syncState === 'rejected' ? 'font-semibold text-error' : 'text-neutral-600'
+              } ${hasSyncLine ? '' : 'opacity-0'} ${languageFontClass}`}
+            >
+              {syncLabel}
+            </Text>
           </View>
         </SelectionChoiceSurface>
+        {/*
+          Punctuality after Present (RAPP-1032), stacked in its own column of
+          the row. Every row keeps the column, so nothing moves when it
+          appears: it is only hidden, and out of reach of touch and the screen
+          reader, while the mark is not Present.
+        */}
+        <View
+          testID={`attendance-punctuality-${playerId}`}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={punctualityGroupLabel}
+          className={`justify-center gap-xs ${isPresent ? '' : 'opacity-0'}`}
+          pointerEvents={isPresent ? 'auto' : 'none'}
+          accessibilityElementsHidden={!isPresent}
+          importantForAccessibility={isPresent ? 'auto' : 'no-hide-descendants'}
+        >
+          <SelectionChoiceSurface
+            testID={`attendance-punctual-${playerId}`}
+            label={`${punctualLabel}: ${name}`}
+            accessibilityRole="radio"
+            isSelected={punctual === true}
+            onPress={handlePunctual}
+            paddingClassName="px-sm"
+            rowStyle={punctualityChoiceStyle}
+            contentClassName="items-center justify-center"
+          >
+            <Text
+              className={`text-center text-sm font-semibold text-neutral-900 ${languageFontClass}`}
+            >
+              {punctualLabel}
+            </Text>
+          </SelectionChoiceSurface>
+          <SelectionChoiceSurface
+            testID={`attendance-not-punctual-${playerId}`}
+            label={`${notPunctualLabel}: ${name}`}
+            accessibilityRole="radio"
+            isSelected={punctual === false}
+            onPress={handleNotPunctual}
+            paddingClassName="px-sm"
+            rowStyle={punctualityChoiceStyle}
+            contentClassName="items-center justify-center"
+          >
+            <Text
+              className={`text-center text-sm font-semibold text-neutral-900 ${languageFontClass}`}
+            >
+              {notPunctualLabel}
+            </Text>
+          </SelectionChoiceSurface>
+        </View>
         {onOpenCard === undefined ? null : (
           // Beside the row, outside its pressable: a tap on the row still cycles the mark.
           <SelectionChoiceSurface
@@ -188,47 +248,6 @@ export const AttendanceRow = memo(function AttendanceRow({
             />
           </SelectionChoiceSurface>
         )}
-      </View>
-      {/*
-        Punctuality after Present (RAPP-1032). Every row keeps this line, so
-        nothing moves when it appears: it is only hidden, and out of reach of
-        touch and the screen reader, while the mark is not Present.
-      */}
-      <View
-        testID={`attendance-punctuality-${playerId}`}
-        className={`flex-row items-stretch gap-sm ${isPresent ? '' : 'opacity-0'}`}
-        pointerEvents={isPresent ? 'auto' : 'none'}
-        accessibilityElementsHidden={!isPresent}
-        importantForAccessibility={isPresent ? 'auto' : 'no-hide-descendants'}
-      >
-        <SelectionChoiceSurface
-          testID={`attendance-punctual-${playerId}`}
-          label={`${punctualLabel}: ${name}`}
-          isSelected={punctual === true}
-          onPress={handlePunctual}
-          className="flex-1"
-          contentClassName="grow items-center justify-center py-sm"
-        >
-          <Text
-            className={`text-center text-sm font-semibold text-neutral-900 ${languageFontClass}`}
-          >
-            {punctualLabel}
-          </Text>
-        </SelectionChoiceSurface>
-        <SelectionChoiceSurface
-          testID={`attendance-not-punctual-${playerId}`}
-          label={`${notPunctualLabel}: ${name}`}
-          isSelected={punctual === false}
-          onPress={handleNotPunctual}
-          className="flex-1"
-          contentClassName="grow items-center justify-center py-sm"
-        >
-          <Text
-            className={`text-center text-sm font-semibold text-neutral-900 ${languageFontClass}`}
-          >
-            {notPunctualLabel}
-          </Text>
-        </SelectionChoiceSurface>
       </View>
       {syncState === 'rejected' ? (
         // Outside the row's pressable: a tap on the row cycles the status, and
