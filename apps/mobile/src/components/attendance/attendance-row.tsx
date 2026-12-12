@@ -1,13 +1,17 @@
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
 import { SelectionChoiceSurface } from '@/components/forms/selection-choice-surface';
 import { Icon, type IconName, type IconWeight } from '@/components/icons/icon';
-import {
-  RAISED_ICON_FACE_SIZES,
-  RaisedSurfaceEdge,
-  raisedSurfaceWrapperStyle,
-} from '@/components/layout/raised-surface';
+import { RaisedSurfaceEdge, raisedSurfaceWrapperStyle } from '@/components/layout/raised-surface';
 import { PressableScale } from '@/components/motion/pressable-scale';
 import type { AttendanceSyncState } from '@/lib/attendance';
+import {
+  ATTENDANCE_CARD_BUTTON_GAP,
+  ATTENDANCE_LINE_END_PADDING,
+  ATTENDANCE_RING_SIZE,
+  ATTENDANCE_ROW_INSET,
+  ATTENDANCE_TEXT_START,
+  attendanceRowSizes,
+} from '@/lib/attendance-row-sizes';
 import { continuousCorners } from '@/lib/continuous-corners';
 import { memo, useCallback, useMemo } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
@@ -107,16 +111,14 @@ interface AttendanceRowProps {
  * that keep one height in every state.
  * - Line 1: her mark's ring and her name on one line, then a small button to
  *   her card.
- * - Line 2: her mark in words, with a small clock while it waits to sync.
- *   Once she is Present, the two punctuality choices sit at the end of it.
+ * - Line 2: her mark in words under her name, with a small clock while it
+ *   waits to sync. Once she is Present, the two punctuality choices sit at the
+ *   end of it, ending where the card button ends.
  * A tap on either line's words changes the mark. Each line is one tap target
- * of `ATTENDANCE_LINE_HEIGHT`, the 44 point floor agreed for this sheet, so
- * the card is two targets and its border tall.
+ * of the 44 point line height, so the card is two targets and its border tall.
+ * The sizes and touch areas come from `attendanceRowSizes`, which is tested.
  */
-const ATTENDANCE_LINE_HEIGHT = 44;
-const { shadowInlineOffset, shadowBlockOffset } = tokens.languageChoice;
-const PUNCTUALITY_FACE_HEIGHT = 32;
-const ICON_FACE_SIZE = RAISED_ICON_FACE_SIZES.regular;
+const lineEnd = { paddingEnd: ATTENDANCE_LINE_END_PADDING, gap: ATTENDANCE_CARD_BUTTON_GAP };
 
 export const AttendanceRow = memo(function AttendanceRow({
   playerId,
@@ -143,24 +145,15 @@ export const AttendanceRow = memo(function AttendanceRow({
 }: AttendanceRowProps) {
   const { fontScale } = useWindowDimensions();
   const sizes = useMemo(() => {
-    const scale = Math.max(1, fontScale);
-    const lineHeight = ATTENDANCE_LINE_HEIGHT * scale;
-    const punctualityHeight = PUNCTUALITY_FACE_HEIGHT * scale;
-    // Each small control's touch reaches to the whole height of its line.
-    const reach = (faceHeight: number) => {
-      const room = lineHeight - faceHeight - shadowBlockOffset;
-      return { top: Math.floor(room / 2), bottom: Math.ceil(room / 2) };
-    };
+    const row = attendanceRowSizes(fontScale);
+    const line = { height: row.lineHeight, minHeight: row.lineHeight };
     return {
-      line: { height: lineHeight, minHeight: lineHeight },
-      punctualityFace: { ...continuousCorners, height: punctualityHeight },
-      punctualityReach: { ...reach(punctualityHeight), left: 0, right: 0 },
-      cardReach: {
-        ...reach(ICON_FACE_SIZE),
-        // Across, to the minimum tap target.
-        left: Math.ceil((tokens.tapTarget.min - ICON_FACE_SIZE - shadowInlineOffset) / 2),
-        right: Math.ceil((tokens.tapTarget.min - ICON_FACE_SIZE - shadowInlineOffset) / 2),
-      },
+      ...row,
+      // The ring starts at the card's padding and her name after it.
+      nameLine: { ...line, paddingStart: ATTENDANCE_ROW_INSET, gap: ATTENDANCE_CARD_BUTTON_GAP },
+      // Her mark's words start where her name starts.
+      statusLine: { ...line, paddingStart: ATTENDANCE_TEXT_START },
+      punctualityFace: { ...continuousCorners, height: row.punctualityFaceHeight },
     };
   }, [fontScale]);
   const handlePress = useCallback(
@@ -195,20 +188,20 @@ export const AttendanceRow = memo(function AttendanceRow({
           runs to the face's edge and the face is two targets tall.
         */}
         <View style={continuousCorners} className="overflow-hidden rounded-lg bg-white">
-          <View className="flex-row items-center pe-sm">
+          <View style={lineEnd} className="flex-row items-center">
             <PressableScale
               testID={`attendance-player-${playerId}`}
               accessibilityRole="button"
               accessibilityLabel={markLabel}
               onPress={handlePress}
               haptic="selection"
-              style={sizes.line}
-              className="flex-1 flex-row items-center gap-sm ps-md pe-sm"
+              style={sizes.nameLine}
+              className="flex-1 flex-row items-center"
             >
               <Icon
                 name={attendanceStatusIcons[visualStatus].name}
                 weight={attendanceStatusIcons[visualStatus].weight}
-                size={tokens.fontSize['2xl']}
+                size={ATTENDANCE_RING_SIZE}
                 color={attendanceStatusColors[visualStatus]}
               />
               <Text
@@ -224,12 +217,12 @@ export const AttendanceRow = memo(function AttendanceRow({
                 label={openCardLabel}
                 icon="id-card"
                 isLabelHidden
-                hitSlop={sizes.cardReach}
+                hitSlop={sizes.cardButtonHitSlop}
                 onPress={handleOpenCard}
               />
             )}
           </View>
-          <View className="flex-row items-center gap-sm pe-sm">
+          <View style={lineEnd} className="flex-row items-center">
             {/* The same tap as the first line; the screen reader has it there already. */}
             <View
               className="flex-1"
@@ -241,8 +234,8 @@ export const AttendanceRow = memo(function AttendanceRow({
                 accessibilityLabel={markLabel}
                 onPress={handlePress}
                 haptic="selection"
-                style={sizes.line}
-                className="flex-row items-center gap-xs ps-md"
+                style={sizes.statusLine}
+                className="flex-row items-center gap-xs"
               >
                 <Text
                   testID={`attendance-status-${playerId}-${visualStatus}`}
@@ -279,7 +272,7 @@ export const AttendanceRow = memo(function AttendanceRow({
                   onPress={handlePunctual}
                   paddingClassName="px-sm"
                   rowStyle={sizes.punctualityFace}
-                  hitSlop={sizes.punctualityReach}
+                  hitSlop={sizes.punctualityHitSlop}
                   contentClassName="items-center justify-center"
                 >
                   <Text
@@ -297,7 +290,7 @@ export const AttendanceRow = memo(function AttendanceRow({
                   onPress={handleNotPunctual}
                   paddingClassName="px-sm"
                   rowStyle={sizes.punctualityFace}
-                  hitSlop={sizes.punctualityReach}
+                  hitSlop={sizes.punctualityHitSlop}
                   contentClassName="items-center justify-center"
                 >
                   <Text
