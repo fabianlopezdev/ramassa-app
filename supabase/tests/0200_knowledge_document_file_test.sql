@@ -1,7 +1,8 @@
 -- A document in Ajuda can be an uploaded file (RAPP-1039): staff store a PDF
 -- from this organisation's knowledge-base folder as a document with its title
 -- in every language, a player reads its key, and a key anywhere else (the
--- staff's internal documents, another organisation), another file type, a
+-- staff's internal documents, another organisation), another file type (the
+-- Word and Excel files that are accepted are tested in 0203), a
 -- larger file or a file beside a written body is refused. A written document
 -- still saves as before.
 
@@ -66,12 +67,12 @@ select throws_ok(
   $$ insert into public.knowledge_articles
        (category_id, title, body, file_object_key, file_name, file_content_type, file_size)
      values (
-       '5eed0000-0000-4000-8004-000000000001', '{"ca":"Word"}', '{}'::jsonb,
-       '5eed0000-0000-4000-8000-000000000000/knowledge-base/5eed0000-0000-4000-8000-000000000002/2026/12/dddddddddddddddddddddddddddddddd.docx',
-       'Word.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 240000
+       '5eed0000-0000-4000-8004-000000000001', '{"ca":"Word antic"}', '{}'::jsonb,
+       '5eed0000-0000-4000-8000-000000000000/knowledge-base/5eed0000-0000-4000-8000-000000000002/2026/12/dddddddddddddddddddddddddddddddd.doc',
+       'Word antic.doc', 'application/msword', 240000
      ) $$,
   '23514', null::text,
-  'DENIAL: only a PDF for now'
+  'DENIAL: another file type is refused (Word and Excel: 0203)'
 );
 
 select throws_ok(

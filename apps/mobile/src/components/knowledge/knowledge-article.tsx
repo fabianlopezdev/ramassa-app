@@ -1,7 +1,7 @@
 /**
  * One knowledge resource as a player sees it: category, title, author, cover,
  * the block body with its video, a story's photos and the external link, or a
- * document's PDF to open (RAPP-1039), in
+ * document's file to open (RAPP-1039), in
  * the reader's language. The player screen draws a stored resource with it,
  * and the team's editor draws its unsaved draft with it (RAPP-373), so the
  * preview is the player's own layout.

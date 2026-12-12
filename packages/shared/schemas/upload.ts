@@ -123,6 +123,8 @@ export const UPLOAD_CONTENT_TYPES = [
   'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  // An Excel file, for a document in Ajuda only (RAPP-1039).
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 ] as const;
 
 export const uploadContentTypeSchema = z.enum(UPLOAD_CONTENT_TYPES);
@@ -139,6 +141,10 @@ const uploadContentTypeDefinitions = {
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': {
     kind: 'document',
     fileExtension: 'docx',
+  },
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+    kind: 'document',
+    fileExtension: 'xlsx',
   },
 } as const satisfies Record<UploadContentType, UploadContentTypeDefinition>;
 
@@ -192,6 +198,16 @@ export const uploadUrlRequestSchema = z
         code: 'custom',
         path: ['contentType'],
         message: 'Internal documents accept PDF, images, and Word documents only',
+      });
+    }
+    if (
+      request.contentType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' &&
+      request.folder !== 'knowledge-base'
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['contentType'],
+        message: 'Excel files are accepted for documents in Ajuda only',
       });
     }
     if (

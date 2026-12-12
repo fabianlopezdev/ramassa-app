@@ -51,7 +51,7 @@ export default function PlayerKnowledgeDetailScreen() {
     article === undefined ? undefined : resolveLocalizedText(article.category.name, language);
   const body =
     article === undefined ? undefined : resolveLocalizedKnowledgeBlocks(article.body, language);
-  // A document can be a PDF in place of a written body (RAPP-1039).
+  // A document can be a PDF, Word or Excel file in place of a written body (RAPP-1039).
   const file = article === undefined ? null : knowledgeArticleFile(article);
   const openExternalResource = useCallback(() => {
     if (article?.external_url !== null && article?.external_url !== undefined) {

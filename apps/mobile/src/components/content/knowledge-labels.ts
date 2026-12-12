@@ -22,7 +22,7 @@ export const KNOWLEDGE_TYPE_KEYS = {
   participant_story: 'typeParticipantStory',
 } as const satisfies Record<KnowledgeContentType, string>;
 
-/** The kind a list or a detail names: a document's PDF (RAPP-1039), or its content type. */
+/** The kind a list or a detail names: a document's file (RAPP-1039), or its content type. */
 export function knowledgeTypeKey(
   article: Pick<KnowledgeArticleListRow, 'content_type' | 'file_object_key'>,
 ): string {

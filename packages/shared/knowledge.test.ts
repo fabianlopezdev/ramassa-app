@@ -2,11 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import {
   applyStepImageUrls,
   canTransitionStoryStatus,
+  checkKnowledgeFile,
   hasAlignedKnowledgeBlocks,
-  isAcceptedKnowledgeFile,
   knowledgeArticleFile,
   knowledgeArticleInputSchema,
   knowledgeCategoryInputSchema,
+  knowledgeFileDownloadKey,
   nextStoryPublicationState,
   normalizeVideoEmbedUrl,
   participantStoryEditableDraft,
@@ -215,20 +216,60 @@ describe('a document in Ajuda as an uploaded file (RAPP-1039)', () => {
     ).toBe(true);
   });
 
-  test('only a PDF within the internal documents limit is accepted', () => {
-    expect(isAcceptedKnowledgeFile({ contentType: 'application/pdf', size: 240_000 })).toBe(true);
-    expect(isAcceptedKnowledgeFile({ contentType: 'application/msword', size: 240_000 })).toBe(
-      false,
-    );
-    expect(isAcceptedKnowledgeFile({ contentType: 'application/pdf', size: 10_485_761 })).toBe(
-      false,
-    );
+  test('a PDF, a Word file or an Excel file within the internal documents limit is accepted', () => {
+    const word = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const excel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const check = (name: string, contentType: string, size = 240_000) =>
+      checkKnowledgeFile({ name, contentType, size });
+
+    expect(check('Codi de conducta.pdf', 'application/pdf')).toEqual({
+      ok: true,
+      contentType: 'application/pdf',
+    });
+    expect(check('Codi de conducta.DOCX', word)).toEqual({ ok: true, contentType: word });
+    expect(check('Calendari.xlsx', excel)).toEqual({ ok: true, contentType: excel });
+    // A browser or a phone that gives no type: the extension decides.
+    expect(check('Calendari.xlsx', '')).toEqual({ ok: true, contentType: excel });
+    // A name without an extension: the declared type decides.
+    expect(check('Calendari', excel)).toEqual({ ok: true, contentType: excel });
+
+    // A file that says it is one type and is named as another.
+    expect(check('Calendari.xlsx', 'application/pdf')).toEqual({ ok: false, code: 'UPLOAD-2' });
+    expect(check('Codi.pdf', word)).toEqual({ ok: false, code: 'UPLOAD-2' });
+    // The older Office formats, other files, and a file with neither clue.
+    expect(check('Codi.doc', 'application/msword')).toEqual({ ok: false, code: 'UPLOAD-2' });
+    expect(check('Calendari.xls', 'application/vnd.ms-excel')).toEqual({
+      ok: false,
+      code: 'UPLOAD-2',
+    });
+    expect(check('Foto.jpg', 'image/jpeg')).toEqual({ ok: false, code: 'UPLOAD-2' });
+    expect(check('Codi', '')).toEqual({ ok: false, code: 'UPLOAD-2' });
+    // The size limit.
+    expect(check('Calendari.xlsx', excel, 10_485_761)).toEqual({ ok: false, code: 'UPLOAD-3' });
+    expect(check('Calendari.xlsx', excel, 0)).toEqual({ ok: false, code: 'UPLOAD-3' });
+
+    expect(
+      knowledgeArticleInputSchema.safeParse({ ...document, file: { ...file, contentType: excel } })
+        .success,
+    ).toBe(true);
     expect(
       knowledgeArticleInputSchema.safeParse({
         ...document,
         file: { ...file, contentType: 'application/msword' },
       }).success,
     ).toBe(false);
+  });
+
+  test('the button that opens a file names its type', () => {
+    expect(knowledgeFileDownloadKey('application/pdf')).toBe('downloadPdf');
+    expect(
+      knowledgeFileDownloadKey(
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ),
+    ).toBe('downloadWord');
+    expect(
+      knowledgeFileDownloadKey('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+    ).toBe('downloadExcel');
   });
 
   test('a stored row gives its file, or null when it is written', () => {

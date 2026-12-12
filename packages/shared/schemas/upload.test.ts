@@ -73,6 +73,27 @@ describe('uploadUrlRequestSchema', () => {
     }
   });
 
+  test('allows an Excel file for a document in Ajuda and nowhere else (RAPP-1039)', () => {
+    const excel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' as const;
+    expect(
+      uploadUrlRequestSchema.safeParse({
+        folder: 'knowledge-base',
+        contentType: excel,
+        contentLength: tokens.upload.maxDocumentBytes,
+      }).success,
+    ).toBe(true);
+    expect(getMaxBytesForUploadContentType(excel)).toBe(tokens.upload.maxDocumentBytes);
+    for (const folder of ['documents', 'gallery', 'intake-answers'] as const) {
+      const result = uploadUrlRequestSchema.safeParse({
+        folder,
+        contentType: excel,
+        contentLength: 1_000,
+      });
+      expect(result.success).toBe(false);
+      expect(getUploadErrorCodeForIssue(result.error!.issues[0]!)).toBe('UPLOAD-2');
+    }
+  });
+
   test('rejects videos from the internal document area and non-images from branding', () => {
     expect(
       uploadUrlRequestSchema.safeParse({

@@ -1,6 +1,6 @@
 /**
  * Opening a stored file on the phone: an internal document (RAPP-406) or the
- * PDF of a document in Ajuda (RAPP-1039). The file is fetched through the
+ * PDF, Word or Excel file of a document in Ajuda (RAPP-1039). The file is fetched through the
  * media Worker with the person's session and handed to the system share
  * sheet, which shows the file and lets her keep it (Files, Drive, mail). The
  * copy on the phone is deleted when the sheet closes. On the web build the
