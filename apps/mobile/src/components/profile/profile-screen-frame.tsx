@@ -8,7 +8,9 @@
  * sits under the column at the very bottom of the phone: pushed down when the
  * page is shorter than the screen, with no page padding under it, and reaching
  * into the space kept for the home indicator to a small gap above the bar. A
- * phone with no bar keeps no such space, and the footer stays where it is.
+ * phone with no bar keeps no such space, and the footer stays where it is. On
+ * Android the bottom space is the system navigation bar, which draws over what
+ * sits under it, so there the footer stays a small gap above it (RAPP-1026).
  * The column itself is left alone, since it is the part that rises when the
  * screen arrives (RAPP-875).
  *
@@ -19,10 +21,10 @@
 import { PageWidth } from '@/components/layout/content-width';
 import { NativeScreenHeader } from '@/components/layout/native-screen-header';
 import { ActionScreen } from '@/components/layout/screen-action';
+import { profileFooterInset } from '@/lib/profile-footer-inset';
 import { useMemo, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { tokens } from '@ramassa/shared/tokens';
 
 export function ProfileScreenFrame({
   title,
@@ -39,18 +41,23 @@ export function ProfileScreenFrame({
   readonly action?: ReactNode;
   readonly children: ReactNode;
 }) {
-  // Android only: the header already clears the status bar, and on iOS the
-  // automatic inset adjustment clears the home indicator.
+  // The header already clears the status bar. At the bottom, iOS clears the
+  // home indicator by itself, and Android keeps the column and the footer above
+  // the system navigation bar (RAPP-1026).
   const insets = useSafeAreaInsets();
-  const androidBottomInset = useMemo(
-    () => (process.env.EXPO_OS === 'android' ? { paddingBottom: insets.bottom } : undefined),
-    [insets.bottom],
-  );
   const hasFooter = footer !== undefined && footer !== null;
+  const { paddingBottom, footerTuck } = profileFooterInset({
+    os: process.env.EXPO_OS,
+    bottomInset: insets.bottom,
+    hasFooter,
+  });
+  const androidBottomInset = useMemo(
+    () => (paddingBottom === undefined ? undefined : { paddingBottom }),
+    [paddingBottom],
+  );
   const bottomTuckStyle = useMemo(
-    () =>
-      hasFooter ? { marginBottom: -Math.max(0, insets.bottom - tokens.spacing.md) } : undefined,
-    [hasFooter, insets.bottom],
+    () => (footerTuck > 0 ? { marginBottom: -footerTuck } : undefined),
+    [footerTuck],
   );
   const page = (
     <>
