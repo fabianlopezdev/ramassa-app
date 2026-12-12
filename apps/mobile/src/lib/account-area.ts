@@ -5,7 +5,8 @@
  *   player      the five player tabs
  *   team        the team screens her permissions open (staff and admins)
  *   entity      a partner-entity contact: the portal stays on the web for now
- *   onboarding  a player whose profile is not complete yet
+ *   onboarding  a player whose profile is not complete yet (never a team
+ *               member or an entity contact, RAPP-1061)
  *   resolving   the first profile lookup after signing in is still running
  *   unresolved  the account could not be checked and nothing is remembered:
  *               a retry screen, never the player tabs
@@ -57,8 +58,12 @@ export function resolveAccountArea(input: {
   readonly isResolvingProfile?: boolean;
   readonly remembered: RememberedAccount | null;
 }): AccountArea {
+  // A team member or an entity contact goes to her own area before the
+  // Onboarding is considered (RAPP-1061): the Onboarding is the player's.
+  const roleArea = input.role === null ? null : areaForRole(input.role);
+  if (roleArea === 'team' || roleArea === 'entity') return roleArea;
   if (input.needsOnboarding) return 'onboarding';
-  if (input.role !== null) return areaForRole(input.role);
+  if (roleArea !== null) return roleArea;
   if (input.remembered !== null) return input.remembered.area;
   return input.isResolvingProfile === true ? 'resolving' : 'unresolved';
 }
