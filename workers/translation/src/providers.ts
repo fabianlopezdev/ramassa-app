@@ -19,6 +19,13 @@ const deepLLanguageByRamassaLanguage: Record<LanguageCode, string> = {
   fa: 'FA',
 };
 
+// DeepL takes the regional forms of English (EN-GB, EN-US) only as a target
+// and refuses them as a source, so a source is sent as plain English.
+const deepLSourceLanguageByRamassaLanguage: Record<LanguageCode, string> = {
+  ...deepLLanguageByRamassaLanguage,
+  en: 'EN',
+};
+
 const deepLResponseSchema = z.object({
   translations: z
     .array(
@@ -91,7 +98,7 @@ export function createDeepLTranslationProvider(options: {
               },
               body: JSON.stringify({
                 text: [request.text],
-                source_lang: deepLLanguageByRamassaLanguage[request.from],
+                source_lang: deepLSourceLanguageByRamassaLanguage[request.from],
                 target_lang: deepLLanguageByRamassaLanguage[language],
                 // DeepL leaves billed_characters out of the reply unless asked.
                 show_billed_characters: true,
@@ -106,10 +113,15 @@ export function createDeepLTranslationProvider(options: {
           }
 
           if (!response.ok) {
-            throw providerFailure('DeepL refused the translation request', {
-              status: response.status,
-              targetLanguage: language,
-            });
+            // The status is in the message because the logger keeps only an
+            // error's name, message and code.
+            throw providerFailure(
+              `DeepL refused the translation request (HTTP ${response.status})`,
+              {
+                status: response.status,
+                targetLanguage: language,
+              },
+            );
           }
 
           const parsed = deepLResponseSchema.safeParse(await readJson(response));
