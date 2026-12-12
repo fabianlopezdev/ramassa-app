@@ -82,7 +82,7 @@ test('separated email footer keeps validation and successful request callback', 
   expect(playHaptic).toHaveBeenLastCalledWith('warning');
   fireEvent.input(view.getByRole('textbox'), { target: { value: 'player@example.com' } });
   fireEvent.click(action);
-  await waitFor(() => expect(sent).toHaveBeenCalledWith('player@example.com'));
+  await waitFor(() => expect(sent).toHaveBeenCalledWith('player@example.com', true));
   expect(sendEmailOtp).toHaveBeenCalledWith('player@example.com');
   expect(playHaptic).toHaveBeenLastCalledWith('success');
   // A production build offers no way round the email (RAPP-616).

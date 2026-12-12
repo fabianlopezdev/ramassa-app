@@ -83,6 +83,11 @@ export interface WizardFrameProps {
   readonly help?: string;
   /** Above the progress: the staff tablet's way back to the coach and her language (RAPP-773). */
   readonly header?: ReactNode;
+  /**
+   * A line pinned above the main button, such as a failed send (RAPP-1063).
+   * Undefined in the normal state, so the button never moves.
+   */
+  readonly actionNotice?: ReactNode;
 }
 
 export function WizardFrame(props: WizardFrameProps) {
@@ -104,6 +109,7 @@ function WizardFrameContent({
   onBack,
   help,
   header,
+  actionNotice,
 }: WizardFrameProps) {
   const { entrance, edit } = useLocalSearchParams<{ entrance?: string; edit?: string }>();
   const showProgress = stepNumber !== undefined && edit !== '1';
@@ -142,17 +148,20 @@ function WizardFrameContent({
         />
       }
       bottomAction={
-        <AuthSubmitButton
-          label={wording.text('continue_label', continueLabel)}
-          onPress={
-            added.hasQuestions
-              ? () => {
-                  if (added.checkAndSave()) onContinue();
-                }
-              : onContinue
-          }
-          isLoading={isContinueBusy}
-        />
+        <View className="gap-sm">
+          {actionNotice}
+          <AuthSubmitButton
+            label={wording.text('continue_label', continueLabel)}
+            onPress={
+              added.hasQuestions
+                ? () => {
+                    if (added.checkAndSave()) onContinue();
+                  }
+                : onContinue
+            }
+            isLoading={isContinueBusy}
+          />
+        </View>
       }
     >
       <View className="gap-lg">

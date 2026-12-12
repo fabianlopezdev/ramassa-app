@@ -175,11 +175,13 @@ export function BirthDateField({
  * offered to staff; her own screen lists only what she already has.
  */
 function SeasonAnswerControllers({
+  audience,
   control,
   showSensitive,
   testIDPrefix,
   shows,
 }: {
+  readonly audience: 'self' | 'staff';
   readonly control: Control<ProfileEditInput, unknown, ProfileEdit>;
   readonly showSensitive: boolean;
   readonly testIDPrefix: string;
@@ -203,6 +205,7 @@ function SeasonAnswerControllers({
   return (
     <ScreenSection title={t('onboarding:seasonSectionTitle')}>
       <SeasonAnswerFields
+        audience={audience}
         testIDPrefix={testIDPrefix}
         value={value}
         entityNames={entityNames.data ?? []}
@@ -633,6 +636,7 @@ export function ProfileFormFields({
           could change this from her profile; this is the control that keeps
           that promise. */}
       <SeasonAnswerControllers
+        audience={audience}
         control={control}
         showSensitive={showSensitive}
         testIDPrefix={testIDPrefix}

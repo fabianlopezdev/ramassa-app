@@ -108,6 +108,11 @@ function Question({
 }
 
 export interface SeasonAnswerFieldsProps {
+  /**
+   * Who answers: she herself reads "tu" (RAPP-1063); staff and an entity read
+   * about her. Staff when omitted.
+   */
+  readonly audience?: 'self' | 'staff';
   readonly value: SeasonAnswers;
   readonly onChange: (patch: Partial<SeasonAnswers>) => void;
   /** The organization's partner entities, offered as choices. */
@@ -131,6 +136,7 @@ export interface SeasonAnswerFieldsProps {
 }
 
 export function SeasonAnswerFields({
+  audience = 'staff',
   value,
   onChange,
   entityNames,
@@ -147,6 +153,10 @@ export function SeasonAnswerFields({
   const label = (question: SeasonQuestion, appLabel: string) =>
     wording?.label(question, appLabel) ?? appLabel;
   const help = (question: SeasonQuestion) => wording?.help(question) ?? null;
+  const childcareLabel = label(
+    'childcare_need',
+    t(audience === 'self' ? 'onboarding:childcareNeedOwnLabel' : 'onboarding:childcareNeedLabel'),
+  );
   const applicantStatuses = APPLICANT_STATUSES.map((status) => ({
     value: status,
     label: t(APPLICANT_STATUS_KEYS[status]),
@@ -257,10 +267,7 @@ export function SeasonAnswerFields({
       ) : null}
 
       {shows('childcare_need') ? (
-        <Question
-          label={label('childcare_need', t('onboarding:childcareNeedLabel'))}
-          help={help('childcare_need')}
-        >
+        <Question label={childcareLabel} help={help('childcare_need')}>
           <View className="w-full">
             <ChoiceGrid maximumColumns={3}>
               {(
@@ -270,7 +277,7 @@ export function SeasonAnswerFields({
                 <OptionChip
                   key={need}
                   label={needLabel}
-                  accessibilityHint={label('childcare_need', t('onboarding:childcareNeedLabel'))}
+                  accessibilityHint={childcareLabel}
                   isSelected={value.childcareNeed === need}
                   onPress={() =>
                     onChange({ childcareNeed: value.childcareNeed === need ? null : need })

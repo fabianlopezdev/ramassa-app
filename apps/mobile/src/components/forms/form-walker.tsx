@@ -323,6 +323,15 @@ export function FormWalkStep({
         own.continueLabel ?? continueLabelFor(answers) ?? t('continueAction'),
       )}
       isContinueBusy={isSending}
+      // Above the main button, so a failed send is read in full on a small
+      // phone (RAPP-1063). Mounted only while there IS a failure.
+      actionNotice={
+        failure === null ? undefined : (
+          <View testID="custom-form-failed">
+            <FailureNotice code={failure.code} message={failure.message} />
+          </View>
+        )
+      }
       onContinue={() => {
         // The shared checks, as on her Onboarding (RAPP-610).
         // Her document number keeps her document type's check on a form too (RAPP-782).
@@ -373,12 +382,6 @@ export function FormWalkStep({
         {/* The authorization's season documents (RAPP-773). */}
         <FormAttachments attachments={screen.attachments ?? []} />
       </View>
-      {/* Mounted only while there IS a failure, so it never takes a slot in the gap. */}
-      {failure === null ? null : (
-        <View testID="custom-form-failed">
-          <FailureNotice code={failure.code} message={failure.message} />
-        </View>
-      )}
       {footer}
     </WizardFrame>
   );
