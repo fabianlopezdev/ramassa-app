@@ -20,7 +20,7 @@ import { NativeModalScope } from '@/components/motion/native-modal-scope';
 import { BarRow, MonthBars, Sparkline } from '@/components/team/impact-charts';
 import { continuousCorners } from '@/lib/continuous-corners';
 import { IMPACT_PERIODS, impactPeriodRange, type ImpactPeriod } from '@/lib/impact-period';
-import { useImpactReport } from '@/lib/team-impact';
+import { useImpactReport, usePlayersAppUse } from '@/lib/team-impact';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +56,44 @@ interface Metric {
 
 const percent = (value: number) => `${value.toFixed(2)}%`;
 const count = (value: number) => String(value);
+
+interface Figure {
+  readonly key: string;
+  readonly label: string;
+  readonly value: string;
+}
+
+/** Figures two to a row, a label over its number: the activity and the app use. */
+function FigureGrid({
+  figures,
+  testIDPrefix,
+}: {
+  readonly figures: readonly Figure[];
+  readonly testIDPrefix: string;
+}) {
+  const fontClass = useLanguageFontClass();
+  return (
+    <View className="flex-row flex-wrap justify-between gap-y-sm">
+      {figures.map((item) => (
+        <View
+          key={item.key}
+          testID={`${testIDPrefix}-${item.key}`}
+          accessible
+          accessibilityLabel={`${item.label}: ${item.value}`}
+          className="gap-xs"
+          style={{ width: '48%' }}
+        >
+          <Text className={`text-start text-sm text-neutral-600 ${fontClass}`}>{item.label}</Text>
+          <Text
+            className={`text-start text-xl font-bold tabular-nums text-neutral-900 ${fontClass}`}
+          >
+            {item.value}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 function ChartSheet({
   metric,
@@ -166,6 +204,8 @@ export default function TeamImpactScreen() {
     ...(entityId === ALL ? {} : { collaboratingEntityId: entityId }),
   });
   const data = report.data;
+  // How many players opened the app (RAPP-1059): it does not follow the period.
+  const appUse = usePlayersAppUse().data;
   const monthFormat = useMemo(
     () => new Intl.DateTimeFormat(language, { month: 'short', year: '2-digit', timeZone: 'UTC' }),
     [language],
@@ -248,6 +288,31 @@ export default function TeamImpactScreen() {
       <NativeScreenHeader title={t('impactReportTitle')} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="pb-3xl">
         <PageWidth className={screenContentClassName}>
+          {appUse === undefined ? null : (
+            <ScreenSection testID="app-use" title={t('appUseTitle')}>
+              <FigureGrid
+                testIDPrefix="app-use"
+                figures={[
+                  {
+                    key: 'week',
+                    label: t('impactPeriodWeek'),
+                    value: t('appUseValue', {
+                      opened: appUse.openedLast7Days,
+                      total: appUse.activePlayers,
+                    }),
+                  },
+                  {
+                    key: 'month',
+                    label: t('impactPeriodMonth'),
+                    value: t('appUseValue', {
+                      opened: appUse.openedLast30Days,
+                      total: appUse.activePlayers,
+                    }),
+                  },
+                ]}
+              />
+            </ScreenSection>
+          )}
           <View className="gap-xs">
             <Text
               testID="impact-period-range"
@@ -387,8 +452,9 @@ export default function TeamImpactScreen() {
               </ScreenSection>
 
               <ScreenSection testID="impact-activity" title={t('impactActivityTitle')}>
-                <View className="flex-row flex-wrap justify-between gap-y-sm">
-                  {[
+                <FigureGrid
+                  testIDPrefix="impact-activity"
+                  figures={[
                     {
                       key: 'posts',
                       label: t('impactForumPosts'),
@@ -422,26 +488,8 @@ export default function TeamImpactScreen() {
                           },
                         ]
                       : []),
-                  ].map((item) => (
-                    <View
-                      key={item.key}
-                      testID={`impact-activity-${item.key}`}
-                      accessible
-                      accessibilityLabel={`${item.label}: ${item.value}`}
-                      className="gap-xs"
-                      style={{ width: '48%' }}
-                    >
-                      <Text className={`text-start text-sm text-neutral-600 ${fontClass}`}>
-                        {item.label}
-                      </Text>
-                      <Text
-                        className={`text-start text-xl font-bold tabular-nums text-neutral-900 ${fontClass}`}
-                      >
-                        {item.value}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
+                  ]}
+                />
               </ScreenSection>
 
               {(

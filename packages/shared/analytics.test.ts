@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { fetchImpactReport, impactReportFiltersSchema, parseImpactReport } from './analytics';
+import {
+  fetchImpactReport,
+  fetchPlayersAppUse,
+  impactReportFiltersSchema,
+  parseImpactReport,
+} from './analytics';
 
 const REPORT = {
   version: 1,
@@ -150,5 +155,38 @@ describe('impact report contract', () => {
     expect(() =>
       parseImpactReport({ ...REPORT, summary: { ...REPORT.summary, attendance_rate: '71%' } }),
     ).toThrow();
+  });
+});
+
+describe('how many players opened the app (RAPP-1059)', () => {
+  test('the team reads three counts', async () => {
+    let asked: unknown = null;
+    const appUse = await fetchPlayersAppUse({
+      rpc: async (name: string) => {
+        asked = name;
+        return {
+          data: { active_players: 20, opened_last_7_days: 9, opened_last_30_days: 15 },
+          error: null,
+        };
+      },
+    } as never);
+    expect(asked).toBe('players_app_use');
+    expect(appUse).toEqual({ activePlayers: 20, openedLast7Days: 9, openedLast30Days: 15 });
+  });
+
+  test('a refusal is a permission error and an odd answer is a database error', async () => {
+    await expect(
+      fetchPlayersAppUse({
+        rpc: async () => ({
+          data: null,
+          error: { message: 'IMPACT/APP_USE_STAFF_ONLY', code: '42501' },
+        }),
+      } as never),
+    ).rejects.toMatchObject({ code: 'AUTH-3' });
+    await expect(
+      fetchPlayersAppUse({
+        rpc: async () => ({ data: { active_players: -1 }, error: null }),
+      } as never),
+    ).rejects.toMatchObject({ code: 'DB-1' });
   });
 });

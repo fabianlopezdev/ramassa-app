@@ -7296,6 +7296,7 @@ export type Database = {
         };
         Returns: string;
       };
+      forum_post_seen_by: { Args: { p_post_id: string }; Returns: Json };
       get_audit_log_actors: {
         Args: never;
         Returns: {
@@ -8428,6 +8429,7 @@ export type Database = {
         };
         Returns: string;
       };
+      players_app_use: { Args: never; Returns: Json };
       prepare_media_item_deletion: {
         Args: { p_media_item_id: string };
         Returns: {
@@ -9053,6 +9055,7 @@ export type Database = {
           size: string;
         }[];
       };
+      story_seen_by: { Args: { p_article_id: string }; Returns: Json };
       submit_walk_in_signing: {
         Args: {
           p_block_signatures?: Json;

@@ -1,4 +1,5 @@
 import { AuthenticatedMediaImage } from '@/components/content/authenticated-media-image';
+import { SeenBy } from '@/components/content/seen-by';
 import { ForumAuthorLine } from '@/components/forum/forum-author-line';
 import { forumCategoryName } from '@/components/forum/forum-post-list';
 import { ErrorNotice } from '@/components/layout/error-notice';
@@ -24,10 +25,13 @@ import {
 import { buildReplyThread } from '@ramassa/shared/forum-thread';
 import { useLanguage } from '@ramassa/shared/i18n';
 import { FORUM_REPLY_MAX_LENGTH, forumReplyInputSchema } from '@ramassa/shared/schemas';
+import type { SeenBy as SeenByData } from '@ramassa/shared/seen-by';
 
 export interface ForumThread {
   readonly post: ForumPostRow;
   readonly replies: readonly ForumReplyRow[];
+  /** Who has opened the post (RAPP-1059); null when it may not be asked. */
+  readonly seenBy: SeenByData | null;
 }
 
 interface ReplyTarget {
@@ -153,6 +157,7 @@ export function ForumThreadSheet({
   }
 
   const post = thread?.post ?? null;
+  const seenBy = thread?.seenBy ?? null;
   const categoryLabel =
     post === null ? null : forumCategoryName(categories, post.category_id, i18n.resolvedLanguage);
 
@@ -186,6 +191,9 @@ export function ForumThreadSheet({
                   date={post.created_at}
                 />
                 <div className="flex flex-wrap items-center gap-2">
+                  {seenBy === null ? null : (
+                    <SeenBy kind="forumPost" seenBy={seenBy} publishedAt={post.created_at} />
+                  )}
                   {post.is_pinned ? <Badge variant="outline">{t('pinned')}</Badge> : null}
                   {categoryLabel === null ? null : (
                     <Badge variant="secondary">{categoryLabel}</Badge>

@@ -1,6 +1,7 @@
 import { AnnouncementFeedSkeleton } from '@/components/announcements/feed-states';
 import { AuthSubmitButton } from '@/components/auth/auth-submit-button';
 import { AuthTextField } from '@/components/auth/auth-text-field';
+import { SeenBy } from '@/components/content/seen-by';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
 import { ForumFlagDialog } from '@/components/forum/forum-flag-dialog';
 import { ForumOwnPostActions, ForumOwnPostIcons } from '@/components/forum/forum-own-post-actions';
@@ -26,6 +27,7 @@ import {
 } from '@/lib/player-forum';
 import { useStaffCards } from '@/lib/staff-cards';
 import { mobileClientEnv } from '@/lib/supabase';
+import { useAccountAccess } from '@/lib/use-account-access';
 import { useForumPostWash } from '@/lib/use-forum-post-wash';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { useLiveRefresh } from '@/lib/use-live-refresh';
@@ -152,6 +154,8 @@ export default function ForumPostDetailScreen() {
   // The post opens onto the wash of its category's colour (RAPP-893).
   const { wash, screenStyle } = useForumPostWash(post?.category_id, styles.screen);
   useMarkForumPostSeen(post?.id);
+  // Who has opened the post (RAPP-1059), for forum moderators only.
+  const canSeeWhoOpened = useAccountAccess().permissions.has('forum.moderate');
   const isOwnPost =
     post !== undefined && post.author_id === user?.id && post.visibility === 'visible';
   const replyMutationCode = createReply.error === null ? null : toAppError(createReply.error).code;
@@ -533,6 +537,16 @@ export default function ForumPostDetailScreen() {
           />
         )}
       </ForumThreadMessage>
+      {canSeeWhoOpened ? (
+        <View className="px-lg pb-md">
+          <SeenBy
+            kind="forumPost"
+            itemId={post.id}
+            publishedAt={post.created_at}
+            hasReachedPlayers
+          />
+        </View>
+      ) : null}
     </PageWidth>
   );
 
