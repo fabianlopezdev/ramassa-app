@@ -1,6 +1,7 @@
 /**
- * Her chat says when the team replies only outside those hours (RAPP-971):
- * inside them a reply is on its way, so the line would only take room.
+ * Her chat always says that a person of l'equip tècnic answers and when
+ * (RAPP-1043). Outside those hours it also says that she can write now and
+ * gets an answer within them (RAPP-971).
  */
 import { useEffect, useState } from 'react';
 import { isWithinTeamReplyHours } from '@ramassa/shared/messaging';

@@ -10,6 +10,7 @@ import { StaffBadge } from '@/components/people/staff-badge';
 import { continuousCorners } from '@/lib/continuous-corners';
 import { messageListKeyboardDismissMode, staffConversationTitle } from '@/lib/message-thread-state';
 import { useOwnConversation, useStaffConversation } from '@/lib/messaging';
+import { useOwnChatOpenWhileFocused } from '@/lib/open-chat';
 import { canOpenParticipantCard, participantCardHref } from '@/lib/participant-segments';
 import { usePersonCards } from '@/lib/person-cards';
 import { useOutsideTeamReplyHours } from '@/lib/team-reply-hours';
@@ -343,7 +344,7 @@ function MessageThreadView({
    * thread itself, so the badge is there from the first frame and nothing moves.
    */
   readonly marksTeamSenders?: boolean;
-  /** A fixed line under the header, such as when the team replies (RAPP-971). */
+  /** A fixed line under the header, such as who answers and when (RAPP-971, RAPP-1043). */
   readonly notice?: string;
   readonly headerAccessory?: ReactNode;
   /** The staff thread with a player: her name opens her card (RAPP-799). */
@@ -575,10 +576,10 @@ function MessageThreadView({
             <View testID="message-thread-notice" className="items-center px-lg pt-sm">
               <View
                 style={continuousCorners}
-                className="flex-row items-center gap-xs rounded-full bg-neutral-100 px-md py-xs"
+                className="flex-row items-center gap-xs rounded-2xl bg-neutral-100 px-md py-xs"
               >
                 <Icon name="clock" size={tokens.fontSize.sm} color={tokens.colors.neutral[600]} />
-                <Text className={`text-center text-sm text-neutral-600 ${fontClass}`}>
+                <Text className={`shrink text-center text-sm text-neutral-600 ${fontClass}`}>
                   {notice}
                 </Text>
               </View>
@@ -642,15 +643,18 @@ export function PlayerMessageThread({
   readonly usesNativeHeader?: boolean;
 }) {
   const { t } = useTranslation('messaging');
-  // Outside the team's hours only: inside them a reply is on its way (RAPP-971).
+  // Always on view: a person of l'equip tècnic answers, and when (RAPP-1043).
+  // Outside those hours it adds that she can write now (RAPP-971).
   const isOutsideReplyHours = useOutsideTeamReplyHours();
+  // A reply that lands here shows in the thread, so its push stays silent (RAPP-1019).
+  useOwnChatOpenWhileFocused();
   const thread = (
     <MessageThreadView
       title={title}
       controller={useOwnConversation()}
       headerAccessory={headerAccessory}
       usesNativeHeader={usesNativeHeader}
-      notice={isOutsideReplyHours ? t('replyHours') : undefined}
+      notice={t(isOutsideReplyHours ? 'replyHoursOutside' : 'replyHours')}
       marksTeamSenders
     />
   );
