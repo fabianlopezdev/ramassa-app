@@ -3,7 +3,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { addDays, format } from 'date-fns';
 import { z } from 'zod';
 import { AppError, databaseErrorCode } from './errors';
-import { MADRID_TIME_ZONE, toUtcInstant, type EventLocalizedText } from './events';
+import {
+  MADRID_TIME_ZONE,
+  toUtcInstant,
+  type EventCategoryIcon,
+  type EventLocalizedText,
+} from './events';
 import { realtimeTopic } from './lib/realtime-topic';
 import { withShownNames } from './participants/shown-names';
 import type { Database } from './types/database';
@@ -109,7 +114,10 @@ export interface AttendanceSheet {
 }
 
 export interface AttendanceOccurrenceListRow extends AttendanceOccurrence {
-  readonly event: AttendanceEvent;
+  /** With its category's icon, so Avui shows what kind of activity each session is (RAPP-1064). */
+  readonly event: AttendanceEvent & {
+    readonly category: { readonly icon: EventCategoryIcon } | null;
+  };
 }
 
 export interface AttendanceReportRow {
@@ -341,6 +349,7 @@ export function filterAttendanceOverview(
 
 const OCCURRENCE_COLUMNS = 'id, event_id, starts_at, ends_at';
 const EVENT_COLUMNS = 'id, title, location';
+const EVENT_WITH_CATEGORY_ICON_COLUMNS = `${EVENT_COLUMNS}, category:event_categories!events_category_same_org(icon)`;
 const PROFILE_COLUMNS = 'id, first_name, last_name, is_active';
 const SIGNUP_COLUMNS = 'event_id, player_id, state';
 const MARK_COLUMNS =
@@ -386,7 +395,10 @@ export async function fetchAttendanceOccurrencesForDay(
     .gte('starts_at', from)
     .lt('starts_at', until)
     .order('starts_at', { ascending: true });
-  let eventsQuery = client.from('events').select(EVENT_COLUMNS).eq('status', 'published');
+  let eventsQuery = client
+    .from('events')
+    .select(EVENT_WITH_CATEGORY_ICON_COLUMNS)
+    .eq('status', 'published');
   if (signal !== undefined) {
     occurrencesQuery = occurrencesQuery.abortSignal(signal);
     eventsQuery = eventsQuery.abortSignal(signal);
@@ -395,7 +407,9 @@ export async function fetchAttendanceOccurrencesForDay(
   const error = occurrencesResult.error ?? eventsResult.error;
   if (error) throw new AppError('DB-1', { message: error.message });
   const events = new Map(
-    ((eventsResult.data ?? []) as unknown as AttendanceEvent[]).map((event) => [event.id, event]),
+    ((eventsResult.data ?? []) as unknown as AttendanceOccurrenceListRow['event'][]).map(
+      (event) => [event.id, { ...event, category: event.category ?? null }],
+    ),
   );
   return ((occurrencesResult.data ?? []) as AttendanceOccurrence[]).flatMap((occurrence) => {
     const event = events.get(occurrence.event_id);

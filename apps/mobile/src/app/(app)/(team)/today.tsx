@@ -5,6 +5,7 @@ import {
 } from '@/components/announcements/feed-states';
 import { AttendanceOccurrenceRow } from '@/components/attendance/attendance-occurrence-row';
 import { AttendanceSheet } from '@/components/attendance/attendance-sheet';
+import { EVENT_ICON_NAMES } from '@/components/content/event-labels';
 import { PageWidth } from '@/components/layout/content-width';
 import { NativeScreenHeader } from '@/components/layout/native-screen-header';
 import { SectionTitle } from '@/components/layout/screen-section';
@@ -76,6 +77,11 @@ function AttendanceOccurrencesScreen() {
       return (
         <AttendanceOccurrenceRow
           id={item.id}
+          // Its activity's own category icon (RAPP-1064); none without a category.
+          icon={
+            // A list kept from before this field has no category: no icon then.
+            item.event.category == null ? undefined : EVENT_ICON_NAMES[item.event.category.icon]
+          }
           title={title}
           detail={`${timeFormatter.format(new Date(item.starts_at))} · ${item.event.location}`}
           accessibilityLabel={t('openSheet', { title })}

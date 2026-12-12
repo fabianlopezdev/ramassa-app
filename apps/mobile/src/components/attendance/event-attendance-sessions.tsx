@@ -9,10 +9,10 @@ import { AttendanceOccurrenceRow } from '@/components/attendance/attendance-occu
 import { FailureNotice } from '@/components/error-code-line';
 import { SectionTitle } from '@/components/layout/screen-section';
 import { useEventAttendanceSessions } from '@/lib/attendance';
-import { sessionStartFormatter } from '@/lib/session-start-format';
+import { formatMarkedCount, formatSessionDay } from '@/lib/session-start-format';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { AttendanceOverviewState } from '@ramassa/shared/attendance';
@@ -34,10 +34,6 @@ export function EventAttendanceSessions({ eventId }: { readonly eventId: string 
   const languageFontClass = useLanguageFontClass();
   const { push } = useRouter();
   const sessions = useEventAttendanceSessions(eventId);
-  const format = useMemo(
-    () => sessionStartFormatter(i18n.resolvedLanguage),
-    [i18n.resolvedLanguage],
-  );
   const open = useCallback((id: string) => push(`/attendance/${id}`), [push]);
 
   if (sessions.isError) {
@@ -55,13 +51,14 @@ export function EventAttendanceSessions({ eventId }: { readonly eventId: string 
       <SectionTitle title={tNav('staff.attendance')} />
       <View className="gap-md">
         {sessions.data.map((session) => {
-          const title = format.format(new Date(session.starts_at));
+          const title = formatSessionDay(session.starts_at, i18n.resolvedLanguage);
           return (
             <AttendanceOccurrenceRow
               key={session.occurrence_id}
               id={session.occurrence_id}
               title={title}
-              detail={`${t(STATE_KEYS[session.state])} · ${session.marked_count} / ${session.expected_count}`}
+              // The count first and never broken; the state after it.
+              detail={`${formatMarkedCount(session.marked_count, session.expected_count)}\u00a0· ${t(STATE_KEYS[session.state])}`}
               accessibilityLabel={t('openSheet', { title })}
               languageFontClass={languageFontClass}
               onOpen={open}

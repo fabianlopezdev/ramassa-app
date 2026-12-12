@@ -4,6 +4,7 @@ import {
   buildAttendanceOverview,
   buildAttendanceSheet,
   calculateAttendanceRate,
+  fetchAttendanceOccurrencesForDay,
   fetchAttendanceOverview,
   filterAttendanceOverview,
   mergeAttendanceMark,
@@ -284,6 +285,8 @@ describe('fetchAttendanceOverview', () => {
           select: () => builder,
           order: () => builder,
           abortSignal: () => builder,
+          gte: () => builder,
+          lt: () => builder,
           eq: (column: string, value: unknown) => {
             call.filters.push(`${column}=${String(value)}`);
             return builder;
@@ -337,6 +340,18 @@ describe('fetchAttendanceOverview', () => {
     );
     expect(rows).toEqual([]);
     expect(calls.some((call) => call.table === 'attendance')).toBe(false);
+  });
+
+  test("Avui's sessions carry their activity's category icon, or none", async () => {
+    const { client } = stubClient({
+      event_occurrences: [occurrence, { ...occurrence, id: 'occurrence-2', event_id: 'event-2' }],
+      events: [
+        { ...event, category: { icon: 'graduation-cap' } },
+        { ...event, id: 'event-2' },
+      ],
+    });
+    const rows = await fetchAttendanceOccurrencesForDay(client, new Date('2026-12-14T09:00:00Z'));
+    expect(rows.map((row) => row.event.category)).toEqual([{ icon: 'graduation-cap' }, null]);
   });
 
   test('the whole overview keeps reading every session and mark unfiltered', async () => {
