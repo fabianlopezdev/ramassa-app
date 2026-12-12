@@ -24,7 +24,11 @@ import { tokens } from '@ramassa/shared/tokens';
 
 interface RaisedIconCardProps {
   readonly testID?: string;
-  readonly icon: IconName;
+  /**
+   * Left out where every row of a list would show the same icon, such as one
+   * activity's sessions (RAPP-1064): the card then starts with its name.
+   */
+  readonly icon?: IconName;
   /** A pale colour for a circle behind the icon. Without it the icon stands alone. */
   readonly iconWash?: string;
   readonly title: string;
@@ -80,7 +84,7 @@ export function RaisedIconCard({
       accessibilityLabel={accessibilityLabel}
       onOpen={onOpen}
       leading={
-        iconWash === undefined ? (
+        icon === undefined ? undefined : iconWash === undefined ? (
           <RaisedCardSymbol name={icon} color={isDanger ? tokens.colors.error : undefined} />
         ) : (
           <IconDisc name={icon} wash={iconWash} size={tile ? tokens.fontSize.xl : undefined} />
