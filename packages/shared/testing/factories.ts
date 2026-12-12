@@ -1757,6 +1757,8 @@ export function buildProfileField(overrides: Partial<ProfileFieldRow> = {}): Pro
     privacy: 'normal',
     // Most fields need no permission on top of their level (RAPP-698).
     read_permission: null,
+    // A Normal field is stored in clear (RAPP-1028).
+    stored_encrypted: false,
     default_required: false,
     settings: {},
     show_when_field_id: null,

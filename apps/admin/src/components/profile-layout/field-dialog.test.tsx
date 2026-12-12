@@ -4,8 +4,11 @@
  * saves only on Confirm. A rename, or a new type on a field with no answers,
  * saves at once. A new privacy level always asks and names the roles whose
  * people stop or start seeing it (RAPP-692).
- * Her names keep their type and privacy and have no Archive.
+ * Her names keep their type and privacy and have no Archive. Showing a
+ * field to more of the team asks for the authenticator code before it saves
+ * (RAPP-1028).
  */
+import { StepUpProvider } from '@/components/auth/step-up';
 import { createAdminI18n } from '@/lib/i18n';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { expect, mock, test } from 'bun:test';
@@ -57,6 +60,7 @@ const PREVIEW: FieldChangePreview = {
   isPrivacyChange: true,
   privacyFrom: 'personal',
   privacyTo: 'sensitive',
+  isStorageChange: true,
   toEncrypt: 10,
   toDecrypt: 0,
   readersGaining: 0,
@@ -80,16 +84,18 @@ function open(props: {
   const previewChange = mock(async () => props.preview ?? PREVIEW);
   const view = render(
     <I18nextProvider i18n={createAdminI18n('ca')}>
-      <FieldDialog
-        section={SECTION}
-        field={props.field}
-        isOpen
-        onOpenChange={() => undefined}
-        onSave={onSave}
-        onArchive={async () => undefined}
-        previewChange={previewChange}
-        appScreen="background"
-      />
+      <StepUpProvider>
+        <FieldDialog
+          section={SECTION}
+          field={props.field}
+          isOpen
+          onOpenChange={() => undefined}
+          onSave={onSave}
+          onArchive={async () => undefined}
+          previewChange={previewChange}
+          appScreen="background"
+        />
+      </StepUpProvider>
     </I18nextProvider>,
   );
   return { view, onSave, previewChange };
@@ -138,7 +144,7 @@ test('a field with no answers saves at once', async () => {
   expect(previewChange).not.toHaveBeenCalled();
 });
 
-test('a new privacy level asks even with no answers, and names who gains it (RAPP-692)', async () => {
+test('a lower privacy level asks even with no answers, names who gains it, then asks for the code (RAPP-692, RAPP-1028)', async () => {
   const { view, onSave, previewChange } = open({
     field: field({ hasAnswers: false }),
     preview: {
@@ -148,6 +154,7 @@ test('a new privacy level asks even with no answers, and names who gains it (RAP
       notConverted: 0,
       isTypeChange: false,
       privacyTo: 'normal',
+      isStorageChange: false,
       toEncrypt: 0,
       readersLosing: 0,
       readersGaining: 3,
@@ -173,7 +180,25 @@ test('a new privacy level asks even with no answers, and names who gains it (RAP
   expect(text).toContain('Les persones amb el rol Coordinació (2) el podran veure.');
   expect(text).toContain('Les persones sense rol (1) el podran veure.');
   fireEvent.click(view.getByTestId('field-change-confirm'));
+  // More of the team will see it: the authenticator code comes first.
+  await waitFor(() => expect(view.getByText('Confirma que ets tu')).toBeTruthy());
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+test('a higher privacy level saves with no code (RAPP-1028)', async () => {
+  const { view, onSave } = open({
+    field: field({ hasAnswers: false }),
+    preview: { ...PREVIEW, answers: 0, isTypeChange: false, featuresLost: [] },
+  });
+  fireEvent.click(view.getByTestId('question-privacy-change'));
+  fireEvent.click(view.getByTestId('question-privacy-option-sensitive'));
+  fireEvent.click(view.getByTestId('field-form-save'));
+  await waitFor(() => expect(view.getByTestId('field-change-confirm')).toBeTruthy());
+  fireEvent.click(view.getByTestId('field-change-confirm'));
   await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+  const [draft] = onSave.mock.calls[0] as unknown as [Record<string, unknown>];
+  // Sensitive is always stored encrypted.
+  expect(draft).toMatchObject({ privacy: 'sensitive', encrypted: true });
 });
 
 test('a rename saves at once, even with answers', async () => {
@@ -231,4 +256,13 @@ test('the sentences follow what changes', () => {
   expect(keys({ ...PREVIEW, isPrivacyChange: false, conditionsCleared: 1 })).toContain(
     'fieldChange.conditions',
   );
+  // A new level alone leaves her answers as they are stored (RAPP-1028).
+  expect(
+    keys({ ...PREVIEW, isTypeChange: false, isStorageChange: false, privacyTo: 'personal' }),
+  ).toEqual([
+    'fieldChange.answers',
+    'fieldChange.privacy',
+    'fieldChange.roleLosing',
+    'fieldChange.roleLosing',
+  ]);
 });

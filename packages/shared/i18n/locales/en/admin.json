@@ -266,6 +266,7 @@
       "field_change": "Changed a field that has answers",
       "field_move": "Moved a field to another screen",
       "field_place": "Placed a field on a screen",
+      "field_protection_lowered": "Showed a field to more people or stopped encrypting it",
       "field_save": "Saved a field",
       "flow_reorder": "Reordered the registration flow",
       "placement_remove": "Removed a field from a screen",

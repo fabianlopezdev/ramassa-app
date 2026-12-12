@@ -412,6 +412,7 @@
       "sensitive": "Per exemple: salut, situació legal, religió."
     },
     "privacyPermanent": "Tria-ho bé: després no es pot canviar.",
+    "storedEncrypted": "Es guarda xifrada",
     "label": "Pregunta",
     "help": "Text d'ajuda (opcional)",
     "required": "obligatori",

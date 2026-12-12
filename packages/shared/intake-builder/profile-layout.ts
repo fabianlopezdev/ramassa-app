@@ -110,6 +110,8 @@ const fieldSchema = z.object({
   privacy: z.enum(QUESTION_PRIVACY_LEVELS),
   // A permission a reader needs on top of the privacy level (RAPP-698).
   read_permission: z.string().nullable().optional(),
+  // Whether her answers are stored encrypted (RAPP-1028).
+  stored_encrypted: z.boolean().optional(),
   default_required: z.boolean(),
   settings: z.unknown().optional(),
   show_when_field_id: z.uuid().nullable(),
@@ -190,6 +192,11 @@ export interface ProfileField {
    * level: `participants.view_health` on her health (RAPP-698). Null for most.
    */
   readonly readPermission?: string | null;
+  /**
+   * Whether her answers are stored encrypted (RAPP-1028). The level says who
+   * reads them; this says how they are kept. Always true at Sensitive.
+   */
+  readonly storedEncrypted?: boolean;
   /** What a new placement of it starts from. */
   readonly defaultRequired: boolean;
   /** The type's settings as stored; `parseQuestionSettings` reads them. */
@@ -303,6 +310,8 @@ export function parseProfileLayout(raw: {
       help: field.help,
       privacy: field.privacy,
       readPermission: field.read_permission ?? null,
+      // An older database sends no storage: only Sensitive was encrypted then.
+      storedEncrypted: field.stored_encrypted ?? field.privacy === 'sensitive',
       defaultRequired: field.default_required,
       settings: field.settings ?? {},
       ...(field.show_when_field_id !== null && field.show_when_option_id !== null
@@ -528,6 +537,8 @@ export interface ProfileFieldDraft {
   readonly label: BuilderText;
   readonly help: BuilderText | null;
   readonly privacy: QuestionPrivacy;
+  /** Whether her answers are stored encrypted (RAPP-1028); left out keeps it as saved. */
+  readonly encrypted?: boolean;
   readonly defaultRequired: boolean;
   readonly options: readonly { readonly id?: string; readonly label: BuilderText }[];
   readonly settings: Readonly<Record<string, unknown>>;
@@ -545,6 +556,7 @@ export async function saveProfileField(client: Client, draft: ProfileFieldDraft)
     p_default_required: draft.defaultRequired,
     p_options: [...draft.options] as Json,
     p_settings: draft.settings as Json,
+    ...(draft.encrypted === undefined ? {} : { p_encrypted: draft.encrypted }),
   });
   if (error) throw databaseError(error);
   return z.uuid().parse(data);

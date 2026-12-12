@@ -105,6 +105,7 @@ export const AUDIT_ACTION_GROUPS = [
       'intake.field_change',
       'intake.field_move',
       'intake.field_place',
+      'intake.field_protection_lowered',
       'intake.field_save',
       'intake.flow_reorder',
       'intake.placement_remove',

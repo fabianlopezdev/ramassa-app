@@ -412,6 +412,7 @@
       "sensitive": "Por ejemplo: salud, situación legal, religión."
     },
     "privacyPermanent": "Elígelo bien: después no se puede cambiar.",
+    "storedEncrypted": "Se guarda cifrada",
     "label": "Pregunta",
     "help": "Texto de ayuda (opcional)",
     "required": "obligatorio",

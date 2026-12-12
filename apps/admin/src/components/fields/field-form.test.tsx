@@ -2,6 +2,7 @@
  * The field form (RAPP-650): a new field sends its name, type and privacy
  * with no places; a saved field changes type and privacy, her names included
  * (RAPP-665, RAPP-693); each type asks for its own settings (RAPP-610).
+ * Who sees it and whether it is stored encrypted are two controls (RAPP-1028).
  */
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { expect, mock, test } from 'bun:test';
@@ -93,6 +94,51 @@ test('every saved field changes type and privacy, her names included (RAPP-665, 
       { id: null, label: { ca: 'Fruits secs' } },
     ],
   });
+});
+
+function renderField(
+  value: Parameters<typeof FieldForm>[0]['value'],
+  onSave = mock(async () => undefined),
+) {
+  const view = render(
+    <FieldForm
+      value={value}
+      title="Edit field"
+      nameLegend="Name"
+      submitLabel="Save field"
+      canStoreFiles
+      onSave={onSave}
+      onCancel={() => undefined}
+    />,
+  );
+  return { view, onSave };
+}
+
+test('the storage is its own switch, sent with the level (RAPP-1028)', async () => {
+  const { view, onSave } = renderField({ ...SAVED, privacy: 'normal', storedEncrypted: false });
+  const storage = view.getByTestId('question-encrypted');
+  expect(storage.getAttribute('aria-checked')).toBe('false');
+  expect(storage.hasAttribute('disabled')).toBe(false);
+  fireEvent.click(storage);
+  expect(await savedDraft(view, onSave)).toMatchObject({ privacy: 'normal', encrypted: true });
+});
+
+test('a Sensitive field is always stored encrypted, and the switch says so (RAPP-1028)', async () => {
+  const { view, onSave } = renderField(SAVED);
+  const storage = view.getByTestId('question-encrypted');
+  expect(storage.getAttribute('aria-checked')).toBe('true');
+  expect(storage.hasAttribute('disabled')).toBe(true);
+  expect(await savedDraft(view, onSave)).toMatchObject({ privacy: 'sensitive', encrypted: true });
+});
+
+test('picking Sensitive switches the storage on, and leaving it keeps it on (RAPP-1028)', async () => {
+  const { view, onSave } = renderField({ ...SAVED, privacy: 'personal', storedEncrypted: false });
+  fireEvent.click(view.getByTestId('question-privacy-change'));
+  fireEvent.click(view.getByTestId('question-privacy-option-sensitive'));
+  expect(view.getByTestId('question-encrypted').getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(view.getByTestId('question-privacy-change'));
+  fireEvent.click(view.getByTestId('question-privacy-option-normal'));
+  expect(await savedDraft(view, onSave)).toMatchObject({ privacy: 'normal', encrypted: true });
 });
 
 test('a save the caller holds back keeps the form open', async () => {

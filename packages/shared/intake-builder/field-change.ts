@@ -16,7 +16,7 @@ import { AppError, databaseErrorCode } from '../errors';
 import { BUILTIN_PRESET_KEYS, type BuiltinPresetKey } from '../permissions/catalog';
 import type { Database, Json } from '../types/database';
 import { FIELD_FEATURES, type FieldFeatureKey } from './field-features';
-import type { ProfileField, QuestionPrivacy } from './profile-layout';
+import { QUESTION_PRIVACY_LEVELS, type ProfileField, type QuestionPrivacy } from './profile-layout';
 import { CUSTOM_QUESTION_TYPES, type CustomQuestionType } from './question-types';
 
 type Client = SupabaseClient<Database>;
@@ -37,6 +37,9 @@ export const fieldChangePreviewSchema = z.object({
   type_to: z.enum(CUSTOM_QUESTION_TYPES),
   privacy_from: privacySchema,
   privacy_to: privacySchema,
+  // How her answers are stored before and after (RAPP-1028).
+  encrypted_from: z.boolean().optional(),
+  encrypted_to: z.boolean().optional(),
   answers: count,
   converted: count,
   not_converted: count,
@@ -74,6 +77,8 @@ export interface FieldChangePreview {
   readonly isPrivacyChange: boolean;
   readonly privacyFrom: QuestionPrivacy;
   readonly privacyTo: QuestionPrivacy;
+  /** Whether the change switches how her answers are stored (RAPP-1028). */
+  readonly isStorageChange: boolean;
   readonly toEncrypt: number;
   readonly toDecrypt: number;
   /** Team members who will read these answers, or stop reading them. */
@@ -112,6 +117,7 @@ export function parseFieldChangePreview(raw: unknown): FieldChangePreview {
     isPrivacyChange: preview.privacy_from !== preview.privacy_to,
     privacyFrom: preview.privacy_from,
     privacyTo: preview.privacy_to,
+    isStorageChange: (preview.encrypted_from ?? false) !== (preview.encrypted_to ?? false),
     toEncrypt: preview.to_encrypt,
     toDecrypt: preview.to_decrypt,
     readersGaining: preview.readers_gaining,
@@ -131,6 +137,8 @@ export function parseFieldChangePreview(raw: unknown): FieldChangePreview {
 export interface FieldChange {
   readonly type: CustomQuestionType;
   readonly privacy: QuestionPrivacy;
+  /** Whether her answers are stored encrypted (RAPP-1028). */
+  readonly encrypted: boolean;
   readonly options: readonly { readonly id: string | null; readonly label: unknown }[];
   readonly settings: Readonly<Record<string, unknown>>;
 }
@@ -149,6 +157,7 @@ export async function previewFieldChange(
       option.id === null ? { label: option.label } : { id: option.id, label: option.label },
     ) as Json,
     p_settings: change.settings as Json,
+    p_encrypted: change.encrypted,
   });
   if (error) {
     throw new AppError(databaseErrorCode(error.message, error.code), { message: error.message });
@@ -156,17 +165,42 @@ export async function previewFieldChange(
   return parseFieldChangePreview(data);
 }
 
+/** Whether a field's answers are stored encrypted; an older field reads from its level. */
+export function isStoredEncrypted(
+  field: Pick<ProfileField, 'privacy' | 'storedEncrypted'>,
+): boolean {
+  return field.storedEncrypted ?? field.privacy === 'sensitive';
+}
+
 /**
  * Whether saving needs the confirmation: a new privacy level always asks,
- * since it changes who reads the field (RAPP-692); a new type asks when the
- * field has answers (or the page cannot tell).
+ * since it changes who reads the field (RAPP-692); a new type or a new way of
+ * storing asks when the field has answers (or the page cannot tell).
  */
 export function needsChangeConfirmation(
-  field: Pick<ProfileField, 'type' | 'privacy' | 'hasAnswers'>,
-  change: Pick<FieldChange, 'type' | 'privacy'>,
+  field: Pick<ProfileField, 'type' | 'privacy' | 'storedEncrypted' | 'hasAnswers'>,
+  change: Pick<FieldChange, 'type' | 'privacy' | 'encrypted'>,
 ): boolean {
   return (
-    field.privacy !== change.privacy || (field.hasAnswers !== false && field.type !== change.type)
+    field.privacy !== change.privacy ||
+    (field.hasAnswers !== false &&
+      (field.type !== change.type || isStoredEncrypted(field) !== change.encrypted))
+  );
+}
+
+/**
+ * Whether the change shows her answers to more of the team or stores them in
+ * clear (RAPP-1028). The database lets an administrator do it with a recent
+ * authenticator code, so the page asks for the code first.
+ */
+export function lowersProtection(
+  field: Pick<ProfileField, 'privacy' | 'storedEncrypted'>,
+  change: Pick<FieldChange, 'privacy' | 'encrypted'>,
+): boolean {
+  return (
+    QUESTION_PRIVACY_LEVELS.indexOf(change.privacy) <
+      QUESTION_PRIVACY_LEVELS.indexOf(field.privacy) ||
+    (isStoredEncrypted(field) && !change.encrypted)
   );
 }
 
