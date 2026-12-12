@@ -38,6 +38,8 @@
   "mediaBy": "Compartido por {{name}}",
   "download": "Descargar",
   "downloadFailed": "No se ha podido descargar la foto. Comprueba la conexión y vuelve a intentarlo.",
+  "downloadAll": "Descargar todas las fotos",
+  "downloadAllFailed": "No se han podido descargar las fotos. Comprueba la conexión y vuelve a intentarlo.",
   "delete": "Eliminar",
   "deleteTitle": "¿Quieres eliminar este contenido?",
   "deleteBody": "La foto o el vídeo y su miniatura se eliminarán definitivamente.",

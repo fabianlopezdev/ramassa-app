@@ -13,7 +13,7 @@ import {
   type MediaPrivacy,
 } from '@ramassa/shared/media';
 import { deleteMediaItem } from '@ramassa/shared/upload-client';
-import { fetchGalleryPhotoFile } from './gallery-photo-file';
+import { fetchGalleryAlbumFile, fetchGalleryPhotoFile } from './gallery-photo-file';
 import { requireGalleryWriteOnline } from './media-upload-policy';
 import { isNetworkStateOnline } from './network-status';
 import { cachedListItemInitialDataOptions } from './query-persistence';
@@ -152,6 +152,33 @@ export function useShareGalleryPhoto(item: Pick<MediaItemRow, 'id' | 'file_url'>
           mediaWorkerUrl,
           accessToken: session.access_token,
           dialogTitle,
+        }),
+      );
+    },
+  });
+}
+
+/**
+ * Hands every photo of a gallery view to the share sheet as one zip
+ * (RAPP-1036): the player's whole gallery, or the team's chosen filter. The
+ * cached zip is deleted once the sheet closes.
+ */
+export function useShareGalleryAlbum() {
+  const { session } = useAuth();
+  return useMutation({
+    mutationKey: ['share-gallery-album'],
+    mutationFn: async (input: {
+      readonly items: readonly Pick<MediaItemRow, 'file_type' | 'file_url'>[];
+      readonly dialogTitle: string;
+    }) => {
+      const mediaWorkerUrl = mobileClientEnv.EXPO_PUBLIC_MEDIA_WORKER_URL;
+      if (session === null || mediaWorkerUrl === undefined) throw new AppError('AUTH-2');
+      await shareFile(
+        await fetchGalleryAlbumFile({
+          items: input.items,
+          mediaWorkerUrl,
+          accessToken: session.access_token,
+          dialogTitle: input.dialogTitle,
         }),
       );
     },

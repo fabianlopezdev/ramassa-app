@@ -38,6 +38,8 @@
   "mediaBy": "Shared by {{name}}",
   "download": "Download",
   "downloadFailed": "The photo could not be downloaded. Check your connection and try again.",
+  "downloadAll": "Download all photos",
+  "downloadAllFailed": "The photos could not be downloaded. Check your connection and try again.",
   "delete": "Delete",
   "deleteTitle": "Delete this media?",
   "deleteBody": "The photo or video and its thumbnail will be deleted permanently.",
