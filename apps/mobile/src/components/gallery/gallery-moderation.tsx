@@ -4,8 +4,9 @@
  * newest first, with what players see marked apart from what is hidden. A tap
  * opens the item with its caption, who shared it and when, who can see it and
  * its reports, and the team's actions: hide it or show it again, or remove it
- * with its files (asks first). The screen's header and the reported photos
- * come first, above the filters.
+ * with its files (asks first). A photo can be downloaded, and every photo the
+ * chosen filter shows can be downloaded at once (RAPP-1036). The screen's
+ * header and the reported photos come first, above the filters.
  */
 import { AnnouncementFeedSkeleton } from '@/components/announcements/feed-states';
 import { useAppLock } from '@/components/auth/app-lock';
@@ -13,6 +14,7 @@ import { AuthSubmitButton } from '@/components/auth/auth-submit-button';
 import { ChoiceOption } from '@/components/equipment/choice-option';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
 import { SelectionChoiceSurface } from '@/components/forms/selection-choice-surface';
+import { GalleryDownloadAllButton } from '@/components/gallery/gallery-download-all-button';
 import { Badge } from '@/components/layout/badge';
 import { screenContentClassName } from '@/components/layout/screen-spacing';
 import { NativeModalScope } from '@/components/motion/native-modal-scope';
@@ -20,6 +22,7 @@ import { PressableScale } from '@/components/motion/pressable-scale';
 import { continuousCorners } from '@/lib/continuous-corners';
 import { playHaptic } from '@/lib/haptics/haptics';
 import { resolveMediaImageSource } from '@/lib/media-source';
+import { useShareGalleryPhoto } from '@/lib/player-gallery';
 import { mobileClientEnv } from '@/lib/supabase';
 import { useGalleryModerationActions, useTeamGallery } from '@/lib/team-gallery';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
@@ -162,6 +165,7 @@ function ItemDetail({
   const fontClass = useLanguageFontClass();
   const source = useItemSource(item, true);
   const { setState, remove } = useGalleryModerationActions();
+  const shareMutation = useShareGalleryPhoto(item);
   const [hasFailed, setHasFailed] = useState(false);
   const isVisible = item.moderation_state === 'visible';
   const state = stateKey(item);
@@ -253,6 +257,21 @@ function ItemDetail({
           }
           isLoading={setState.isPending}
         />
+        {item.file_type === 'image' ? (
+          <RaisedActionButton
+            testID="team-gallery-download"
+            label={t('download')}
+            onPress={() =>
+              shareMutation.mutate(t('download'), {
+                onError: () => {
+                  playHaptic('error');
+                  Alert.alert(t('downloadFailed'));
+                },
+              })
+            }
+            isDisabled={shareMutation.isPending}
+          />
+        ) : null}
         <RaisedActionButton
           testID="team-gallery-remove"
           tone="danger"
@@ -319,6 +338,10 @@ export function GalleryModeration({ header }: { readonly header: ReactNode }) {
           >
             {t('moderationTotal', { count: items.length })}
           </Text>
+        ) : null}
+        {gallery.isSuccess ? (
+          // Every photo the chosen filter shows, in one go (RAPP-1036).
+          <GalleryDownloadAllButton testID="team-gallery-download-all" items={items} />
         ) : null}
       </View>
     </View>

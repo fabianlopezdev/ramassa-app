@@ -14,6 +14,8 @@ const UTIS: Readonly<Record<string, string>> = {
   'image/jpeg': 'public.jpeg',
   'image/png': 'public.png',
   'image/webp': 'org.webmproject.webp',
+  // The zip of a gallery album (RAPP-1036).
+  'application/zip': 'public.zip-archive',
 };
 
 /** The iOS type identifier, or plain data for a type the list does not name. */

@@ -5,20 +5,27 @@
  * includes hidden until reviewed). Hide and Show again close the item's open
  * reports and are audited; Remove asks first and deletes the item and its
  * files through the media Worker. Reported items also show in forum
- * moderation. An opened photo can be downloaded (RAPP-1036).
+ * moderation. An opened photo can be downloaded, and every photo the chosen
+ * filter shows can be downloaded at once as one zip file (RAPP-1036).
  */
-import { AuthenticatedMediaImage } from '@/components/content/authenticated-media-image';
+import {
+  AuthenticatedMediaImage,
+  saveFileOnComputer,
+} from '@/components/content/authenticated-media-image';
 import { Lightbox, type LightboxItem } from '@/components/content/lightbox';
 import { GalleryUploadDialog } from '@/components/gallery/gallery-upload-dialog';
 import { EmptyState } from '@/components/layout/empty-state';
 import { Page, PageHeader } from '@/components/layout/page';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { adminClientEnv, supabase } from '@/lib/supabase';
 import { useRouter } from '@tanstack/react-router';
+import { Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@ramassa/shared/auth';
 import { AppError, toAppError, type AppErrorCode } from '@ramassa/shared/errors';
+import { fetchGalleryAlbum, galleryAlbumPhotos } from '@ramassa/shared/gallery-album';
 import {
   filterGallery,
   GALLERY_FILTERS,
@@ -46,6 +53,9 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<AppErrorCode | null>(null);
   const visible = useMemo(() => filterGallery(items, filter), [filter, items]);
+  const [isDownloadingAll, setIsDownloadingAll] = useState(false);
+  const [downloadAllErrorCode, setDownloadAllErrorCode] = useState<AppErrorCode | null>(null);
+  const hasPhotosOnView = galleryAlbumPhotos(visible).length > 0;
   const dateFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'ca', {
@@ -89,6 +99,26 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
     }
   }
 
+  /** Every photo the chosen filter shows, in one zip file. */
+  async function downloadAll() {
+    setIsDownloadingAll(true);
+    setDownloadAllErrorCode(null);
+    try {
+      if (session === null || mediaWorkerUrl === undefined) throw new AppError('AUTH-2');
+      saveFileOnComputer(
+        await fetchGalleryAlbum({
+          items: visible,
+          mediaWorkerUrl,
+          accessToken: session.access_token,
+        }),
+      );
+    } catch (error) {
+      setDownloadAllErrorCode(toAppError(error, 'UPLOAD-1').code);
+    } finally {
+      setIsDownloadingAll(false);
+    }
+  }
+
   function remove(item: MediaItemRow) {
     if (!window.confirm(`${t('deleteTitle')}\n${t('deleteBody')}`)) return;
     void run(item.id, async () => {
@@ -126,10 +156,30 @@ export function GalleryModeration({ items }: { readonly items: readonly MediaIte
               </button>
             ))}
           </div>
-          <p data-testid="gallery-total" className="text-sm text-neutral-600 tabular-nums">
-            {t('moderationTotal', { count: visible.length })}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p data-testid="gallery-total" className="text-sm text-neutral-600 tabular-nums">
+              {t('moderationTotal', { count: visible.length })}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              // As tall as the filter buttons on the same row.
+              className="h-11 px-4"
+              data-testid="gallery-download-all"
+              disabled={!hasPhotosOnView || isDownloadingAll || mediaWorkerUrl === undefined}
+              onClick={() => void downloadAll()}
+            >
+              <Download aria-hidden />
+              {t('downloadAll')}
+            </Button>
+          </div>
         </div>
+        {downloadAllErrorCode === null ? null : (
+          <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">
+            {t('downloadAllFailed')} {downloadAllErrorCode}
+          </p>
+        )}
         {errorCode === null ? null : (
           <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">
             {t('moderationFailed')} {errorCode}

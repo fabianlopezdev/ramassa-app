@@ -6,6 +6,7 @@ import {
 import { AuthSubmitButton } from '@/components/auth/auth-submit-button';
 import { ForumCategoryFilters } from '@/components/forum/forum-category-tabs';
 import { ForumPostCard } from '@/components/forum/forum-post-card';
+import { GalleryDownloadAllButton } from '@/components/gallery/gallery-download-all-button';
 import { useGalleryList } from '@/components/gallery/gallery-grid';
 import { useCommunityStoryList } from '@/components/knowledge/community-story-list';
 import { OwnStoryStatuses } from '@/components/knowledge/own-story-statuses';
@@ -45,6 +46,7 @@ import {
   type ForumCategoryRow,
   type ForumPostRow,
 } from '@ramassa/shared/forum';
+import type { MediaItemRow } from '@ramassa/shared/media';
 import { EMPTY_TAB_NEWS } from '@ramassa/shared/tab-news';
 import { tokens } from '@ramassa/shared/tokens';
 
@@ -54,6 +56,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.colors.surface.page },
   content: { paddingBottom: tokens.spacing['3xl'], paddingHorizontal: tokens.spacing.lg },
 });
+const NO_GALLERY_ITEMS: readonly MediaItemRow[] = [];
 const postKeyExtractor = (post: ForumPostRow) => post.id;
 const postItemType = () => 'post';
 type CommunitySegment = 'forum' | 'gallery' | 'stories';
@@ -317,6 +320,10 @@ function CommunityScreen() {
               languageFontClass={languageFontClass}
             />
           </PlayerTabHeader>
+          {segment === 'gallery' ? (
+            // Every photo of the gallery in one go (RAPP-1036).
+            <GalleryDownloadAllButton items={galleryList.data ?? NO_GALLERY_ITEMS} />
+          ) : null}
           {segment === 'forum' ? (
             <ForumCategoryFilters
               categories={categoriesQuery.data ?? EMPTY_CATEGORIES}

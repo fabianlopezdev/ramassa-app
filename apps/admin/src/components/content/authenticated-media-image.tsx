@@ -51,12 +51,28 @@ export async function loadAuthenticatedMediaObjectUrl(
 export async function downloadMediaObject(
   options: LoadAuthenticatedMediaObjectOptions & { readonly fileName: string },
 ): Promise<void> {
-  const objectUrl = await loadAuthenticatedMediaObjectUrl(options);
+  saveObjectUrlAsFile(await loadAuthenticatedMediaObjectUrl(options), options.fileName);
+}
+
+/** Saves a local blob URL on the computer under the given name, then lets it go. */
+function saveObjectUrlAsFile(objectUrl: string, fileName: string): void {
   const anchor = window.document.createElement('a');
   anchor.href = objectUrl;
-  anchor.download = options.fileName;
+  anchor.download = fileName;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+}
+
+/** Saves a file the dashboard made, such as the zip of a gallery album (RAPP-1036). */
+export function saveFileOnComputer(file: {
+  readonly content: Uint8Array<ArrayBuffer>;
+  readonly contentType: string;
+  readonly fileName: string;
+}): void {
+  saveObjectUrlAsFile(
+    URL.createObjectURL(new Blob([file.content], { type: file.contentType })),
+    file.fileName,
+  );
 }
 
 function isAbsoluteHttpUrl(value: string): boolean {

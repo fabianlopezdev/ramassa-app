@@ -48,6 +48,7 @@
     "./forum-thread": "./forum-thread.ts",
     "./media": "./media.ts",
     "./media-placeholders": "./media-placeholders.ts",
+    "./gallery-album": "./gallery-album.ts",
     "./attendance": "./attendance.ts",
     "./analytics": "./analytics.ts",
     "./data-exports": "./data-exports.ts",
