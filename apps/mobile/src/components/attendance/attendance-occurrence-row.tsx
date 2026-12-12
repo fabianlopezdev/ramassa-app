@@ -4,18 +4,18 @@ import { memo, useCallback } from 'react';
 interface AttendanceOccurrenceRowProps {
   readonly id: string;
   readonly title: string;
-  readonly location: string;
-  readonly time: string;
+  /** The line under the title: the time and place on Avui, the progress on an activity. */
+  readonly detail: string;
   readonly accessibilityLabel: string;
   readonly languageFontClass: string;
   readonly onOpen: (id: string) => void;
 }
 
+/** One session that opens its attendance sheet: on Avui and on an activity's page (RAPP-1064). */
 export const AttendanceOccurrenceRow = memo(function AttendanceOccurrenceRow({
   id,
   title,
-  location,
-  time,
+  detail,
   accessibilityLabel,
   languageFontClass,
   onOpen,
@@ -27,7 +27,7 @@ export const AttendanceOccurrenceRow = memo(function AttendanceOccurrenceRow({
       testID={`attendance-occurrence-${id}`}
       icon="football"
       title={title}
-      detail={`${time} · ${location}`}
+      detail={detail}
       accessibilityLabel={accessibilityLabel}
       languageFontClass={languageFontClass}
       onOpen={handleOpen}

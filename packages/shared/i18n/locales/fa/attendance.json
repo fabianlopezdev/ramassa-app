@@ -14,6 +14,7 @@
   "offlineQueued": "علامت‌ها روی این دستگاه می‌مانند و پس از اتصال دوباره خودکار همگام می‌شوند.",
   "summary": "{{marked}} از {{expected}} ثبت شده",
   "signedUp": "ثبت‌نام شده",
+  "notSignedUp": "بدون ثبت‌نام",
   "statusUnmarked": "ثبت نشده",
   "statusPresent": "حاضر",
   "statusAbsent": "غایب",

@@ -10,8 +10,10 @@ import {
   attendanceSyncKey,
 } from '@/components/attendance/attendance-row';
 import { useAttendanceMarker, useAttendanceSheet } from '@/lib/attendance';
+import { attendanceSheetItems, type AttendanceSheetItem } from '@/lib/attendance-sheet-items';
 import { isNetworkStateOnline } from '@/lib/network-status';
 import { canOpenParticipantCard, participantCardHref } from '@/lib/participant-segments';
+import { sessionStartFormatter } from '@/lib/session-start-format';
 import { useAccountAccess } from '@/lib/use-account-access';
 import { useLanguageFontClass } from '@/lib/use-language-font-class';
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
@@ -31,7 +33,8 @@ const listContentStyle = {
   paddingTop: tokens.spacing.sm,
   paddingBottom: tokens.spacing['3xl'],
 } as const;
-const keyExtractor = (participant: AttendanceParticipant) => participant.id;
+const keyExtractor = (item: AttendanceSheetItem) => item.key;
+const itemType = (item: AttendanceSheetItem) => item.kind;
 
 /**
  * A session's attendance sheet (RAPP-245 made it a pane): a screen of its own
@@ -39,7 +42,7 @@ const keyExtractor = (participant: AttendanceParticipant) => participant.id;
  * of Today on a tablet, where the list stays beside it.
  */
 export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: string }) {
-  const { t } = useTranslation('attendance');
+  const { t, i18n } = useTranslation('attendance');
   const { language } = useLanguage();
   const languageFontClass = useLanguageFontClass();
   const networkState = useNetworkState();
@@ -48,6 +51,12 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
   const { mark, markPunctual, pendingMarks, syncStateFor, rejectionFor, retryMark, discardMark } =
     useAttendanceMarker(id);
   const participants = data?.participants ?? EMPTY_PARTICIPANTS;
+  const items = useMemo(() => attendanceSheetItems(participants), [participants]);
+  // The session's day and start, as the activity's page writes them (RAPP-1065).
+  const startsAt = useMemo(() => {
+    if (data === undefined) return '';
+    return sessionStartFormatter(i18n.resolvedLanguage).format(new Date(data.occurrence.starts_at));
+  }, [data, i18n.resolvedLanguage]);
   const { push } = useRouter();
   const { permissions } = useAccountAccess();
   const mayOpenCard = canOpenParticipantCard(permissions);
@@ -69,7 +78,18 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
     return counts;
   }, [participants]);
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<AttendanceParticipant>) => {
+    ({ item: sheetItem }: ListRenderItemInfo<AttendanceSheetItem>) => {
+      if (sheetItem.kind === 'heading') {
+        return (
+          <Text
+            accessibilityRole="header"
+            className={`px-lg pb-sm pt-md text-start text-sm font-bold text-neutral-700 ${languageFontClass}`}
+          >
+            {t(sheetItem.group)}
+          </Text>
+        );
+      }
+      const item = sheetItem.participant;
       const status = item.mark?.status ?? null;
       const syncState = syncStateFor(item.id);
       const name = `${item.first_name} ${item.last_name}`;
@@ -79,13 +99,11 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
         <AttendanceRow
           playerId={item.id}
           name={name}
-          signedUp={item.signed_up}
           status={status}
           markedAt={item.mark?.marked_at ?? null}
           syncState={syncState}
           accessibilityLabel={t('tapAction', { name, current: statusLabel, next: nextLabel })}
           statusLabel={statusLabel}
-          signedUpLabel={t('signedUp')}
           syncLabel={t(attendanceSyncKey(syncState, rejectionFor(item.id)))}
           languageFontClass={languageFontClass}
           retryLabel={t('syncRetryAction')}
@@ -98,6 +116,7 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
           punctual={status === 'present' ? (item.mark?.punctual ?? null) : null}
           punctualLabel={t('statusPunctual')}
           notPunctualLabel={t('statusNotPunctual')}
+          punctualityGroupLabel={t('punctualRowLabel', { name })}
           onMarkPunctual={markPunctual}
         />
       );
@@ -131,7 +150,10 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top', 'left', 'right']}>
+    // The native header already sits under the status bar, so the top inset
+    // is not added again: that doubled band was the empty space above the
+    // title (RAPP-1065).
+    <SafeAreaView className="flex-1 bg-white" edges={['left', 'right']}>
       <View className="gap-md border-b border-neutral-200 bg-neutral-50 px-lg pb-md pt-lg">
         <View className="gap-xs">
           <Text
@@ -139,6 +161,12 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
             className={`text-start text-2xl font-bold text-neutral-900 ${languageFontClass}`}
           >
             {title}
+          </Text>
+          <Text
+            testID="attendance-session-start"
+            className={`text-start text-md tabular-nums text-neutral-700 ${languageFontClass}`}
+          >
+            {startsAt}
           </Text>
           <Text
             className={`text-start text-md font-semibold tabular-nums text-neutral-700 ${languageFontClass}`}
@@ -181,9 +209,10 @@ export function AttendanceSheet({ occurrenceId: id }: { readonly occurrenceId: s
         <FlashList
           accessibilityRole="list"
           accessibilityLabel={t('participantListLabel')}
-          data={participants}
+          data={items}
           renderItem={renderItem}
           keyExtractor={keyExtractor}
+          getItemType={itemType}
           extraData={pendingMarks}
           contentContainerStyle={listContentStyle}
           contentInsetAdjustmentBehavior="automatic"

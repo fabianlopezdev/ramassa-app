@@ -3,12 +3,15 @@ import { useNetworkState } from 'expo-network';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   fetchAttendanceOccurrencesForDay,
+  fetchAttendanceOverview,
   fetchAttendanceSheet,
   mergeAttendanceSheetMark,
+  orderAttendanceSessionsForMarking,
   subscribeToAttendance,
   upsertAttendanceMark,
   type AttendanceMark,
   type AttendanceOccurrenceListRow,
+  type AttendanceOverviewRow,
   type AttendanceSheet,
   type AttendanceStatus,
 } from '@ramassa/shared/attendance';
@@ -42,6 +45,29 @@ export function useAttendanceOccurrences() {
     queryKey: attendanceOccurrencesQueryKey(user?.id ?? SIGNED_OUT_QUERY_SCOPE),
     queryFn: ({ signal }) => fetchAttendanceOccurrencesForDay(supabase, new Date(), signal),
     enabled: canReadAttendance,
+  });
+}
+
+/**
+ * Every session of one activity with its marked count (RAPP-1064), past ones
+ * included, from the read the dashboard's Assistència uses for an activity.
+ * Only for who may mark. The key sits under the sessions' key, so the marks
+ * this phone sends refresh it as they refresh Avui.
+ */
+export function useEventAttendanceSessions(eventId: string) {
+  const { user } = useAuth();
+  const { area, permissions } = useAccountAccess();
+  const canMark = user !== null && area === 'team' && permissions.has('attendance.mark');
+  return useQuery<readonly AttendanceOverviewRow[]>({
+    queryKey: [
+      ...attendanceOccurrencesQueryKey(user?.id ?? SIGNED_OUT_QUERY_SCOPE),
+      'event',
+      eventId,
+    ],
+    queryFn: ({ signal }) =>
+      fetchAttendanceOverview(supabase, { q: '', status: 'all', event: eventId }, signal),
+    select: (rows) => orderAttendanceSessionsForMarking(rows),
+    enabled: canMark && eventId.length > 0,
   });
 }
 
