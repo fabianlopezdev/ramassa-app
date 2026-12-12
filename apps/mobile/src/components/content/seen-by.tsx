@@ -19,6 +19,7 @@ import { toAppError } from '@ramassa/shared/errors';
 import { MADRID_TIME_ZONE } from '@ramassa/shared/events';
 import { DEFAULT_LANGUAGE } from '@ramassa/shared/i18n';
 import {
+  hasSeenByAudience,
   isPublishedBeforeSeenRecord,
   SEEN_BY_TEXT_KEYS,
   type SeenByKind,
@@ -59,6 +60,8 @@ export function SeenBy({
   }
 
   const data = seenBy.data;
+  // Nobody counted it reached: no "0 of 0" card (RAPP-1067).
+  if (!hasSeenByAudience(data)) return null;
   const texts = SEEN_BY_TEXT_KEYS[kind];
   const since = isPublishedBeforeSeenRecord(publishedAt, data.since)
     ? t('seenBySince', {
