@@ -35,7 +35,8 @@ create function pg_temp.app_placements(p_org uuid) returns jsonb language sql as
   select jsonb_agg(jsonb_build_object('key', f.system_key, 'surface', p.surface,
                                       'screen', case when p.surface = 'entity_form' then null else p.screen_key end,
                                       'required', p.required)
-                   order by f.system_key, p.surface)
+                   -- The screen too, so two placements on one surface keep one order.
+                   order by f.system_key, p.surface, p.screen_key)
     from public.field_placements p join public.profile_fields f on f.id = p.field_id
    where p.org_id = p_org and f.kind = 'builtin';
 $$;

@@ -121,7 +121,8 @@ select is(
 reset role;
 insert into public.team_member_permissions (org_id, profile_id, permission_code)
 values ('5eed0000-0000-4000-8000-000000000000', '5eed0000-0000-4000-8000-000000000003', 'participants.view_personal');
-update public.profile_fields set privacy = 'sensitive'
+-- A Sensitive field is always stored encrypted (RAPP-1028).
+update public.profile_fields set privacy = 'sensitive', stored_encrypted = true
  where org_id = '5eed0000-0000-4000-8000-000000000000' and system_key = 'nationality';
 set local role authenticated;
 

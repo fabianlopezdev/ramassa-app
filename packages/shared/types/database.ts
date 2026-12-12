@@ -4489,6 +4489,7 @@ export type Database = {
           show_when_field_id: string | null;
           show_when_option_id: string | null;
           sort_order: number;
+          stored_encrypted: boolean;
           system_key: string | null;
           updated_at: string;
         };
@@ -4511,6 +4512,7 @@ export type Database = {
           show_when_field_id?: string | null;
           show_when_option_id?: string | null;
           sort_order?: number;
+          stored_encrypted?: boolean;
           system_key?: string | null;
           updated_at?: string;
         };
@@ -4533,6 +4535,7 @@ export type Database = {
           show_when_field_id?: string | null;
           show_when_option_id?: string | null;
           sort_order?: number;
+          stored_encrypted?: boolean;
           system_key?: string | null;
           updated_at?: string;
         };
@@ -8437,6 +8440,7 @@ export type Database = {
       };
       preview_field_change: {
         Args: {
+          p_encrypted?: boolean;
           p_field_id: string;
           p_options?: Json;
           p_privacy: string;
@@ -8844,6 +8848,7 @@ export type Database = {
       save_profile_field: {
         Args: {
           p_default_required?: boolean;
+          p_encrypted?: boolean;
           p_help: Json;
           p_id: string;
           p_label: Json;

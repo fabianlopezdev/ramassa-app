@@ -69,7 +69,8 @@ select is(
   0, 'no row carries a column the export does not declare');
 
 reset role;
-update public.profile_fields set privacy = 'sensitive'
+-- A Sensitive field is always stored encrypted (RAPP-1028).
+update public.profile_fields set privacy = 'sensitive', stored_encrypted = true
  where org_id = '5eed0000-0000-4000-8000-000000000000' and system_key = 'nationality';
 set local role authenticated;
 select ok(
@@ -124,7 +125,8 @@ select ok((select 'Associació Zeta' = any (array(select public.notification_aud
   'a sender can target the entity she came from');
 
 reset role;
-update public.profile_fields set privacy = 'sensitive'
+-- A Sensitive field is always stored encrypted (RAPP-1028).
+update public.profile_fields set privacy = 'sensitive', stored_encrypted = true
  where org_id = '5eed0000-0000-4000-8000-000000000000' and system_key = 'reference_entity';
 delete from public.team_member_permissions
  where profile_id = '5eed0000-0000-4000-8000-000000000003' and permission_code = 'participants.view_sensitive';
