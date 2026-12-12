@@ -266,6 +266,7 @@
       "field_change": "Ha cambiado un campo con respuestas",
       "field_move": "Ha movido un campo a otra pantalla",
       "field_place": "Ha puesto un campo en una pantalla",
+      "field_protection_lowered": "Ha mostrado un campo a más personas o ha dejado de cifrarlo",
       "field_save": "Ha guardado un campo",
       "flow_reorder": "Ha reordenado el recorrido de la inscripción",
       "placement_remove": "Ha quitado un campo de una pantalla",

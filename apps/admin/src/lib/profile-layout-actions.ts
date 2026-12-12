@@ -58,6 +58,7 @@ export function useProfileLayoutActions() {
         label: draft.label,
         help: draft.help,
         privacy: draft.privacy,
+        encrypted: draft.encrypted,
         defaultRequired: field?.defaultRequired ?? false,
         options: draft.options.map((option) =>
           option.id === null ? { label: option.label } : { id: option.id, label: option.label },

@@ -417,6 +417,7 @@
       "sensitive": "For example: health, legal situation, religion."
     },
     "privacyPermanent": "Choose with care: it cannot change later.",
+    "storedEncrypted": "Stored encrypted",
     "label": "Question",
     "help": "Help text (optional)",
     "required": "required",

@@ -4,11 +4,14 @@
  * field, her names included (RAPP-693), changes type, privacy and options
  * (RAPP-665): when a field with answers changes type, or any field changes
  * privacy (RAPP-692), saving first shows what happens (`FieldChangeDialog`)
- * and waits for Confirm. Archive asks first, saying how many answers the
+ * and waits for Confirm. Showing her answers to more of the team or storing
+ * them in clear asks for a recent authenticator code first (RAPP-1028), as
+ * the database does. Archive asks first, saying how many answers the
  * field keeps; her names are never archived. The onboarding picker
  * (RAPP-651) opens it for a new field, with the section chosen there.
  */
 
+import { useStepUp } from '@/components/auth/step-up';
 import { FieldForm, type FieldFormDraft } from '@/components/fields/field-form';
 import { EditingLanguageContext } from '@/components/fields/language-fields';
 import { LanguageTabs } from '@/components/onboarding/language-tabs';
@@ -32,6 +35,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   isNameField,
+  lowersProtection,
   needsChangeConfirmation,
   textIn,
   uploadsAvailable,
@@ -75,6 +79,7 @@ export function FieldDialog({
   const isName = field !== null && isNameField(field);
   const [change, setChange] = useState<FieldChangePreview | null>(null);
   const decide = useRef<((confirmed: boolean) => void) | null>(null);
+  const withStepUp = useStepUp();
 
   /** Shows what the change does and resolves with her decision. */
   function confirmChange(preview: FieldChangePreview): Promise<boolean> {
@@ -98,7 +103,11 @@ export function FieldDialog({
         if (!(await confirmChange(preview))) return false;
       }
     }
-    await onSave(draft);
+    if (field !== null && lowersProtection(field, draft)) {
+      await withStepUp(() => onSave(draft));
+    } else {
+      await onSave(draft);
+    }
   }
 
   async function confirmArchive() {

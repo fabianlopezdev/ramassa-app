@@ -147,3 +147,47 @@ describe('parseProfileLayout and the app fields (RAPP-660)', () => {
     expect(layout.fields[0]?.options[0]?.key).toBe('nie');
   });
 });
+
+describe('parseProfileLayout and how a field is stored (RAPP-1028)', () => {
+  const SECTION = '5eed0000-0000-4000-8091-000000000030';
+  const row = (id: string, privacy: string, storedEncrypted?: boolean) => ({
+    id,
+    section_id: SECTION,
+    kind: 'custom',
+    system_key: null,
+    question_type: 'short_text',
+    label: { ca: 'Camp' },
+    help: null,
+    privacy,
+    default_required: false,
+    settings: {},
+    show_when_field_id: null,
+    show_when_option_id: null,
+    sort_order: 0,
+    is_archived: false,
+    created_at: '2026-12-12T10:00:00Z',
+    options: [],
+    ...(storedEncrypted === undefined ? {} : { stored_encrypted: storedEncrypted }),
+  });
+  const layout = parseProfileLayout({
+    sections: [
+      { id: SECTION, key: 'support', title: { ca: 'Suport' }, sort_order: 0, is_builtin: true },
+    ],
+    fields: [
+      row('5eed0000-0000-4000-8091-000000000031', 'normal', true),
+      row('5eed0000-0000-4000-8091-000000000032', 'personal', false),
+      row('5eed0000-0000-4000-8091-000000000033', 'sensitive'),
+      row('5eed0000-0000-4000-8091-000000000034', 'personal'),
+    ],
+    placements: [],
+  })!;
+
+  test('the storage is read apart from the level', () => {
+    expect(layout.fields.map((field) => [field.privacy, field.storedEncrypted])).toEqual([
+      ['normal', true],
+      ['personal', false],
+      ['sensitive', true],
+      ['personal', false],
+    ]);
+  });
+});

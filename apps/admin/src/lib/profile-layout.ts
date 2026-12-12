@@ -8,6 +8,7 @@ import type { FieldFormValue } from '@/components/fields/field-form';
 import { PROFILE_LAYOUT_PERMISSIONS } from '@/lib/nav-items';
 import {
   EMPTY_PROFILE_LAYOUT,
+  isStoredEncrypted,
   parseQuestionSettings,
   placementsOf,
   PROFILE_SURFACES,
@@ -40,6 +41,7 @@ export function fieldFormValue(field: ProfileField): FieldFormValue {
     help: field.help,
     privacy: field.privacy,
     readPermission: field.readPermission ?? null,
+    storedEncrypted: isStoredEncrypted(field),
     settings: parseQuestionSettings(field.type, field.settings),
     options: field.options.filter((option) => !option.isArchived),
   };

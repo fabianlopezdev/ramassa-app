@@ -3,9 +3,9 @@
  * (RAPP-665, D8). It says in plain words, with the database's own counts
  * (`preview_field_change`), what happens to her answers: how many convert to
  * the new type and how many leave the field for her history, how many are
- * stored encrypted or in clear, which features stop or start reading the
- * field, which fields stop depending on it, and the app screen that asks it.
- * A privacy change names each role whose people stop or start seeing it, with
+ * stored encrypted or in clear when its storage changes (RAPP-1028), which
+ * features stop or start reading the field, which fields stop depending on
+ * it, and the app screen that asks it. A privacy change names each role whose people stop or start seeing it, with
  * how many they are (RAPP-692).
  */
 
@@ -61,12 +61,17 @@ export function changeSentences(
       key: 'fieldChange.privacy',
       values: { from: preview.privacyFrom, to: preview.privacyTo },
     });
+  }
+  // How her answers are stored is its own setting (RAPP-1028).
+  if (preview.isStorageChange) {
     if (preview.toEncrypt > 0) {
       lines.push({ key: 'fieldChange.encrypt', values: { count: preview.toEncrypt } });
     }
     if (preview.toDecrypt > 0) {
       lines.push({ key: 'fieldChange.decrypt', values: { count: preview.toDecrypt } });
     }
+  }
+  if (preview.isPrivacyChange) {
     for (const role of preview.rolesLosing) lines.push(roleSentence(role, 'Losing'));
     for (const role of preview.rolesGaining) lines.push(roleSentence(role, 'Gaining'));
   }

@@ -6,7 +6,9 @@
  * Dades de les jugadores and the onboarding picker open it for a field
  * (RAPP-650, RAPP-651). Where a field is asked is never part of it: that is
  * a placement. Every field changes type, privacy and options (RAPP-665), her
- * names included (RAPP-693); the caller confirms a change to answered ones. A
+ * names included (RAPP-693); the caller confirms a change to answered ones.
+ * Who sees her answers and whether they are stored encrypted are two separate
+ * controls (RAPP-1028); a Sensitive field is always stored encrypted. A
  * removed option is archived and the answers that chose it keep it. The form
  * is uncontrolled and read with FormData.
  */
@@ -24,6 +26,7 @@ import {
 import { QuestionTypePicker } from '@/components/settings/question-type-picker';
 import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,6 +51,8 @@ export interface FieldFormValue {
   readonly privacy: QuestionPrivacy;
   /** A permission a reader needs on top of the privacy level (RAPP-698). */
   readonly readPermission?: string | null;
+  /** Whether her answers are stored encrypted (RAPP-1028); left out reads from the level. */
+  readonly storedEncrypted?: boolean;
   readonly settings: QuestionSettings;
   /** The options still offered, in order. */
   readonly options: readonly { readonly id: string; readonly label: BuilderText }[];
@@ -59,6 +64,8 @@ export interface FieldFormDraft {
   readonly label: BuilderText;
   readonly help: BuilderText | null;
   readonly privacy: QuestionPrivacy;
+  /** Whether her answers are stored encrypted (RAPP-1028). */
+  readonly encrypted: boolean;
   readonly settings: QuestionSettings;
   /** In order; an option without an id is new, a saved one left out is archived. */
   readonly options: readonly { readonly id: string | null; readonly label: BuilderText }[];
@@ -144,6 +151,14 @@ export function FieldForm({
   const [privacy, setPrivacy] = useState<QuestionPrivacy>(
     value?.privacy ?? (isSurveyQuestion ? 'normal' : 'personal'),
   );
+  const [encrypted, setEncrypted] = useState(
+    value?.storedEncrypted ?? value?.privacy === 'sensitive',
+  );
+  // A Sensitive field is always stored encrypted; leaving Sensitive keeps it so.
+  function pickPrivacy(level: QuestionPrivacy) {
+    setPrivacy(level);
+    if (level === 'sensitive') setEncrypted(true);
+  }
   const kept = value?.options ?? [];
   const [newOptions, setNewOptions] = useState(isNew ? 2 : 0);
   const formRef = useRef<HTMLFormElement>(null);
@@ -195,6 +210,7 @@ export function FieldForm({
       // Each screen and the entity form word their own help (RAPP-667).
       help: value?.help ?? null,
       privacy,
+      encrypted: privacy === 'sensitive' || encrypted,
       settings: readQuestionSettings(fields, type),
       options,
     };
@@ -254,7 +270,23 @@ export function FieldForm({
             canStoreFiles ? {} : { file_upload: t('questions.settings.uploadsUnavailable') }
           }
         />
-        {isSurveyQuestion ? null : <QuestionPrivacyPicker value={privacy} onChange={setPrivacy} />}
+        {isSurveyQuestion ? null : (
+          <>
+            <QuestionPrivacyPicker value={privacy} onChange={pickPrivacy} />
+            <div className="flex items-center gap-2">
+              <Switch
+                id={`${testId}-encrypted`}
+                checked={privacy === 'sensitive' || encrypted}
+                disabled={privacy === 'sensitive'}
+                onCheckedChange={setEncrypted}
+                data-testid="question-encrypted"
+              />
+              <label htmlFor={`${testId}-encrypted`} className="text-start text-sm font-medium">
+                {t('questions.storedEncrypted')}
+              </label>
+            </div>
+          </>
+        )}
         {value?.readPermission === 'participants.view_health' ? (
           <p
             className="text-start text-sm text-muted-foreground"

@@ -266,6 +266,7 @@
       "field_change": "Ha canviat un camp amb respostes",
       "field_move": "Ha mogut un camp a una altra pantalla",
       "field_place": "Ha posat un camp en una pantalla",
+      "field_protection_lowered": "Ha mostrat un camp a més persones o l'ha deixat de xifrar",
       "field_save": "Ha desat un camp",
       "flow_reorder": "Ha reordenat el recorregut de la inscripció",
       "placement_remove": "Ha tret un camp d'una pantalla",

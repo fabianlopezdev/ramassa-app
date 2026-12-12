@@ -13,8 +13,9 @@
 --   4. A feature that reads the field stops when its type no longer fits, and
 --      the preview says so; a one-choice field that stops being one frees the
 --      fields that opened on it.
---   5. Privacy up encrypts the answers and a reader loses them; privacy down
---      decrypts them and a reader gains them. The preview counts both.
+--   5. Privacy up to Sensitive encrypts the answers and a reader loses them;
+--      privacy down keeps them encrypted and a reader gains them (RAPP-1028:
+--      the level alone never converts). The preview counts both.
 --   6. An app field is archived and placed on any screen; an older setup
 --      file's option wording lands on the field's options.
 --   7. Erasure removes what a change set aside about her.
@@ -258,9 +259,9 @@ select is(
 
 set local request.jwt.claims = '{"sub": "5eed0000-0000-4000-8000-000000000001", "role": "authenticated", "aal": "aal2", "amr": [{"method": "totp", "timestamp": 4102444800}]}';
 select is(
-  (select concat_ws('/', (p ->> 'to_decrypt')::integer > 0, p ->> 'readers_gaining')
+  (select concat_ws('/', p ->> 'to_decrypt', p ->> 'readers_gaining')
      from public.preview_field_change(pg_temp.sys('phone'), 'phone', 'personal') p),
-  't/1', 'the preview counts the answers to decrypt and the reader who gains them');
+  '0/1', 'the preview decrypts nothing and counts the reader who gains them');
 select lives_ok(
   $$ select public.save_profile_field(pg_temp.sys('phone'), null, 'phone', pg_temp.label(pg_temp.sys('phone')),
        null, 'personal', false, '[]'::jsonb, '{}'::jsonb) $$,
@@ -268,9 +269,9 @@ select lives_ok(
 
 reset role;
 select ok(
-  (select value is not null and value_encrypted is null from public.custom_answers
+  (select value is null and value_encrypted is not null from public.custom_answers
     where profile_id = '5eed0000-0000-4000-8000-000000000011' and question_id = pg_temp.sys('phone')),
-  'the phone is stored in clear at the Personal level');
+  'the phone stays encrypted at the Personal level');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "5eed0000-0000-4000-8000-000000000003", "role": "authenticated", "aal": "aal2", "amr": [{"method": "totp", "timestamp": 4102444800}]}';
@@ -317,8 +318,8 @@ select is(
 -- 8. Grants ----------------------------------------------------------------------------------------------------
 
 select ok(
-  not has_function_privilege('anon', 'public.preview_field_change(uuid, text, text, jsonb, jsonb)', 'execute')
-  and has_function_privilege('authenticated', 'public.preview_field_change(uuid, text, text, jsonb, jsonb)', 'execute'),
+  not has_function_privilege('anon', 'public.preview_field_change(uuid, text, text, jsonb, jsonb, boolean)', 'execute')
+  and has_function_privilege('authenticated', 'public.preview_field_change(uuid, text, text, jsonb, jsonb, boolean)', 'execute'),
   'the preview is for signed-in callers, who must be builders');
 select is(
   (select count(*)::integer from unnest(array[

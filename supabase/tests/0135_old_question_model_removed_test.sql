@@ -177,7 +177,7 @@ on conflict do nothing;
 insert into run (label, doc)
 select 'builtin before', jsonb_agg(jsonb_build_object('key', f.system_key, 'surface', p.surface,
                                                        'screen', p.screen_key, 'required', p.required)
-                                    order by f.system_key, p.surface)
+                                    order by f.system_key, p.surface, p.screen_key)
   from public.field_placements p join public.profile_fields f on f.id = p.field_id
  where p.org_id = '5eed0000-0000-4000-8000-0000000007d0' and f.kind = 'builtin';
 
@@ -309,7 +309,7 @@ select is(
 select is(
   (select jsonb_agg(jsonb_build_object('key', f.system_key, 'surface', p.surface,
                                        'screen', p.screen_key, 'required', p.required)
-                    order by f.system_key, p.surface)
+                    order by f.system_key, p.surface, p.screen_key)
      from public.field_placements p join public.profile_fields f on f.id = p.field_id
     where p.org_id = '5eed0000-0000-4000-8000-0000000007d0' and f.kind = 'builtin'),
   (select doc from run where label = 'builtin before'),
