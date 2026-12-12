@@ -173,9 +173,11 @@ describe('translation provider contract', () => {
   test('a DeepL refusal of the custom instructions still translates, with the context alone', async () => {
     for (const refusedStatus of [400, 403]) {
       const requestBodies: Record<string, unknown>[] = [];
+      const warnings: { message: string; context: unknown }[] = [];
       const provider = createDeepLTranslationProvider({
         apiKey: 'deepl-key:fx',
         costPerMillionCharactersUsd: 0,
+        logger: { warn: (message, context) => warnings.push({ message, context }) },
         fetchImplementation: async (_input, init) => {
           const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
           requestBodies.push(body);
@@ -198,7 +200,35 @@ describe('translation provider contract', () => {
       expect(requestBodies[1]?.context).toBe(requestBodies[0]?.context);
       expect(requestBodies[1]?.source_lang).toBe('CA');
       expect(requestBodies[1]?.target_lang).toBe('ES');
+
+      // One trace with the status and the target language, and nothing else.
+      expect(warnings).toEqual([
+        {
+          message: `DeepL refused the custom instructions (HTTP ${refusedStatus}). Translated again with the context alone.`,
+          context: { status: refusedStatus, targetLanguage: 'es' },
+        },
+      ]);
+      const trace = JSON.stringify(warnings);
+      expect(trace).not.toContain('Les companyes');
+      expect(trace).not.toContain('deepl-key');
+      expect(trace).not.toContain(String(requestBodies[0]?.context));
     }
+  });
+
+  test('no trace is written when DeepL accepts the custom instructions', async () => {
+    const warnings: unknown[] = [];
+    const provider = createDeepLTranslationProvider({
+      apiKey: 'deepl-key',
+      costPerMillionCharactersUsd: 0,
+      logger: { warn: (...entry) => warnings.push(entry) },
+      fetchImplementation: async () =>
+        Response.json({
+          translations: [{ detected_source_language: 'CA', text: 'Hola', billed_characters: 4 }],
+        }),
+    });
+
+    await provider.translate({ text: 'Hola', from: 'ca', to: ['es', 'fr'] });
+    expect(warnings).toEqual([]);
   });
 
   test('DeepL is asked only once when it accepts the custom instructions or fails otherwise', async () => {

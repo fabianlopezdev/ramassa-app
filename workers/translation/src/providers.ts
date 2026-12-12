@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppError } from '@ramassa/shared/errors';
+import type { Logger } from '@ramassa/shared/logger';
 import { languageCodeSchema, type LanguageCode } from '@ramassa/shared/schemas';
 import type {
   TranslationMap,
@@ -115,6 +116,8 @@ export function createDeepLTranslationProvider(options: {
   readonly apiKey: string;
   readonly costPerMillionCharactersUsd: number;
   readonly fetchImplementation?: FetchImplementation;
+  /** Records when DeepL refuses the custom instructions. Only the status and the target language go in. */
+  readonly logger?: Pick<Logger, 'warn'>;
 }): TranslationProvider {
   const performFetch: FetchImplementation =
     options.fetchImplementation ?? ((input, init) => fetch(input, init));
@@ -161,6 +164,11 @@ export function createDeepLTranslationProvider(options: {
           if (statusesThatDropCustomInstructions.has(response.status)) {
             // Release the refused reply before asking again.
             await response.body?.cancel();
+            // A trace, so the logs show whether DeepL takes the instructions.
+            options.logger?.warn(
+              `DeepL refused the custom instructions (HTTP ${response.status}). Translated again with the context alone.`,
+              { status: response.status, targetLanguage: language },
+            );
             response = await send(requestBody);
           }
 
