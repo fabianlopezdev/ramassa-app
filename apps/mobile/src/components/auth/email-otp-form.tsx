@@ -28,7 +28,8 @@ export function EmailOtpRequestForm({
   onSent,
   renderLayout,
 }: {
-  onSent: (email: string) => void;
+  /** The code step opens; `wasSent` is false when she already has a code and none was sent. */
+  onSent: (email: string, wasSent: boolean) => void;
   renderLayout: AuthFormLayout;
 }) {
   const { t } = useTranslation('auth');
@@ -50,14 +51,14 @@ export function EmailOtpRequestForm({
       return;
     }
     playHaptic('success');
-    onSent(email);
+    onSent(email, true);
   }, warnInvalidSubmit);
 
   // Staging builds only (RAPP-616): a test account types the fixed code, so
   // the code step opens without sending an email.
   const openCodeStep = handleSubmit(({ email }) => {
     setErrorCode(null);
-    onSent(email);
+    onSent(email, false);
   }, warnInvalidSubmit);
 
   return renderLayout(

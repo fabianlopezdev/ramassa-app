@@ -53,6 +53,6 @@ test('a staging build goes to the code step without sending an email (RAPP-616)'
   const view = render(createElement(EmailOtpRequestForm, { onSent: sent, renderLayout }));
   fireEvent.input(view.getByRole('textbox'), { target: { value: 'Jugadora.Prova@example.test' } });
   fireEvent.click(view.getByRole('button', { name: 'emailOtpExistingCodeAction' }));
-  await waitFor(() => expect(sent).toHaveBeenCalledWith('jugadora.prova@example.test'));
+  await waitFor(() => expect(sent).toHaveBeenCalledWith('jugadora.prova@example.test', false));
   expect(sendEmailOtp).not.toHaveBeenCalled();
 });

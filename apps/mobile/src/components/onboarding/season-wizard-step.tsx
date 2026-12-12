@@ -112,6 +112,7 @@ export function SeasonWizardStep({ screen }: { readonly screen: SeasonWizardScre
     >
       <WizardValidationSummary isVisible={missing.size > 0} message={t('errorSummary')} />
       <SeasonAnswerFields
+        audience="self"
         testIDPrefix="onboarding"
         value={answers}
         missing={missing}

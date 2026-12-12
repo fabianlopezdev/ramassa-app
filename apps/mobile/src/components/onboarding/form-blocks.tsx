@@ -55,6 +55,8 @@ export interface FormBlocks {
   readonly check: () => boolean;
   /** Her draft's signatures with this screen's strokes in them. */
   readonly drafted: (saved: Drafts | undefined) => Drafts;
+  /** This screen's strokes as they stand, a new object each time she changes them. */
+  readonly strokes: Drafts;
 }
 
 /** A screen of a form the team created (RAPP-700): its catalog and her strokes so far. */
@@ -106,7 +108,12 @@ export function useFormBlocks(
         onDrawingChange={onDrawingChange}
         errorMessage={unsigned.has(block.id) ? t('customErrorSignature') : undefined}
         onChange={(next) => {
-          setStrokes((current) => ({ ...current, [block.id]: next }));
+          const changed = { ...strokes, [block.id]: next };
+          setStrokes(changed);
+          // On her Onboarding the strokes go to her draft as she draws them
+          // (RAPP-1062): a system back (the edge swipe, Android's back) leaves
+          // without the screen's Back, and she finds her signature on return.
+          if (form === undefined) keepSignaturesInDraft(changed);
           if (next !== null && unsigned.has(block.id)) {
             setUnsigned((current) => new Set([...current].filter((id) => id !== block.id)));
           }
@@ -159,5 +166,13 @@ export function useFormBlocks(
       return missing.length === 0;
     },
     drafted: (saved) => ({ ...saved, ...strokes }),
+    strokes,
   };
+}
+
+/** Her strokes on this screen, into her Onboarding draft as it stands now. */
+function keepSignaturesInDraft(strokes: Drafts): void {
+  const latest = onboardingDraftStore.loadDraft();
+  if (latest === null) return;
+  onboardingDraftStore.saveDraft({ ...latest, signatures: { ...latest.signatures, ...strokes } });
 }

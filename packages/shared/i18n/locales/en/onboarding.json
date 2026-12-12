@@ -118,6 +118,7 @@
   "seasonNumber4": "4th year",
   "seasonNumber5": "5th year",
   "childcareNeedLabel": "Does she need childcare during training?",
+  "childcareNeedOwnLabel": "Do you need childcare during training?",
   "childcareNeedYes": "Yes",
   "childcareNeedNo": "No",
   "childcareNeedMaybe": "Maybe",

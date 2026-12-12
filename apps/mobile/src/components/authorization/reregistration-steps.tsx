@@ -260,6 +260,7 @@ export function ReregistrationSteps({
           ) : (
             <>
               <SeasonAnswerFields
+                audience="self"
                 testIDPrefix="reregistration"
                 value={current}
                 missing={missing}

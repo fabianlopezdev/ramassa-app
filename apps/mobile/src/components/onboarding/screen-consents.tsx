@@ -44,6 +44,8 @@ export interface ScreenConsents {
   readonly check: () => boolean;
   /** Her draft's ticks with this screen's in them. */
   readonly drafted: (saved: Ticks | undefined) => Ticks;
+  /** This screen's ticks as they stand, a new object each time she changes one. */
+  readonly ticks: Ticks;
 }
 
 export function useScreenConsents(
@@ -78,7 +80,11 @@ export function useScreenConsents(
           errorMessage={unticked.has(consent.key) ? t('customErrorConsent') : undefined}
           onToggle={() => {
             const next = !(ticks[consent.key] === true);
-            setTicks((current) => ({ ...current, [consent.key]: next }));
+            const changed = { ...ticks, [consent.key]: next };
+            setTicks(changed);
+            // On her Onboarding a tick goes to her draft at once (RAPP-1062): a
+            // system back leaves without the screen's Back, and she finds it on return.
+            if (form === undefined) keepTicksInDraft(changed);
             if (next && unticked.has(consent.key)) {
               setUnticked((current) => new Set([...current].filter((key) => key !== consent.key)));
             }
@@ -92,5 +98,13 @@ export function useScreenConsents(
       return missing.length === 0;
     },
     drafted: (saved) => ({ ...saved, ...ticks }),
+    ticks,
   };
+}
+
+/** Her ticks on this screen, into her Onboarding draft as it stands now. */
+function keepTicksInDraft(ticks: Ticks): void {
+  const latest = onboardingDraftStore.loadDraft();
+  if (latest === null) return;
+  onboardingDraftStore.saveDraft({ ...latest, consents: { ...latest.consents, ...ticks } });
 }

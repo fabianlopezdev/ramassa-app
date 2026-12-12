@@ -3,7 +3,7 @@
  * are a form staff build ("Condicions de l'app"): after the summary she walks
  * its screens as the version she is shown froze them, one wizard step each,
  * with the form walker's screen (`FormWalkStep`). Her answers, ticks and
- * signatures stay in her draft on Continue and on Back.
+ * signatures go to her draft as she gives them, and on Continue and on Back.
  *
  * The last screen she is shown finishes her Onboarding: one call
  * (`complete_onboarding_signed`) makes her account and records her answers,
@@ -92,8 +92,8 @@ export default function TermsStepRoute() {
   };
   const own = formScreenTextsIn(screen.texts, language);
 
-  /** Her draft with what she gave on this screen. */
-  function persist(currentStep: OnboardingDraftStep, next: FormWalkDraft) {
+  /** Her draft with what she gave on this screen; her step stays where it is when none is given. */
+  function persist(currentStep: OnboardingDraftStep | undefined, next: FormWalkDraft) {
     const mine = Object.fromEntries(
       customFormScreenQuestions(catalog, screenId).flatMap((question) => {
         const value = next.answers[question.id];
@@ -103,7 +103,7 @@ export default function TermsStepRoute() {
     const latest = onboardingDraftStore.loadDraft();
     onboardingDraftStore.saveDraft({
       ...latest,
-      currentStep,
+      currentStep: currentStep ?? latest?.currentStep ?? termsStepKey(screenId),
       custom: { ...latest?.custom, ...mine },
       signatures: { ...latest?.signatures, ...next.signatures },
       consents: { ...latest?.consents, ...next.consents },
@@ -181,6 +181,9 @@ export default function TermsStepRoute() {
       draft={draft}
       continueLabelFor={(answers) => (isLastFor(answers) ? t('finishAction') : null)}
       isSending={isSubmitting}
+      // Kept as she gives it (RAPP-1062): a system back leaves without this
+      // screen's Back, and she finds her ticks and her signature on return.
+      onDraftChange={(next) => persist(undefined, next)}
       failure={failureCode === null ? null : { code: failureCode, message: t('completionFailed') }}
       onBack={
         step.goBack === null
