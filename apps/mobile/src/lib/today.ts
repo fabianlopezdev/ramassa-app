@@ -37,7 +37,8 @@ const PENDING_QUEUE_RULES: readonly {
   { queue: 'stories', rule: [['knowledge.edit', 'knowledge.publish']] },
   { queue: 'reports', rule: [['forum.moderate', 'gallery.moderate']] },
   { queue: 'feedback', rule: [['feedback.view']] },
-  { queue: 'mentoring', rule: [['mentoring.manage']] },
+  // A mentor counts her own open requests: the row policy keeps the rest (RAPP-1045).
+  { queue: 'mentoring', rule: [['mentoring.manage', 'mentoring.manage_assigned']] },
   // The incidents players report (RAPP-973), beside mentoring.
   { queue: 'incidents', rule: [['incidents.manage']] },
   // The requests screen sits inside Participants, so it needs that area too.

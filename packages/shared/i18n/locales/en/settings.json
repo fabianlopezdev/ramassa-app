@@ -109,6 +109,7 @@
       "staff": "Staff",
       "admin": "Admin",
       "onboarding_design": "Onboarding design",
+      "mentor": "Mentor",
       "custom": "Custom"
     }
   },
@@ -228,6 +229,10 @@
     "mentoring_manage": {
       "label": "Mentoring",
       "description": "See mentoring requests, including their private topic, and write the staff's notes."
+    },
+    "mentoring_manage_assigned": {
+      "label": "Assigned mentoring",
+      "description": "See and schedule only the mentoring requests assigned to this person, including their private topic."
     },
     "incidents_manage": {
       "label": "Incidents",

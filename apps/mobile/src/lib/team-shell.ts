@@ -24,7 +24,7 @@
  * the web shows only when the app has no screen at all for her.
  */
 import { ENTITIES_ENABLED } from '@ramassa/shared/entities-rollout';
-import type { PermissionCode } from '@ramassa/shared/permissions';
+import { readsNoRealPlayer, type PermissionCode } from '@ramassa/shared/permissions';
 import { hasPermittedQueue } from './today';
 
 export type TeamArea = 'attendance' | 'participants' | 'content' | 'messages' | 'stock';
@@ -139,7 +139,8 @@ const MORE_GROUPS: readonly {
   {
     group: 'players',
     entries: [
-      { entry: 'mentoring', anyOf: ['mentoring.manage'] },
+      // A mentor opens it too, with her own requests only (RAPP-1045).
+      { entry: 'mentoring', anyOf: ['mentoring.manage', 'mentoring.manage_assigned'] },
       { entry: 'feedback', anyOf: ['feedback.view'] },
       { entry: 'moderation', anyOf: ['forum.moderate', 'gallery.moderate'] },
     ],
@@ -190,10 +191,15 @@ const MORE_GROUPS: readonly {
 export function moreGroups(
   permissions: ReadonlySet<PermissionCode>,
 ): readonly { readonly group: MoreGroup; readonly entries: readonly MoreEntry[] }[] {
+  // A narrow profile (the mentor, RAPP-1045) reads no real player, so the
+  // player preview, which shows other players' posts and photos, stays closed:
+  // the database refuses it too (`start_player_preview`).
+  const opensPreview = !readsNoRealPlayer(permissions);
   return MORE_GROUPS.map(({ group, entries }) => ({
     group,
     entries: entries
       .filter(({ anyOf }) => anyOf === null || anyOf.some((code) => permissions.has(code)))
+      .filter(({ entry }) => entry !== 'preview' || opensPreview)
       .map(({ entry }) => entry),
   })).filter(({ entries }) => entries.length > 0);
 }

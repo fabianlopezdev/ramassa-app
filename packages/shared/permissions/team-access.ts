@@ -67,7 +67,8 @@ const BUILTIN_ORDER: Record<BuiltinPresetKey, number> = {
   coach: 0,
   staff: 1,
   admin: 2,
-  onboarding_design: 3,
+  mentor: 3,
+  onboarding_design: 4,
 };
 
 /**
@@ -121,7 +122,7 @@ export async function fetchTeamAccess(client: Client): Promise<{
       permissions: codesByPreset.get(row.id) ?? new Set<PermissionCode>(),
     }))
     .sort((a, b) => {
-      // Built-ins first, in the order Coach, Staff, Admin; then by name.
+      // Built-ins first, in the order Coach, Staff, Admin, Mentora; then by name.
       if (a.builtinKey !== null || b.builtinKey !== null) {
         if (a.builtinKey === null) return 1;
         if (b.builtinKey === null) return -1;

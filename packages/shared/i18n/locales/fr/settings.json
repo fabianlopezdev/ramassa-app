@@ -12,5 +12,16 @@
       "search2": "Sénégal",
       "listItem": "Services sociaux"
     }
+  },
+  "team": {
+    "preset": {
+      "mentor": "Mentore"
+    }
+  },
+  "permissions": {
+    "mentoring_manage_assigned": {
+      "label": "Mentorat assigné",
+      "description": "Voir et programmer uniquement les demandes de mentorat assignées à cette personne, y compris leur sujet privé."
+    }
   }
 }

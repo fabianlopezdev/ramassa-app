@@ -34,3 +34,9 @@ export {
   isLimitedToTestPlayers,
   testPlayerOption,
 } from './test-players';
+export {
+  canAssignMentoring,
+  canHandleMentoring,
+  isLimitedToAssignedMentoring,
+  readsNoRealPlayer,
+} from './mentoring-access';

@@ -440,7 +440,8 @@ export const STAFF_NAV_ITEMS = [
     labelKey: 'mentoring:title',
     group: 'app',
     parent: 'contact',
-    anyPermission: ['mentoring.manage'],
+    // A mentor opens it too, with her own requests only (RAPP-1045).
+    anyPermission: ['mentoring.manage', 'mentoring.manage_assigned'],
     viewLabelKey: 'admin:pageViews.list',
     siblingViews: [
       {

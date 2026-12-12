@@ -112,3 +112,41 @@ describe('the onboarding design role reaches its two areas only (RAPP-615)', () 
     expect(designRoleLanding(held('test_players.manage'))).toBe('/participants');
   });
 });
+
+describe('an outside mentor reaches her mentoring requests only (RAPP-1045)', () => {
+  const MENTOR = held('mentoring.manage_assigned');
+
+  test('the Mentoria list and her account stay open', () => {
+    for (const path of ['/mentoring', '/mentoring/', '/account']) {
+      expect(designRoleRedirect(path, MENTOR)).toBeNull();
+    }
+  });
+
+  test('every other admin URL goes to Mentoria, the form players fill in included', () => {
+    for (const path of [
+      '/',
+      '/dashboard',
+      '/participants',
+      `/participants/${PLAYER_ID}`,
+      '/messages',
+      '/incidents',
+      '/feedback',
+      '/forms/mentoring',
+      '/forms/mentoring/screens/5eed0000-0000-4000-8101-000000000001',
+      '/onboarding',
+      '/settings',
+      '/team',
+      '/mentoring/elsewhere',
+    ]) {
+      expect(designRoleRedirect(path, MENTOR)).toBe('/mentoring');
+    }
+    expect(designRoleLanding(MENTOR)).toBe('/mentoring');
+  });
+
+  test('a coordinator, or a mentor with another job, keeps the admin as it was', () => {
+    expect(designRoleRedirect('/dashboard', held('mentoring.manage'))).toBeNull();
+    expect(
+      designRoleRedirect('/dashboard', held('mentoring.manage_assigned', 'attendance.mark')),
+    ).toBeNull();
+  });
+});

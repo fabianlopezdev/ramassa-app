@@ -76,3 +76,7 @@ test('the review of services partner entities send waits for entities to roll ou
   expect(hasPermittedQueue(codes('services.review'), false)).toBe(false);
   expect(hasPermittedQueue(codes('services.review'), true)).toBe(true);
 });
+
+test('a mentor sees her open mentoring requests among the pending work (RAPP-1045)', () => {
+  expect(pendingQueues(codes('mentoring.manage_assigned'))).toEqual(['mentoring', 'lateLoans']);
+});

@@ -35,15 +35,17 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAuth } from '@ramassa/shared/auth';
 import { toAppError } from '@ramassa/shared/errors';
 import { MADRID_TIME_ZONE } from '@ramassa/shared/events';
 import { DEFAULT_LANGUAGE } from '@ramassa/shared/i18n';
 import {
   summarizeMentoringTopics,
+  type MentoringStaffMember,
   type MentoringStatus,
   type StaffMentoringRequest,
 } from '@ramassa/shared/mentoring';
-import type { ConversationStaffMember } from '@ramassa/shared/messaging';
+import { canAssignMentoring } from '@ramassa/shared/permissions';
 
 // One colour per state, the word always shown, as on the dashboard (RAPP-1010): yellow while a
 // request still needs a date, the brand colour once it is booked, quiet tones once it is closed.
@@ -70,13 +72,15 @@ function RequestCard({
   language,
 }: {
   readonly request: StaffMentoringRequest;
-  readonly staff: readonly ConversationStaffMember[];
+  readonly staff: readonly MentoringStaffMember[];
   readonly language: string;
 }) {
   const { t } = useTranslation('mentoring');
   const { t: tErrors } = useTranslation('errors');
   const fontClass = useLanguageFontClass();
-  const { schedule, complete } = useMentoringActions();
+  const { schedule, complete, assign } = useMentoringActions();
+  // A coordinator gives an open request to a mentor before it has a date (RAPP-1045).
+  const mayAssign = canAssignMentoring(useAuth().permissions);
   const [scheduledAt, setScheduledAt] = useState<string | null>(request.scheduledAt);
   const [picked, setAssignee] = useState(request.assignedStaffId ?? '');
   // The first team member until she picks one, as the web admin does.
@@ -84,7 +88,7 @@ function RequestCard({
   const [notes, setNotes] = useState(request.staffNotes ?? '');
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const isOpen = request.status === 'requested' || request.status === 'scheduled';
-  const isSaving = schedule.isPending || complete.isPending;
+  const isSaving = schedule.isPending || complete.isPending || assign.isPending;
   const requestedAt = new Intl.DateTimeFormat(language, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -208,6 +212,18 @@ function RequestCard({
                 )}
               </Text>
             </PressableScale>
+            {mayAssign && request.status === 'requested' ? (
+              <RaisedActionButton
+                testID={`mentoring-assign-${request.id}`}
+                label={t('adminAssignAction')}
+                onPress={() =>
+                  assign.mutate({ requestId: request.id, assignedStaffId: assignee }, onDone)
+                }
+                isDisabled={
+                  isSaving || assignee.length === 0 || assignee === request.assignedStaffId
+                }
+              />
+            ) : null}
             {request.status === 'scheduled' ? (
               <RaisedActionButton
                 testID={`mentoring-complete-${request.id}`}

@@ -6824,6 +6824,10 @@ export type Database = {
         Returns: undefined;
       };
       archive_profile_field: { Args: { p_id: string }; Returns: undefined };
+      assign_mentoring_request: {
+        Args: { p_request_id: string; p_assigned_staff_id: string | null };
+        Returns: undefined;
+      };
       assert_within_hourly_limit: {
         Args: { limited_action: string; maximum_per_hour: number };
         Returns: undefined;
@@ -7796,6 +7800,10 @@ export type Database = {
           target_type: string;
           visibility: string;
         }[];
+      };
+      list_mentoring_staff: {
+        Args: never;
+        Returns: { first_name: string; id: string; last_name: string }[];
       };
       list_notification_send_history: {
         Args: never;

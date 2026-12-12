@@ -57,6 +57,7 @@
   "adminRequestDetail": "Nota privada de la participante",
   "adminSchedule": "Fecha y hora de la cita",
   "adminAssignee": "Profesional asignada",
+  "adminAssignAction": "Asignar",
   "adminStaffNotes": "Notas privadas del equipo (opcional)",
   "adminScheduleAction": "Programar y avisar",
   "adminRescheduleAction": "Actualizar y avisar",

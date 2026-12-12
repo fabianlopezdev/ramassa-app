@@ -34,7 +34,8 @@ export const NO_STAFF_ATTENTION: StaffAttentionCounts = {
 /** The permissions that open each count; any one of them does. */
 export const STAFF_ATTENTION_PERMISSIONS = {
   incidents: ['incidents.manage'],
-  mentoring: ['mentoring.manage'],
+  // A mentor's count is her own open requests: the row policy keeps the rest (RAPP-1045).
+  mentoring: ['mentoring.manage', 'mentoring.manage_assigned'],
   feedback: ['feedback.view'],
   forumReports: ['forum.moderate'],
   galleryReports: ['gallery.moderate'],

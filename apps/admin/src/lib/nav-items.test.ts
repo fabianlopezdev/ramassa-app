@@ -249,6 +249,12 @@ test('the incidents are read with incidents.manage only, never by the people who
   ).toEqual(['/dashboard', '/mentoring']);
 });
 
+test('an outside mentor sees Mentoria only, and it opens the list alone (RAPP-1045)', () => {
+  const mentor = visibleStaffNavItems(new Set<PermissionCode>(['mentoring.manage_assigned']));
+  expect(mentor.map((item) => item.to)).toEqual(['/mentoring']);
+  expect(mentor[0]?.paths).toEqual(['/mentoring']);
+});
+
 test('one entry holds the list and the form when she may open both (RAPP-999)', () => {
   const admin = new Set<PermissionCode>(['incidents.manage', 'settings.organization']);
   const entry = visibleStaffNavItems(admin).find((item) => item.labelKey === 'nav:staff.incidents');

@@ -359,6 +359,15 @@ test('incidents.manage alone opens the incidents; mentoring.manage does not (RAP
   expect(teamScreens(new Set(['mentoring.manage'])).incidents).toBe(false);
 });
 
+test('a mentor opens the mentoring screen, and nothing about players (RAPP-1045)', () => {
+  const mentor = teamScreens(new Set(['mentoring.manage_assigned']));
+  expect(mentor.mentoring).toBe(true);
+  expect(mentor.participants).toBe(false);
+  expect(mentor.messages).toBe(false);
+  expect(mentor.incidents).toBe(false);
+  expect(mentor.feedback).toBe(false);
+});
+
 test('team.manage opens the team screen', () => {
   expect(teamScreens(new Set(['team.manage'])).staff).toBe(true);
   expect(teamScreens(new Set(['settings.branding'])).staff).toBe(false);

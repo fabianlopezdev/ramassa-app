@@ -2,8 +2,7 @@ import { StaffMentoringQueue } from '@/components/mentoring/staff-mentoring-queu
 import { supabase } from '@/lib/supabase';
 import { keepRowsOnFailedRefresh, useLiveRoute } from '@/lib/use-live-route';
 import { createFileRoute } from '@tanstack/react-router';
-import { fetchStaffMentoringRequests } from '@ramassa/shared/mentoring';
-import { fetchConversationStaff } from '@ramassa/shared/messaging';
+import { fetchMentoringStaff, fetchStaffMentoringRequests } from '@ramassa/shared/mentoring';
 
 /** A failed timer refresh keeps the rows on screen (RAPP-1013). */
 const liveRows = keepRowsOnFailedRefresh();
@@ -14,7 +13,8 @@ export const Route = createFileRoute('/_staff/mentoring')({
     liveRows(args, async ({ abortController }) => {
       const [requests, staff] = await Promise.all([
         fetchStaffMentoringRequests(supabase, abortController.signal),
-        fetchConversationStaff(supabase, abortController.signal),
+        // Who takes mentoring; a mentor reads only herself (RAPP-1045).
+        fetchMentoringStaff(supabase, abortController.signal),
       ]);
       return { requests, staff };
     }),
