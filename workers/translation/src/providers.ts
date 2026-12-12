@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppError } from '@ramassa/shared/errors';
+import type { Logger } from '@ramassa/shared/logger';
 import { languageCodeSchema, type LanguageCode } from '@ramassa/shared/schemas';
 import type {
   TranslationMap,
@@ -25,6 +26,45 @@ const deepLSourceLanguageByRamassaLanguage: Record<LanguageCode, string> = {
   ...deepLLanguageByRamassaLanguage,
   en: 'EN',
 };
+
+/*
+ * Every text this worker translates belongs to a women's football team, and
+ * the women of the team write it and read it. Told nothing, a provider picks
+ * the masculine for a group ("companyes" became "compañeros").
+ */
+
+// DeepL's `context` is a description of the surroundings, written in the
+// source language. DeepL reads it for grammatical gender and does not bill it.
+const deepLContextBySourceLanguage: Record<LanguageCode, string> = {
+  ca: "Text de l'app d'un equip de futbol femení. L'escriuen i el llegeixen les dones de l'equip: les jugadores i les seves companyes.",
+  es: 'Texto de la app de un equipo de fútbol femenino. Lo escriben y lo leen las mujeres del equipo: las jugadoras y sus compañeras.',
+  en: "Text from the app of a women's football team. It is written and read by the women of the team: the players and their teammates.",
+  fr: "Texte de l'application d'une équipe de football féminine. Il est écrit et lu par les femmes de l'équipe : les joueuses et leurs coéquipières.",
+  ar: 'نص من تطبيق فريق كرة قدم نسائي. تكتبه وتقرؤه نساء الفريق: اللاعبات وزميلاتهن.',
+  fa: 'متنی از اپلیکیشن یک تیم فوتبال زنان. زنان تیم آن را می‌نویسند و می‌خوانند: بازیکنان و هم‌تیمی‌هایشان.',
+};
+
+// DeepL's `custom_instructions`: at most 10, each at most 300 characters,
+// written in English so they hold for every target language.
+const deepLFeminineInstructions: readonly string[] = [
+  "The writers and readers are the women of a women's football team. Use feminine forms for them and for any group of them.",
+  'Keep every feminine form of the source text feminine in the translation.',
+  'When the source is gender neutral and the target language must choose a gender for a group of people, choose the feminine form.',
+];
+
+// DeepL accepts custom instructions only for some target languages, and its
+// documentation does not say whether the API Free plan accepts them. A request
+// it refuses with one of these statuses is sent again without them, so the
+// text is still translated, with the context alone.
+const statusesThatDropCustomInstructions = new Set([400, 403]);
+
+const claudeSystemPrompt = [
+  "Translate faithfully for the app of a women's football team.",
+  'The people who write these texts and the people who read them are the women of the team: the players and their teammates.',
+  'A feminine form in the source stays feminine in the translation.',
+  'When the source is gender neutral and the target language must choose a gender for a group of people, choose the feminine form.',
+  'Preserve names, dates, formatting, tone, and meaning. Return only the requested JSON object.',
+].join(' ');
 
 const deepLResponseSchema = z.object({
   translations: z
@@ -76,6 +116,8 @@ export function createDeepLTranslationProvider(options: {
   readonly apiKey: string;
   readonly costPerMillionCharactersUsd: number;
   readonly fetchImplementation?: FetchImplementation;
+  /** Records when DeepL refuses the custom instructions. Only the status and the target language go in. */
+  readonly logger?: Pick<Logger, 'warn'>;
 }): TranslationProvider {
   const performFetch: FetchImplementation =
     options.fetchImplementation ?? ((input, init) => fetch(input, init));
@@ -88,28 +130,46 @@ export function createDeepLTranslationProvider(options: {
     async translate(request) {
       const translated = await Promise.all(
         request.to.map(async (language) => {
-          let response: Response;
-          try {
-            response = await performFetch(endpoint, {
-              method: 'POST',
-              headers: {
-                Authorization: `DeepL-Auth-Key ${options.apiKey}`,
-                'content-type': 'application/json',
-              },
-              body: JSON.stringify({
-                text: [request.text],
-                source_lang: deepLSourceLanguageByRamassaLanguage[request.from],
-                target_lang: deepLLanguageByRamassaLanguage[language],
-                // DeepL leaves billed_characters out of the reply unless asked.
-                show_billed_characters: true,
-              }),
-            });
-          } catch (cause) {
-            throw new AppError('TRANSLATION-1', {
-              message: 'DeepL request failed',
-              context: { targetLanguage: language },
-              cause,
-            });
+          const requestBody = {
+            text: [request.text],
+            source_lang: deepLSourceLanguageByRamassaLanguage[request.from],
+            target_lang: deepLLanguageByRamassaLanguage[language],
+            context: deepLContextBySourceLanguage[request.from],
+            // DeepL leaves billed_characters out of the reply unless asked.
+            show_billed_characters: true,
+          };
+          const send = async (body: Record<string, unknown>): Promise<Response> => {
+            try {
+              return await performFetch(endpoint, {
+                method: 'POST',
+                headers: {
+                  Authorization: `DeepL-Auth-Key ${options.apiKey}`,
+                  'content-type': 'application/json',
+                },
+                body: JSON.stringify(body),
+              });
+            } catch (cause) {
+              throw new AppError('TRANSLATION-1', {
+                message: 'DeepL request failed',
+                context: { targetLanguage: language },
+                cause,
+              });
+            }
+          };
+
+          let response = await send({
+            ...requestBody,
+            custom_instructions: deepLFeminineInstructions,
+          });
+          if (statusesThatDropCustomInstructions.has(response.status)) {
+            // Release the refused reply before asking again.
+            await response.body?.cancel();
+            // A trace, so the logs show whether DeepL takes the instructions.
+            options.logger?.warn(
+              `DeepL refused the custom instructions (HTTP ${response.status}). Translated again with the context alone.`,
+              { status: response.status, targetLanguage: language },
+            );
+            response = await send(requestBody);
           }
 
           if (!response.ok) {
@@ -206,8 +266,7 @@ export function createClaudeTranslationProvider(options: {
           body: JSON.stringify({
             model: options.model,
             max_tokens: 4_096,
-            system:
-              'Translate faithfully for a community sports application. Preserve names, dates, formatting, tone, and meaning. Return only the requested JSON object.',
+            system: claudeSystemPrompt,
             messages: [
               {
                 role: 'user',

@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/cloudflare';
+import type { Logger } from '@ramassa/shared/logger';
 import type { TranslationProvider } from '@ramassa/shared/translation';
 import { parseTranslationWorkerEnv, type TranslationWorkerConfig } from './env';
 import {
@@ -28,13 +29,17 @@ interface TranslationEnv extends Env {
   readonly ANTHROPIC_OUTPUT_COST_PER_MILLION_TOKENS_USD?: string;
 }
 
-function createProvider(config: TranslationWorkerConfig): TranslationProvider {
+function createProvider(
+  config: TranslationWorkerConfig,
+  logger: Pick<Logger, 'warn'>,
+): TranslationProvider {
   if (config.providerMode === 'mock') {
     return createMockTranslationProvider();
   }
   const deepL = createDeepLTranslationProvider({
     apiKey: config.deepLApiKey,
     costPerMillionCharactersUsd: config.deepLCostPerMillionCharactersUsd,
+    logger,
   });
   if (config.providerMode === 'deepl') {
     return deepL;
@@ -84,7 +89,7 @@ const handler: ExportedHandler<TranslationEnv> = {
           supabaseUrl: config.supabaseUrl,
           supabasePublishableKey: config.supabasePublishableKey,
         }),
-        provider: createProvider(config),
+        provider: createProvider(config, observability.logger),
         createWorkerId: () => crypto.randomUUID(),
         rateLimiter: env.TRANSLATION_RATE_LIMITER,
         waitUntil: (work) => ctx.waitUntil(work),
@@ -105,7 +110,7 @@ const handler: ExportedHandler<TranslationEnv> = {
       return new Response(null, { status: 404, headers: corsHeaders });
     }
 
-    const provider = createProvider(config);
+    const provider = createProvider(config, observability.logger);
     return handleTranslationRequest(request, {
       resolveIdentity: (incoming) =>
         resolveCallerIdentity({
