@@ -11,6 +11,7 @@ import {
   fetchForumPosts,
   fetchForumReplies,
 } from '@ramassa/shared/forum';
+import { fetchSeenBy } from '@ramassa/shared/seen-by';
 
 /**
  * The forum page has two views (RAPP-1008): every post players see, and the
@@ -40,8 +41,11 @@ export const Route = createFileRoute('/_staff/forum')({
           : Promise.all([
               fetchForumPost(supabase, deps.post),
               fetchForumReplies(supabase, deps.post),
+              // Who has opened the post (RAPP-1059): forum moderators only, so
+              // a refusal or a failure shows nothing.
+              fetchSeenBy(supabase, 'forumPost', deps.post).catch(() => null),
             ])
-              .then(([post, replies]) => ({ post, replies }))
+              .then(([post, replies, seenBy]) => ({ post, replies, seenBy }))
               // A post that is gone or out of reach opens nothing.
               .catch(() => null),
       ]);

@@ -75,6 +75,8 @@
   "impactPeriodWeek": "آخر 7 أيام",
   "impactPeriodMonth": "آخر 30 يومًا",
   "impactPeriodYear": "هذا العام",
+  "appUseTitle": "المشاركات اللواتي فتحن التطبيق",
+  "appUseValue": "{{opened}} من {{total}}",
   "impactShowChart": "اعرض الرسم البياني الشهري",
   "impactChartMonthly": "{{metric}} شهريًا",
   "impactChartEmpty": "لا توجد بيانات كافية لرسم بياني في هذه الفترة.",

@@ -73,6 +73,8 @@
   "impactPeriodWeek": "Last 7 days",
   "impactPeriodMonth": "Last 30 days",
   "impactPeriodYear": "This year",
+  "appUseTitle": "Participants who opened the app",
+  "appUseValue": "{{opened}} of {{total}}",
   "impactShowChart": "Show the monthly chart",
   "impactChartMonthly": "{{metric}} per month",
   "impactChartEmpty": "There is not enough data for a chart in this period.",

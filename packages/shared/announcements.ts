@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { AppError, databaseErrorCode } from './errors';
+import { AppError } from './errors';
 import { photoFocusSchema } from './photo-focus';
 import { draftTranslationsSchema, languageCodeSchema, type LanguageCode } from './schemas/language';
 import { SECTION_BRAND_COLOR, SECTION_URGENT_COLOR } from './section-colors';
@@ -435,65 +435,4 @@ export async function setAnnouncementPinned(
 export async function deleteAnnouncement(client: Client, announcementId: string): Promise<void> {
   const { error } = await client.from('announcements').delete().eq('id', announcementId);
   if (error) throw new AppError('DB-1', { message: error.message });
-}
-
-const announcementSeenByResponseSchema = z.object({
-  since: z.iso.datetime({ offset: true }),
-  audience_count: z.number().int().nonnegative(),
-  seen_count: z.number().int().nonnegative(),
-  not_seen: z.array(z.object({ participant_id: z.uuid(), full_name: z.string() })),
-});
-
-export interface AnnouncementUnseenPlayer {
-  readonly participantId: string;
-  readonly fullName: string;
-}
-
-/**
- * Who has opened an avís (RAPP-1048), for the team. "Seen" means she opened
- * the avís in the app. `audienceCount` is the players it was sent to, and
- * `notSeen` lists those of them who have not opened it.
- */
-export interface AnnouncementSeenBy {
-  /** When this database started recording opened avisos. */
-  readonly since: string;
-  readonly audienceCount: number;
-  readonly seenCount: number;
-  readonly notSeen: readonly AnnouncementUnseenPlayer[];
-}
-
-export async function fetchAnnouncementSeenBy(
-  client: Client,
-  announcementId: string,
-): Promise<AnnouncementSeenBy> {
-  const { data, error } = await client.rpc('announcement_seen_by', {
-    p_announcement_id: z.uuid().parse(announcementId),
-  });
-  if (error) {
-    throw new AppError(databaseErrorCode(error.message, error.code), { message: error.message });
-  }
-  const parsed = announcementSeenByResponseSchema.safeParse(data);
-  if (!parsed.success) throw new AppError('DB-1', { message: 'unexpected seen by response' });
-  return {
-    since: parsed.data.since,
-    audienceCount: parsed.data.audience_count,
-    seenCount: parsed.data.seen_count,
-    notSeen: parsed.data.not_seen.map((player) => ({
-      participantId: player.participant_id,
-      fullName: player.full_name,
-    })),
-  };
-}
-
-/**
- * Whether an avís was published before opened avisos were recorded, so the
- * team is told that the count starts later than the avís.
- */
-export function isPublishedBeforeSeenRecord(
-  publishedAt: string | null,
-  seenRecordSince: string,
-): boolean {
-  return (
-    publishedAt !== null && new Date(publishedAt).getTime() < new Date(seenRecordSince).getTime()
-  );
 }

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { AppError } from './errors';
+import { AppError, databaseErrorCode } from './errors';
 import { storedEventCategoryNameSchema } from './events';
 import type { Database } from './types/database';
 
@@ -265,4 +265,35 @@ export async function fetchImpactReport(
   } as never);
   if (error !== null) throw new AppError('DB-1', { message: error.message });
   return parseImpactReport(data);
+}
+
+const playersAppUseSchema = z.object({
+  active_players: z.number().int().nonnegative(),
+  opened_last_7_days: z.number().int().nonnegative(),
+  opened_last_30_days: z.number().int().nonnegative(),
+});
+
+/**
+ * How many active players opened the app lately (RAPP-1059), for holders of
+ * `impact.view`. The database counts a sign-in or a renewal of her session,
+ * which the app makes within an hour of any use. Counts only.
+ */
+export interface PlayersAppUse {
+  readonly activePlayers: number;
+  readonly openedLast7Days: number;
+  readonly openedLast30Days: number;
+}
+
+export async function fetchPlayersAppUse(client: Pick<Client, 'rpc'>): Promise<PlayersAppUse> {
+  const { data, error } = await client.rpc('players_app_use');
+  if (error !== null) {
+    throw new AppError(databaseErrorCode(error.message, error.code), { message: error.message });
+  }
+  const parsed = playersAppUseSchema.safeParse(data);
+  if (!parsed.success) throw new AppError('DB-1', { message: 'unexpected app use response' });
+  return {
+    activePlayers: parsed.data.active_players,
+    openedLast7Days: parsed.data.opened_last_7_days,
+    openedLast30Days: parsed.data.opened_last_30_days,
+  };
 }

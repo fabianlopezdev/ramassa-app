@@ -1,3 +1,4 @@
+import { AppUseCard } from '@/components/analytics/app-use-card';
 import { ImpactDashboard } from '@/components/analytics/impact-dashboard';
 import { Page } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
@@ -7,20 +8,27 @@ import { supabase } from '@/lib/supabase';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fetchImpactReport } from '@ramassa/shared/analytics';
+import { fetchImpactReport, fetchPlayersAppUse } from '@ramassa/shared/analytics';
 import { AppError } from '@ramassa/shared/errors';
 
 export const Route = createFileRoute('/_staff/dashboard')({
   ssr: false,
   validateSearch: impactDashboardSearchSchema,
   loaderDeps: ({ search }) => impactDashboardSearchSchema.parse(search),
-  loader: ({ deps }) =>
-    fetchImpactReport(supabase, {
-      startDate: deps.start,
-      endDate: deps.end,
-      ...(deps.category === undefined ? {} : { categoryId: deps.category }),
-      ...(deps.entity === undefined ? {} : { collaboratingEntityId: deps.entity }),
-    }),
+  loader: async ({ deps }) => {
+    const [impactReport, appUse] = await Promise.all([
+      fetchImpactReport(supabase, {
+        startDate: deps.start,
+        endDate: deps.end,
+        ...(deps.category === undefined ? {} : { categoryId: deps.category }),
+        ...(deps.entity === undefined ? {} : { collaboratingEntityId: deps.entity }),
+      }),
+      // How many participants opened the app (RAPP-1059). A failure leaves the
+      // page as it was.
+      fetchPlayersAppUse(supabase).catch(() => null),
+    ]);
+    return { impactReport, appUse };
+  },
   component: DashboardPage,
 });
 
@@ -60,13 +68,14 @@ function DevForcedErrorTriggers() {
 
 function DashboardPage() {
   const { t } = useTranslation('admin');
-  const impactReport = Route.useLoaderData();
+  const { impactReport, appUse } = Route.useLoaderData();
   const navigate = Route.useNavigate();
   // A section, not a main: the staff layout's SidebarInset is already the
   // page's single `main` landmark (RAPP-16).
   return (
     <Page className="items-start">
       <h1 className="text-2xl font-bold">{t('admin:dashboardTitle')}</h1>
+      {appUse === null ? null : <AppUseCard appUse={appUse} />}
       <ImpactDashboard
         report={impactReport}
         onFiltersChange={(filters) =>

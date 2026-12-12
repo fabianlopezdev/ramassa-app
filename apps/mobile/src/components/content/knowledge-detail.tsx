@@ -13,6 +13,7 @@ import {
   AnnouncementFeedError,
   AnnouncementFeedSkeleton,
 } from '@/components/announcements/feed-states';
+import { SeenBy } from '@/components/content/seen-by';
 import { FailureNotice } from '@/components/error-code-line';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
 import { KnowledgeFileButton } from '@/components/knowledge/knowledge-file-button';
@@ -176,6 +177,18 @@ export function KnowledgeDetail({
           expiresAt: data.expires_at,
         })}
       />
+      {data.content_type === 'participant_story' ? (
+        <SeenBy
+          kind="story"
+          itemId={data.id}
+          publishedAt={data.published_at}
+          hasReachedPlayers={
+            data.is_published &&
+            data.published_at !== null &&
+            new Date(data.published_at).getTime() <= Date.now()
+          }
+        />
+      ) : null}
       {failure === null ? null : (
         <FailureNotice
           code={toAppError(failure).code}

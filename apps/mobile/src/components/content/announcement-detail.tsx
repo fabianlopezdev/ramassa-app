@@ -12,7 +12,7 @@ import {
   AnnouncementFeedSkeleton,
 } from '@/components/announcements/feed-states';
 import { AuthSubmitButton } from '@/components/auth/auth-submit-button';
-import { AnnouncementSeenBy } from '@/components/content/announcement-seen-by';
+import { SeenBy } from '@/components/content/seen-by';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
 import { screenContentClassName } from '@/components/layout/screen-spacing';
 import { PreviewItemAsPlayer } from '@/components/preview/preview-as-player';
@@ -158,8 +158,9 @@ export function AnnouncementDetail({
           {t('saveFailed')}
         </Text>
       ) : null}
-      <AnnouncementSeenBy
-        announcementId={data.id}
+      <SeenBy
+        kind="announcement"
+        itemId={data.id}
         publishedAt={data.published_at}
         hasReachedPlayers={lifecycle === 'published' || lifecycle === 'expired'}
       />

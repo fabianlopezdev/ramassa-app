@@ -1,16 +1,16 @@
 import { AnnouncementEditor } from '@/components/content/announcement-editor';
-import { AnnouncementSeenBy } from '@/components/content/announcement-seen-by';
 import { PreviewAsPlayer } from '@/components/content/preview-as-player';
+import { SeenBy } from '@/components/content/seen-by';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
   fetchAnnouncement,
-  fetchAnnouncementSeenBy,
   getAnnouncementLifecycle,
   isContentVisible,
 } from '@ramassa/shared/announcements';
+import { fetchSeenBy } from '@ramassa/shared/seen-by';
 
 export const Route = createFileRoute('/_staff/content/announcements/$announcementId')({
   ssr: false,
@@ -25,7 +25,7 @@ export const Route = createFileRoute('/_staff/content/announcements/$announcemen
     });
     const seenBy =
       lifecycle === 'published' || lifecycle === 'expired'
-        ? await fetchAnnouncementSeenBy(supabase, announcement.id).catch(() => null)
+        ? await fetchSeenBy(supabase, 'announcement', announcement.id).catch(() => null)
         : null;
     return { announcement, seenBy };
   },
@@ -45,7 +45,7 @@ function EditAnnouncementPage() {
         </Button>
         <div className="flex flex-wrap items-center gap-2">
           {seenBy === null ? null : (
-            <AnnouncementSeenBy seenBy={seenBy} publishedAt={announcement.published_at} />
+            <SeenBy kind="announcement" seenBy={seenBy} publishedAt={announcement.published_at} />
           )}
           <PreviewAsPlayer
             target={`/announcement/${announcement.id}`}

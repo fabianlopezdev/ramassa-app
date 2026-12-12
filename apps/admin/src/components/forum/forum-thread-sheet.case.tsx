@@ -8,6 +8,7 @@ import { expect, mock, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import type { ForumPostRow, ForumReplyRow } from '@ramassa/shared/forum';
+import type { SeenBy } from '@ramassa/shared/seen-by';
 
 const realAuth = await import('@ramassa/shared/auth');
 const realForum = await import('@ramassa/shared/forum');
@@ -87,7 +88,8 @@ function show(
   thread: {
     readonly post: ForumPostRow;
     readonly replies: readonly ForumReplyRow[];
-  } = { post, replies },
+    readonly seenBy: SeenBy | null;
+  } = { post, replies, seenBy: null },
 ) {
   return render(
     <I18nextProvider i18n={createAdminI18n('ca')}>
@@ -132,7 +134,7 @@ test('without forum.moderate nobody sees "Respon"', () => {
 });
 
 test('a post without answers says so, and a pinned post shows Destacada', () => {
-  const view = show({ post: { ...post, is_pinned: true }, replies: [] });
+  const view = show({ post: { ...post, is_pinned: true }, replies: [], seenBy: null });
   expect(view.getByTestId('forum-thread-no-replies').textContent).toBe(
     'Encara no hi ha cap resposta.',
   );
@@ -145,4 +147,19 @@ test('a post with answers shows no empty text and no Destacada when not pinned',
   expect(view.queryByTestId('forum-thread-no-replies')).toBeNull();
   expect(view.queryByText('Destacada')).toBeNull();
   view.unmount();
+});
+
+test('a moderator sees how many opened the post, and nothing shows without the answer (RAPP-1059)', () => {
+  const seenBy: SeenBy = {
+    since: '2026-11-20T12:00:00+00:00',
+    audienceCount: 12,
+    seenCount: 7,
+    notSeen: [],
+  };
+  const view = show({ post, replies, seenBy });
+  expect(view.getByTestId('seen-by').textContent).toBe('Vist per 7 de 12');
+  view.unmount();
+  const without = show();
+  expect(without.queryByTestId('seen-by')).toBeNull();
+  without.unmount();
 });

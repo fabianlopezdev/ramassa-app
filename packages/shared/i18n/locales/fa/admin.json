@@ -75,6 +75,8 @@
   "impactPeriodWeek": "7 روز گذشته",
   "impactPeriodMonth": "30 روز گذشته",
   "impactPeriodYear": "امسال",
+  "appUseTitle": "شرکت‌کنندگانی که برنامه را باز کرده‌اند",
+  "appUseValue": "{{opened}} از {{total}}",
   "impactShowChart": "نمودار ماهانه را نشان بده",
   "impactChartMonthly": "{{metric}} در هر ماه",
   "impactChartEmpty": "برای این دوره داده کافی برای نمودار وجود ندارد.",
