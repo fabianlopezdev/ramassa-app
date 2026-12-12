@@ -18,6 +18,7 @@ import { Platform } from 'react-native';
 import { getOrCreateDeviceId } from './device-id';
 import { isNetworkStateOnline } from './network-status';
 import { logger, safeAsync } from './observability';
+import { isOwnChatOpen } from './open-chat';
 import { foregroundNotificationBehavior } from './push-presentation';
 import {
   buildPushTokenRow,
@@ -36,11 +37,13 @@ const LAST_WRITTEN_TOKEN_KEY = 'ramassa.pushToken.lastWritten';
 /**
  * Expo's default foreground policy discards the visible notification. Install
  * the app policy explicitly so the same remote push can be observed with the
- * app open and in the background.
+ * app open and in the background. A chat push stays silent while her chat is
+ * open on screen (RAPP-1019).
  */
 export function configurePushNotificationPresentation(): void {
   Notifications.setNotificationHandler({
-    handleNotification: async () => foregroundNotificationBehavior(),
+    handleNotification: async (notification) =>
+      foregroundNotificationBehavior(notification.request.content.data, isOwnChatOpen()),
   });
 }
 

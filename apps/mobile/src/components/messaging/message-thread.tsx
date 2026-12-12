@@ -10,6 +10,7 @@ import { StaffBadge } from '@/components/people/staff-badge';
 import { continuousCorners } from '@/lib/continuous-corners';
 import { messageListKeyboardDismissMode, staffConversationTitle } from '@/lib/message-thread-state';
 import { useOwnConversation, useStaffConversation } from '@/lib/messaging';
+import { useOwnChatOpenWhileFocused } from '@/lib/open-chat';
 import { canOpenParticipantCard, participantCardHref } from '@/lib/participant-segments';
 import { usePersonCards } from '@/lib/person-cards';
 import { useOutsideTeamReplyHours } from '@/lib/team-reply-hours';
@@ -644,6 +645,8 @@ export function PlayerMessageThread({
   const { t } = useTranslation('messaging');
   // Outside the team's hours only: inside them a reply is on its way (RAPP-971).
   const isOutsideReplyHours = useOutsideTeamReplyHours();
+  // A reply that lands here shows in the thread, so its push stays silent (RAPP-1019).
+  useOwnChatOpenWhileFocused();
   const thread = (
     <MessageThreadView
       title={title}
