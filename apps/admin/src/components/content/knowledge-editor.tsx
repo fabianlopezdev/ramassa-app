@@ -20,8 +20,8 @@ import {
 import { compressBrowserImage } from '@ramassa/shared/image-compression';
 import {
   applyStepImageUrls,
+  checkKnowledgeFile,
   createKnowledgeArticle,
-  isAcceptedKnowledgeFile,
   KNOWLEDGE_CONTENT_TYPES,
   knowledgeArticleFile,
   knowledgeArticleInputSchema,
@@ -229,27 +229,37 @@ export function KnowledgeEditor({
     if (mediaWorkerUrl.length === 0) throw new AppError('UPLOAD-1');
     const { data, error } = await supabase.auth.getSession();
     if (error || data.session === null) throw new AppError('AUTH-2');
-    const contentType = uploadContentTypeSchema.safeParse(pickedFile.type);
-    if (!contentType.success) throw new AppError('UPLOAD-2');
+    const checked = checkKnowledgeFile({
+      name: pickedFile.name,
+      contentType: pickedFile.type,
+      size: pickedFile.size,
+    });
+    if (!checked.ok) throw new AppError(checked.code);
     const result = await uploadFile({
       mediaWorkerUrl,
       accessToken: data.session.access_token,
       folder: 'knowledge-base',
-      file: { data: pickedFile, contentType: contentType.data, byteLength: pickedFile.size },
+      file: { data: pickedFile, contentType: checked.contentType, byteLength: pickedFile.size },
     });
     if (!result.ok) throw result.error;
     return {
       objectKey: result.value.objectKey,
       name: pickedFile.name,
-      contentType: 'application/pdf',
+      contentType: checked.contentType,
       size: pickedFile.size,
     };
   }
 
+  /** A PDF, Word or Excel file; any other file asks for one of those three. */
   function selectDocumentFile(file: File) {
     setErrorCode(null);
-    if (!isAcceptedKnowledgeFile({ contentType: file.type, size: file.size })) {
-      setErrorCode(file.type === 'application/pdf' ? 'UPLOAD-3' : 'UPLOAD-2');
+    const checked = checkKnowledgeFile({
+      name: file.name,
+      contentType: file.type,
+      size: file.size,
+    });
+    if (!checked.ok) {
+      setErrorCode(checked.code === 'UPLOAD-2' ? 'FILE-REQUIRED' : checked.code);
       return;
     }
     setPickedFile(file);

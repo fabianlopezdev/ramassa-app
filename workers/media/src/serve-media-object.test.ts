@@ -113,6 +113,27 @@ describe('handleServeMediaObject', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe('https://app.example');
   });
 
+  test('serves the Word or Excel file of a document in Ajuda to a player (RAPP-1039)', async () => {
+    const stored = {
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    } as const;
+    for (const [extension, contentType] of Object.entries(stored)) {
+      const key = `${identity.orgId}/knowledge-base/${identity.userId}/2026/12/6123456789abcdef0123456789abcdef.${extension}`;
+      const response = await handleServeMediaObject(
+        requestFor(key),
+        dependencies({
+          bucket: bucketHolding({
+            [key]: { bytes: 'document bytes', httpEtag: '"document-etag"', contentType },
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe(contentType);
+    }
+  });
+
   test('an expired or missing session returns the standard authentication error', async () => {
     const response = await handleServeMediaObject(
       requestFor(),

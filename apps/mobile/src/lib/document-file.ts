@@ -1,6 +1,6 @@
 /**
- * Internal documents on the phone (RAPP-406): the iOS type of each document
- * type the database accepts, so the share sheet offers the right apps, and a
+ * Internal documents on the phone (RAPP-406) and the files of documents in
+ * Ajuda (RAPP-1039): the iOS type of each document type the database accepts, so the share sheet offers the right apps, and a
  * cache file name that cannot leave the cache folder. A pure module, so the
  * unit tests run without the app's Supabase client.
  */
@@ -9,6 +9,8 @@ const UTIS: Readonly<Record<string, string>> = {
   'application/msword': 'com.microsoft.word.doc',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
     'org.openxmlformats.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+    'org.openxmlformats.spreadsheetml.sheet',
   'image/jpeg': 'public.jpeg',
   'image/png': 'public.png',
   'image/webp': 'org.webmproject.webp',

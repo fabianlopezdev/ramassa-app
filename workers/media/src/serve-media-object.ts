@@ -133,7 +133,7 @@ function readObjectKey(request: Request): string | null {
     !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(uploaderId) ||
     !/^\d{4}$/.test(year) ||
     !/^(0[1-9]|1[0-2])$/.test(month) ||
-    !/^[0-9a-f]{32}\.(jpg|png|webp|mp4|mov|pdf|doc|docx)$/i.test(fileName)
+    !/^[0-9a-f]{32}\.(jpg|png|webp|mp4|mov|pdf|doc|docx|xlsx)$/i.test(fileName)
   ) {
     return null;
   }

@@ -1,6 +1,7 @@
 /**
- * The file of a document in Ajuda (RAPP-1039): choose a PDF, see which one the
- * document holds, download it to check it, and choose another to replace it.
+ * The file of a document in Ajuda (RAPP-1039): choose a PDF, a Word or an
+ * Excel file, see which one the document holds, download it to check it, and
+ * choose another to replace it.
  * The file is uploaded when the document is saved, through the same media
  * upload as the internal documents.
  */
@@ -10,7 +11,11 @@ import { Card } from '@/components/ui/card';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatFileSize } from '@ramassa/shared/file-size';
-import { KNOWLEDGE_FILE_ACCEPT, type KnowledgeFile } from '@ramassa/shared/knowledge';
+import {
+  KNOWLEDGE_FILE_ACCEPT,
+  knowledgeFileDownloadKey,
+  type KnowledgeFile,
+} from '@ramassa/shared/knowledge';
 import { FilePicker } from './file-picker';
 
 export interface KnowledgeFileFieldProps {
@@ -65,7 +70,7 @@ export function KnowledgeFileField({
           data-testid="knowledge-file-download"
           onClick={() => onDownload(storedFile)}
         >
-          {t('downloadFile')}
+          {t(knowledgeFileDownloadKey(storedFile.contentType))}
         </Button>
       ) : null}
     </Card>

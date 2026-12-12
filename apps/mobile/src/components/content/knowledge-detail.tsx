@@ -1,6 +1,6 @@
 /**
  * One knowledge resource for the team (RAPP-343): its status, type, category
- * and author, the blocks as a player reads them or a document's PDF to open
+ * and author, the blocks as a player reads them or a document's file to open
  * (RAPP-1039), a story's photos and its
  * recorded publication consent, and the reviewer's note. Edit opens the block
  * editor. A story's whole review sits here (RAPP-801): Start review, then

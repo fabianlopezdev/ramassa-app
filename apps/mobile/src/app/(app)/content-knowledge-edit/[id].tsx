@@ -9,8 +9,9 @@
  * publishing now, requesting changes and declining sit on its detail
  * (RAPP-801).
  *
- * A document in the base documents can be a PDF instead of a written body
- * (RAPP-1039): she chooses the kind, then the file from the phone's files.
+ * A document in the base documents can be a PDF, a Word or an Excel file
+ * instead of a written body (RAPP-1039): she chooses the kind, then the file
+ * from the phone's files.
  *
  * The form is kept on the device while she writes (`knowledge-draft.ts`); a
  * chosen step photo or file is not kept, as it is uploaded only at save. Without
@@ -99,8 +100,8 @@ import { AppError, getErrorMessageKey, type AppErrorCode } from '@ramassa/shared
 import { formatFileSize } from '@ramassa/shared/file-size';
 import { LANGUAGE_NATIVE_NAMES } from '@ramassa/shared/i18n';
 import {
+  checkKnowledgeFile,
   createKnowledgeArticle,
-  isAcceptedKnowledgeFile,
   KNOWLEDGE_CONTENT_TYPES,
   KNOWLEDGE_FILE_CONTENT_TYPES,
   knowledgeArticleFile,
@@ -111,6 +112,7 @@ import {
   type KnowledgeArticleListRow,
   type KnowledgeCategoryRow,
   type KnowledgeFile,
+  type KnowledgeFileContentType,
 } from '@ramassa/shared/knowledge';
 import { useTranslationReview } from '@ramassa/shared/translation/react';
 
@@ -120,10 +122,11 @@ const DOCUMENT_KIND_KEYS = { written: 'kindWritten', file: 'typeFile' } as const
 
 type FormError = AppErrorCode | 'invalid' | 'FILE-REQUIRED';
 
-/** A PDF chosen from the phone's files, uploaded at save (RAPP-1039). */
+/** A PDF, Word or Excel file chosen from the phone's files, uploaded at save (RAPP-1039). */
 interface PickedFile {
   readonly uri: string;
   readonly name: string;
+  readonly contentType: KnowledgeFileContentType;
   readonly size: number;
 }
 
@@ -136,13 +139,13 @@ async function uploadPickedFile(picked: PickedFile): Promise<KnowledgeFile> {
     mediaWorkerUrl: mediaWorkerUrl(),
     accessToken: await sessionAccessToken(),
     folder: 'knowledge-base',
-    file: { data: bytes, contentType: 'application/pdf', byteLength: bytes.byteLength },
+    file: { data: bytes, contentType: picked.contentType, byteLength: bytes.byteLength },
   });
   if (!uploaded.ok) throw uploaded.error;
   return {
     objectKey: uploaded.value.objectKey,
     name: picked.name,
-    contentType: 'application/pdf',
+    contentType: picked.contentType,
     size: bytes.byteLength,
   };
 }
@@ -277,15 +280,20 @@ function KnowledgeForm({
     }
     const asset = picked.value.canceled ? undefined : picked.value.assets[0];
     if (asset === undefined) return;
-    const contentType = asset.mimeType ?? '';
     const size = asset.size ?? 0;
-    if (!isAcceptedKnowledgeFile({ contentType, size })) {
-      setError(contentType === 'application/pdf' ? 'UPLOAD-3' : 'UPLOAD-2');
+    const checked = checkKnowledgeFile({
+      name: asset.name,
+      contentType: asset.mimeType ?? '',
+      size,
+    });
+    if (!checked.ok) {
+      // A file of another type asks for one of the three.
+      setError(checked.code === 'UPLOAD-2' ? 'FILE-REQUIRED' : checked.code);
       playHaptic('warning');
       return;
     }
     touch();
-    setPickedFile({ uri: asset.uri, name: asset.name, size });
+    setPickedFile({ uri: asset.uri, name: asset.name, contentType: checked.contentType, size });
   };
 
   /** Only the title is translated for a file. */
@@ -363,7 +371,7 @@ function KnowledgeForm({
         : {
             objectKey: PENDING_FILE_KEY,
             name: pickedFile.name,
-            contentType: 'application/pdf',
+            contentType: pickedFile.contentType,
             size: pickedFile.size,
           };
     // Checked with stand-ins first, so nothing is uploaded for a form that cannot save.

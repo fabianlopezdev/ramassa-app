@@ -110,12 +110,37 @@ export type LocalizedKnowledgeBody = z.infer<typeof localizedKnowledgeBodySchema
 
 /**
  * A document in Ajuda can be an uploaded file instead of a written body
- * (RAPP-1039). PDF only for now, as it opens on every phone; the size limit is
- * the internal documents' one. One file serves every language.
+ * (RAPP-1039): a PDF, a Word file or an Excel file, as the club asked. The
+ * older Word and Excel formats (.doc, .xls) are left out: every current Office
+ * saves the newer ones, and the old ones can carry macros to the players'
+ * phones. The size limit is the internal documents' one. One file serves every
+ * language. The database check accepts the same three types, each only with
+ * its own extension.
  */
-export const KNOWLEDGE_FILE_CONTENT_TYPES = ['application/pdf'] as const;
-/** The file picker's filter, in the browser's and the document picker's format. */
-export const KNOWLEDGE_FILE_ACCEPT = KNOWLEDGE_FILE_CONTENT_TYPES.join(',');
+const KNOWLEDGE_FILE_TYPES = {
+  'application/pdf': { extension: 'pdf', downloadKey: 'downloadPdf' },
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': {
+    extension: 'docx',
+    downloadKey: 'downloadWord',
+  },
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+    extension: 'xlsx',
+    downloadKey: 'downloadExcel',
+  },
+} as const;
+export type KnowledgeFileContentType = keyof typeof KNOWLEDGE_FILE_TYPES;
+export const KNOWLEDGE_FILE_CONTENT_TYPES = Object.keys(KNOWLEDGE_FILE_TYPES) as [
+  KnowledgeFileContentType,
+  ...KnowledgeFileContentType[],
+];
+/**
+ * The file picker's filter in the browser's format: each type and each
+ * extension, as a browser can leave the type of a Word or Excel file empty.
+ */
+export const KNOWLEDGE_FILE_ACCEPT = [
+  ...KNOWLEDGE_FILE_CONTENT_TYPES,
+  ...Object.values(KNOWLEDGE_FILE_TYPES).map(({ extension }) => `.${extension}`),
+].join(',');
 export const MAX_KNOWLEDGE_FILE_NAME_LENGTH = 255;
 
 export const knowledgeFileSchema = z.object({
@@ -126,16 +151,47 @@ export const knowledgeFileSchema = z.object({
 });
 export type KnowledgeFile = z.infer<typeof knowledgeFileSchema>;
 
-/** A file chosen on the device: it passes when it is a PDF within the size limit. */
-export function isAcceptedKnowledgeFile(file: {
+export type KnowledgeFileCheck =
+  | { readonly ok: true; readonly contentType: KnowledgeFileContentType }
+  | { readonly ok: false; readonly code: 'UPLOAD-2' | 'UPLOAD-3' };
+
+/**
+ * A file chosen on the device. Its extension and the type the device declares
+ * must name the same accepted type: a file named `.docx` that says it is a PDF
+ * is refused (UPLOAD-2). When one of the two is missing, the other decides. A
+ * file over the size limit is refused with UPLOAD-3.
+ */
+export function checkKnowledgeFile(file: {
+  readonly name: string;
   readonly contentType: string;
   readonly size: number;
-}): boolean {
-  return (
-    (KNOWLEDGE_FILE_CONTENT_TYPES as readonly string[]).includes(file.contentType) &&
-    file.size > 0 &&
-    file.size <= tokens.upload.maxDocumentBytes
-  );
+}): KnowledgeFileCheck {
+  const extension = /\.([A-Za-z0-9]+)$/.exec(file.name.trim())?.[1]?.toLowerCase();
+  const byExtension =
+    extension === undefined
+      ? undefined
+      : (KNOWLEDGE_FILE_CONTENT_TYPES.find(
+          (type) => KNOWLEDGE_FILE_TYPES[type].extension === extension,
+        ) ?? null);
+  const declared = file.contentType === '' ? undefined : file.contentType;
+  const contentType = byExtension ?? declared;
+  const isAccepted =
+    byExtension !== null &&
+    contentType !== undefined &&
+    (declared === undefined || declared === contentType) &&
+    (KNOWLEDGE_FILE_CONTENT_TYPES as readonly string[]).includes(contentType);
+  if (!isAccepted) return { ok: false, code: 'UPLOAD-2' };
+  if (file.size <= 0 || file.size > tokens.upload.maxDocumentBytes) {
+    return { ok: false, code: 'UPLOAD-3' };
+  }
+  return { ok: true, contentType: contentType as KnowledgeFileContentType };
+}
+
+/** The label of the button that opens a document's file, naming its type. */
+export function knowledgeFileDownloadKey(
+  contentType: KnowledgeFileContentType,
+): (typeof KNOWLEDGE_FILE_TYPES)[KnowledgeFileContentType]['downloadKey'] {
+  return KNOWLEDGE_FILE_TYPES[contentType].downloadKey;
 }
 
 export const knowledgeTitleSchema = z

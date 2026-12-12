@@ -13,7 +13,7 @@ import type { KnowledgeArticleListRow, KnowledgeContentType } from '@ramassa/sha
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
 
 function typeTranslationKey(contentType: KnowledgeContentType, hasFile: boolean) {
-  // A document can be a PDF (RAPP-1039): the card says so.
+  // A document can be an uploaded file (RAPP-1039): the card says so.
   if (hasFile) return 'knowledge:typeFile' as const;
   if (contentType === 'tutorial') return 'knowledge:typeTutorial' as const;
   if (contentType === 'video') return 'knowledge:typeVideo' as const;
