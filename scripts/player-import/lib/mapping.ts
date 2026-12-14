@@ -11,7 +11,6 @@
  * items; `dateOrder` reads a date written with slashes.
  */
 
-import { z } from 'zod';
 import {
   type CustomQuestionType,
   type ProfileField,
@@ -26,23 +25,60 @@ export type InvitationTarget = (typeof INVITATION_TARGETS)[number];
 export const DATE_ORDERS = ['DMY', 'MDY', 'YMD'] as const;
 export type DateOrder = (typeof DATE_ORDERS)[number];
 
-const fieldColumnSchema = z.strictObject({
-  field: z.string().trim().min(1),
-  values: z.record(z.string(), z.string()).optional(),
-  separator: z.string().min(1).optional(),
-  dateOrder: z.enum(DATE_ORDERS).optional(),
-});
+const SIMPLE_TARGETS = [...IDENTITY_TARGETS, ...INVITATION_TARGETS, 'ignore'] as const;
+type SimpleTarget = (typeof SIMPLE_TARGETS)[number];
 
-const columnSchema = z.union([
-  z.enum([...IDENTITY_TARGETS, ...INVITATION_TARGETS, 'ignore']),
-  fieldColumnSchema,
-]);
+export interface FieldColumn {
+  readonly field: string;
+  readonly values?: Readonly<Record<string, string>>;
+  readonly separator?: string;
+  readonly dateOrder?: DateOrder;
+}
 
-export const mappingFileSchema = z.strictObject({
-  columns: z.record(z.string(), columnSchema),
-});
-export type MappingFile = z.infer<typeof mappingFileSchema>;
-export type FieldColumn = z.infer<typeof fieldColumnSchema>;
+export interface MappingFile {
+  readonly columns: Readonly<Record<string, SimpleTarget | FieldColumn>>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseColumn(header: string, raw: unknown): SimpleTarget | FieldColumn {
+  const where = `column "${header}"`;
+  if (typeof raw === 'string') {
+    if ((SIMPLE_TARGETS as readonly string[]).includes(raw)) return raw as SimpleTarget;
+    throw new Error(
+      `${where}: "${raw}" is no target (${SIMPLE_TARGETS.join(', ')} or {"field": ...})`,
+    );
+  }
+  if (!isRecord(raw)) throw new Error(`${where}: a target is a word or {"field": ...}`);
+  const unknownKeys = Object.keys(raw).filter(
+    (key) => !['field', 'values', 'separator', 'dateOrder'].includes(key),
+  );
+  if (unknownKeys.length > 0)
+    throw new Error(`${where}: unknown setting ${unknownKeys.join(', ')}`);
+  const { field, values, separator, dateOrder } = raw;
+  if (typeof field !== 'string' || field.trim() === '')
+    throw new Error(`${where}: "field" names a question`);
+  if (
+    values !== undefined &&
+    (!isRecord(values) || Object.values(values).some((value) => typeof value !== 'string'))
+  ) {
+    throw new Error(`${where}: "values" maps text to text`);
+  }
+  if (separator !== undefined && (typeof separator !== 'string' || separator === '')) {
+    throw new Error(`${where}: "separator" is one or more characters`);
+  }
+  if (dateOrder !== undefined && !(DATE_ORDERS as readonly unknown[]).includes(dateOrder)) {
+    throw new Error(`${where}: "dateOrder" is ${DATE_ORDERS.join(', ')}`);
+  }
+  return {
+    field: field.trim(),
+    ...(values === undefined ? {} : { values: values as Record<string, string> }),
+    ...(separator === undefined ? {} : { separator: separator as string }),
+    ...(dateOrder === undefined ? {} : { dateOrder: dateOrder as DateOrder }),
+  };
+}
 
 /** One column as the loader uses it. */
 export type ResolvedColumn =
@@ -118,8 +154,20 @@ function normalizedHeader(header: string): string {
   return header.trim().toLocaleLowerCase('ca');
 }
 
+/** The mapping file as JSON, checked: a mistake names the column it is in. */
 export function parseMappingFile(raw: unknown): MappingFile {
-  return mappingFileSchema.parse(raw);
+  if (
+    !isRecord(raw) ||
+    !isRecord(raw.columns) ||
+    Object.keys(raw).some((key) => key !== 'columns')
+  ) {
+    throw new Error('the mapping file is {"columns": {"<column name>": <target>, ...}}');
+  }
+  return {
+    columns: Object.fromEntries(
+      Object.entries(raw.columns).map(([header, target]) => [header, parseColumn(header, target)]),
+    ),
+  };
 }
 
 /** A live field of her record (no survey question), by its key or id. */
