@@ -1,0 +1,11 @@
+Nom;Cognoms;Correu;Entitat;Temporades;Talla samarreta;Talla calçat;Data de naixement;Telèfon;Nacionalitat;Té fills;Quants fills;Necessitats;Observacions
+Aina;Provatest;aina.provatest@example.test;Entitat Inventada;2;M;38;14/03/1995;612 345 678;Síria;Sí;2;Salut;inventada
+Berta;Provatest;berta.provatest@example.test;;;S;;;;;;;;
+Clara;Provatest;no-es-un-correu;;;;;;;;;;;
+Dana;Provatest;dana.provatest@example.test;;;;;;;;;;;
+Dana;Duplicada;DANA.provatest@example.test;;;;;;;;;;;
+Eva;Provatest;eva.provatest@example.test;;;XXXL;;;;;;;;
+Fatima;Provatest;fatima.provatest@example.test;;;;;;;;;3;;
+Gemma;;gemma.provatest@example.test;;;;;;;;;;;
+Hiba;Provatest;hiba.provatest@example.test;;;;;31/02/1990;;;;;;
+Irene;Provatest;irene.provatest@example.test;Entitat Inventada;1;l;39 europeu;1/7/2001;+34 699 111 222;syria;No;;"accessibilitat; comunicació";

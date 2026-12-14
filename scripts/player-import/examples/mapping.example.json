@@ -1,0 +1,18 @@
+{
+  "columns": {
+    "Nom": "first_name",
+    "Cognoms": "last_name",
+    "Correu": "email",
+    "Entitat": "reference_entity",
+    "Temporades": "season_number",
+    "Talla samarreta": { "field": "clothing_size" },
+    "Talla calçat": { "field": "shoe_size", "values": { "39 europeu": "39" } },
+    "Data de naixement": { "field": "date_of_birth", "dateOrder": "DMY" },
+    "Telèfon": { "field": "phone" },
+    "Nacionalitat": { "field": "nationality" },
+    "Té fills": { "field": "has_dependents" },
+    "Quants fills": { "field": "num_dependents" },
+    "Necessitats": { "field": "specific_needs", "separator": ";" },
+    "Observacions": "ignore"
+  }
+}
