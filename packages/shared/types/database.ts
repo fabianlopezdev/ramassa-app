@@ -3490,11 +3490,13 @@ export type Database = {
           file_name: string | null;
           file_object_key: string | null;
           file_size: number | null;
+          files: Json;
           id: string;
           image_focus_x: number | null;
           image_focus_y: number | null;
           image_url: string | null;
           is_published: boolean;
+          notify_players: boolean;
           org_id: string;
           publication_consent: boolean | null;
           publication_consent_at: string | null;
@@ -3524,11 +3526,13 @@ export type Database = {
           file_name?: string | null;
           file_object_key?: string | null;
           file_size?: number | null;
+          files?: Json;
           id?: string;
           image_focus_x?: number | null;
           image_focus_y?: number | null;
           image_url?: string | null;
           is_published?: boolean;
+          notify_players?: boolean;
           org_id?: string;
           publication_consent?: boolean | null;
           publication_consent_at?: string | null;
@@ -3558,11 +3562,13 @@ export type Database = {
           file_name?: string | null;
           file_object_key?: string | null;
           file_size?: number | null;
+          files?: Json;
           id?: string;
           image_focus_x?: number | null;
           image_focus_y?: number | null;
           image_url?: string | null;
           is_published?: boolean;
+          notify_players?: boolean;
           org_id?: string;
           publication_consent?: boolean | null;
           publication_consent_at?: string | null;
@@ -3656,6 +3662,32 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'knowledge_categories_org_id_fkey';
+            columns: ['org_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      knowledge_file_deletions: {
+        Row: {
+          object_key: string;
+          org_id: string;
+          queued_at: string;
+        };
+        Insert: {
+          object_key: string;
+          org_id: string;
+          queued_at?: string;
+        };
+        Update: {
+          object_key?: string;
+          org_id?: string;
+          queued_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'knowledge_file_deletions_org_id_fkey';
             columns: ['org_id'];
             isOneToOne: false;
             referencedRelation: 'organizations';
@@ -6926,6 +6958,10 @@ export type Database = {
         Args: { p_profile_id: string; p_referral_id: string };
         Returns: undefined;
       };
+      complete_knowledge_file_deletions: {
+        Args: { p_object_keys: string[] };
+        Returns: number;
+      };
       complete_media_item_deletion: {
         Args: {
           p_file_object_key: string;
@@ -7631,6 +7667,10 @@ export type Database = {
       };
       is_knowledge_body_valid_for_language: {
         Args: { content: Json; source_language: string };
+        Returns: boolean;
+      };
+      is_knowledge_files_valid: {
+        Args: { files: Json; organisation_id: string };
         Returns: boolean;
       };
       is_localized_content_valid: {
@@ -8411,6 +8451,12 @@ export type Database = {
           season_name: string;
           starts_on: string;
           updated_at: string;
+        }[];
+      };
+      pending_knowledge_file_deletions: {
+        Args: never;
+        Returns: {
+          object_key: string;
         }[];
       };
       personal_data_disposition: {

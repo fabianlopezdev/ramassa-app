@@ -113,9 +113,9 @@ export type LocalizedKnowledgeBody = z.infer<typeof localizedKnowledgeBodySchema
  * (RAPP-1039): a PDF, a Word file or an Excel file, as the club asked. The
  * older Word and Excel formats (.doc, .xls) are left out: every current Office
  * saves the newer ones, and the old ones can carry macros to the players'
- * phones. The size limit is the internal documents' one. One file serves every
- * language. The database check accepts the same three types, each only with
- * its own extension.
+ * phones. The size limit is the internal documents' one. A document holds one
+ * file per app language (RAPP-1076). The database check accepts the same three
+ * types, each only with its own extension.
  */
 const KNOWLEDGE_FILE_TYPES = {
   'application/pdf': { extension: 'pdf', downloadKey: 'downloadPdf' },
@@ -150,6 +150,37 @@ export const knowledgeFileSchema = z.object({
   size: z.int().min(1).max(tokens.upload.maxDocumentBytes),
 });
 export type KnowledgeFile = z.infer<typeof knowledgeFileSchema>;
+
+/** A document's files, one per app language at most (RAPP-1076). */
+export const knowledgeFilesSchema = z.object({
+  ca: knowledgeFileSchema.optional(),
+  es: knowledgeFileSchema.optional(),
+  en: knowledgeFileSchema.optional(),
+  fr: knowledgeFileSchema.optional(),
+  ar: knowledgeFileSchema.optional(),
+  fa: knowledgeFileSchema.optional(),
+});
+export type KnowledgeFiles = z.infer<typeof knowledgeFilesSchema>;
+
+export function hasKnowledgeFiles(files: KnowledgeFiles): boolean {
+  return languageCodeSchema.options.some((language) => files[language] !== undefined);
+}
+
+/**
+ * The file a reader opens (RAPP-1076): the one in her language; with none, the
+ * Spanish one; with none, the first in the app's language order.
+ */
+export function resolveKnowledgeFile(
+  files: KnowledgeFiles,
+  language: LanguageCode,
+): KnowledgeFile | null {
+  return (
+    files[language] ??
+    files.es ??
+    languageCodeSchema.options.map((candidate) => files[candidate]).find((file) => file) ??
+    null
+  );
+}
 
 export type KnowledgeFileCheck =
   | { readonly ok: true; readonly contentType: KnowledgeFileContentType }
@@ -287,8 +318,10 @@ export const knowledgeArticleInputSchema = z
     title: knowledgeTitleSchema,
     /** Empty for a document with a file; the checks below ask for it otherwise. */
     body: localizedKnowledgeBlocksSchema,
-    /** The uploaded file of a document (RAPP-1039); null for a written resource. */
-    file: knowledgeFileSchema.nullable().default(null),
+    /** The uploaded files of a document, one per language (RAPP-1076); none for a written resource. */
+    files: knowledgeFilesSchema.default({}),
+    /** Notify every player when it is published (RAPP-1077). Never for a story. */
+    notifyPlayers: z.boolean().default(false),
     imageUrl: optionalObjectKey,
     /** The part of the cover cards keep (RAPP-932); null keeps the default crop. */
     imageFocus: photoFocusSchema.nullable(),
@@ -308,7 +341,7 @@ export const knowledgeArticleInputSchema = z
     expiresAt: z.iso.datetime({ offset: true }).nullable(),
   })
   .superRefine((article, context) => {
-    const hasFile = article.file !== null;
+    const hasFile = hasKnowledgeFiles(article.files);
     if (hasFile && hasAnyBodyLanguage(article.body)) {
       context.addIssue({
         code: 'custom',
@@ -331,8 +364,15 @@ export const knowledgeArticleInputSchema = z
     ) {
       context.addIssue({
         code: 'custom',
-        path: ['file'],
+        path: ['files'],
         message: 'A file is a staff document without a video or an external link',
+      });
+    }
+    if (article.notifyPlayers && article.contentType === 'participant_story') {
+      context.addIssue({
+        code: 'custom',
+        path: ['notifyPlayers'],
+        message: 'Only help items notify the players',
       });
     }
     if (article.videoUrl !== null && normalizeVideoEmbedUrl(article.videoUrl) === null) {
@@ -479,11 +519,18 @@ export interface KnowledgeArticleListRow {
   readonly image_focus_y: number | null;
   readonly video_url: string | null;
   readonly external_url: string | null;
-  /** A document's uploaded file (RAPP-1039): all four set, or all null for a written one. */
+  /**
+   * A document's uploaded file (RAPP-1039): the database's mirror of `files`
+   * for the phones on an older version. Read `files` instead.
+   */
   readonly file_object_key: string | null;
   readonly file_name: string | null;
   readonly file_content_type: string | null;
   readonly file_size: number | null;
+  /** A document's files per language as stored (RAPP-1076); read with `knowledgeArticleFiles`. */
+  readonly files: unknown;
+  /** Staff chose to notify every player when it is published (RAPP-1077). */
+  readonly notify_players: boolean;
   readonly content_type: KnowledgeContentType;
   readonly story_status: StoryStatus | null;
   readonly submission_language: LanguageCode | null;
@@ -510,7 +557,7 @@ export interface KnowledgeArticlePage {
 
 type Client = SupabaseClient<Database>;
 const KNOWLEDGE_COLUMNS =
-  'id, category_id, category:knowledge_categories!knowledge_articles_category_same_org(id, name, slug, icon, color, sort_order, is_base_documents), title, body, image_url, image_focus_x, image_focus_y, video_url, external_url, file_object_key, file_name, file_content_type, file_size, content_type, story_status, submission_language, story_image_urls, publication_consent, publication_consent_at, publication_consent_version, author_id, author_first_name, created_by, reviewer_note, is_published, published_at, expires_at, created_at, updated_at';
+  'id, category_id, category:knowledge_categories!knowledge_articles_category_same_org(id, name, slug, icon, color, sort_order, is_base_documents), title, body, image_url, image_focus_x, image_focus_y, video_url, external_url, file_object_key, file_name, file_content_type, file_size, files, notify_players, content_type, story_status, submission_language, story_image_urls, publication_consent, publication_consent_at, publication_consent_version, author_id, author_first_name, created_by, reviewer_note, is_published, published_at, expires_at, created_at, updated_at';
 
 const KNOWLEDGE_CATEGORY_COLUMNS = 'id, name, slug, icon, color, sort_order, is_base_documents';
 
@@ -596,20 +643,28 @@ export async function deleteKnowledgeCategory(client: Client, categoryId: string
   if (error) throw new AppError('DB-1', { message: error.message });
 }
 
-/** A document's stored file (RAPP-1039), or null for a written resource. */
+/** A document's stored files per language (RAPP-1076); none for a written resource. */
+export function knowledgeArticleFiles(
+  article: Pick<KnowledgeArticleListRow, 'files'>,
+): KnowledgeFiles {
+  const stored =
+    article.files !== null && typeof article.files === 'object'
+      ? (article.files as Record<string, unknown>)
+      : {};
+  const files: KnowledgeFiles = {};
+  for (const language of languageCodeSchema.options) {
+    const parsed = knowledgeFileSchema.safeParse(stored[language]);
+    if (parsed.success) files[language] = parsed.data;
+  }
+  return files;
+}
+
+/** The file a reader opens in her language (RAPP-1076), or null for a written resource. */
 export function knowledgeArticleFile(
-  article: Pick<
-    KnowledgeArticleListRow,
-    'file_object_key' | 'file_name' | 'file_content_type' | 'file_size'
-  >,
+  article: Pick<KnowledgeArticleListRow, 'files'>,
+  language: LanguageCode,
 ): KnowledgeFile | null {
-  const parsed = knowledgeFileSchema.safeParse({
-    objectKey: article.file_object_key,
-    name: article.file_name,
-    contentType: article.file_content_type,
-    size: article.file_size,
-  });
-  return parsed.success ? parsed.data : null;
+  return resolveKnowledgeFile(knowledgeArticleFiles(article), language);
 }
 
 /** The kind of list an article belongs to in the dashboard (RAPP-999). */
@@ -841,10 +896,9 @@ function toDatabaseValues(input: KnowledgeArticleInput, includeAuthorId = true) 
     image_focus_y: input.imageUrl === null ? null : (input.imageFocus?.y ?? null),
     video_url: input.videoUrl === null ? null : normalizeVideoEmbedUrl(input.videoUrl),
     external_url: input.externalUrl,
-    file_object_key: input.file?.objectKey ?? null,
-    file_name: input.file?.name ?? null,
-    file_content_type: input.file?.contentType ?? null,
-    file_size: input.file?.size ?? null,
+    // The old single-file columns follow `files` in the database (RAPP-1076).
+    files: input.files,
+    notify_players: input.notifyPlayers,
     content_type: input.contentType,
     story_status: input.storyStatus,
     ...(includeAuthorId ? { author_id: input.authorId } : {}),

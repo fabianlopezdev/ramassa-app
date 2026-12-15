@@ -5,8 +5,9 @@
  * the web admin's rules.
  *
  * A document in the base documents can be an uploaded PDF instead
- * (RAPP-1039): the form keeps which kind it is, and the file itself is chosen
- * on the screen and uploaded at save, as a step photo is.
+ * (RAPP-1039), one per language (RAPP-1076): the form keeps which kind it is,
+ * and the files themselves are chosen on the screen and uploaded at save, as a
+ * step photo is.
  *
  * The source blocks (Catalan, or the story's own language) carry the
  * structure. Any change to them drops the translated bodies, which must be
@@ -17,14 +18,16 @@
 import { z } from 'zod';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@ramassa/shared/i18n';
 import {
+  hasKnowledgeFiles,
   KNOWLEDGE_CONTENT_TYPES,
+  knowledgeArticleFiles,
   knowledgeBlocksSchema,
   nextStoryPublicationState,
   type KnowledgeArticleInput,
   type KnowledgeArticleListRow,
   type KnowledgeBlock,
   type KnowledgeContentType,
-  type KnowledgeFile,
+  type KnowledgeFiles,
   type LocalizedKnowledgeBody,
 } from '@ramassa/shared/knowledge';
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
@@ -68,6 +71,8 @@ const knowledgeDraftSchema = z.object({
   expiresAt: z.string().nullable(),
   titleTranslations: z.record(z.string(), z.string()).optional(),
   documentKind: z.enum(DOCUMENT_KINDS).optional(),
+  /** Notify every player when it is published (RAPP-1077). */
+  notifyPlayers: z.boolean().optional(),
 });
 
 export type KnowledgeDraft = z.infer<typeof knowledgeDraftSchema>;
@@ -133,7 +138,11 @@ export function startingKnowledgeDraft(
     mode: initialKnowledgeMode(article, now),
     publishedAt: article?.published_at ?? null,
     expiresAt: article?.expires_at ?? null,
-    documentKind: (article?.file_object_key ?? null) === null ? 'written' : 'file',
+    documentKind:
+      article !== undefined && hasKnowledgeFiles(knowledgeArticleFiles(article))
+        ? 'file'
+        : 'written',
+    notifyPlayers: article?.notify_players ?? false,
   };
 }
 
@@ -362,38 +371,38 @@ export function toKnowledgeInput(
     readonly stored: KnowledgeArticleListRow | undefined;
     readonly canPublish: boolean;
     readonly stepImageUrls?: Readonly<Record<number, string>>;
-    /** The document's file (RAPP-1039): given, it replaces the written body. */
-    readonly file?: KnowledgeFile | null;
+    /** The document's files per language (RAPP-1076): given, they replace the written body. */
+    readonly files?: KnowledgeFiles;
     readonly now?: Date;
   },
 ): KnowledgeArticleInput {
   const now = context.now ?? new Date();
   const { stored, canPublish } = context;
-  const file = context.file ?? null;
+  const files = context.files ?? {};
+  const isFile = hasKnowledgeFiles(files);
   const source = knowledgeSourceLanguage(stored);
   const publishing = isKnowledgePublishing(form, stored, canPublish);
   const images = context.stepImageUrls ?? {};
   // Only approved translations are stored, as for the title. A file has none.
-  const body: LocalizedKnowledgeBody =
-    file !== null
-      ? {}
-      : (Object.fromEntries(
-          Object.entries(form.body).flatMap(([language, blocks]) =>
-            language === source || form.approvedLanguages.includes(language as SupportedLanguage)
-              ? [
-                  [
-                    language,
-                    (blocks ?? []).map((block, index) => {
-                      const stored = toStoredBlock(block);
-                      return stored.type === 'step' && images[index] !== undefined
-                        ? { ...stored, imageUrl: images[index] }
-                        : stored;
-                    }),
-                  ],
-                ]
-              : [],
-          ),
-        ) as LocalizedKnowledgeBody);
+  const body: LocalizedKnowledgeBody = isFile
+    ? {}
+    : (Object.fromEntries(
+        Object.entries(form.body).flatMap(([language, blocks]) =>
+          language === source || form.approvedLanguages.includes(language as SupportedLanguage)
+            ? [
+                [
+                  language,
+                  (blocks ?? []).map((block, index) => {
+                    const stored = toStoredBlock(block);
+                    return stored.type === 'step' && images[index] !== undefined
+                      ? { ...stored, imageUrl: images[index] }
+                      : stored;
+                  }),
+                ],
+              ]
+            : [],
+        ),
+      ) as LocalizedKnowledgeBody);
   const isStory = stored?.content_type === 'participant_story';
   return {
     categoryId: form.categoryId,
@@ -406,15 +415,15 @@ export function toKnowledgeInput(
       ),
     },
     body,
-    file,
+    files,
     imageUrl: stored?.image_url ?? null,
     // The phone keeps the cover and its focus as stored (RAPP-932).
     imageFocus: photoFocusFromColumns(stored?.image_focus_x, stored?.image_focus_y),
-    videoUrl: file !== null ? null : form.videoUrl.trim() || null,
-    externalUrl: file !== null ? null : form.externalUrl.trim() || null,
+    videoUrl: isFile ? null : form.videoUrl.trim() || null,
+    externalUrl: isFile ? null : form.externalUrl.trim() || null,
     contentType: (isStory
       ? 'participant_story'
-      : file !== null
+      : isFile
         ? 'article'
         : form.contentType) as KnowledgeContentType,
     storyStatus: nextStoryPublicationState(stored?.story_status ?? null, publishing),
@@ -428,6 +437,9 @@ export function toKnowledgeInput(
     isPublished: publishing,
     publishedAt: canPublish ? publicationTime(form, stored, now) : (stored?.published_at ?? null),
     expiresAt: canPublish ? (publishing ? form.expiresAt : null) : (stored?.expires_at ?? null),
+    // Only someone who may publish chooses it, and never for a story.
+    notifyPlayers:
+      canPublish && !isStory ? (form.notifyPlayers ?? false) : (stored?.notify_players ?? false),
   };
 }
 

@@ -172,5 +172,7 @@
   "categoryCancel": "Annule",
   "categoryEdit": "Modifie",
   "categoryDelete": "Supprime",
-  "categoryDeleteConfirm": "Veux-tu supprimer cette catégorie ?"
+  "categoryDeleteConfirm": "Veux-tu supprimer cette catégorie ?",
+  "removeFile": "Retirer le fichier",
+  "notifyPlayers": "Notifier les participantes"
 }

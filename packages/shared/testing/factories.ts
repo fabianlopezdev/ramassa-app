@@ -59,6 +59,8 @@ export type ForumReplyRow = Database['public']['Tables']['forum_replies']['Row']
 export type MediaItemRow = Database['public']['Tables']['media_items']['Row'];
 export type KnowledgeCategoryRow = Database['public']['Tables']['knowledge_categories']['Row'];
 export type KnowledgeArticleRow = Database['public']['Tables']['knowledge_articles']['Row'];
+export type KnowledgeFileDeletionRow =
+  Database['public']['Tables']['knowledge_file_deletions']['Row'];
 export type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 export type PushTokenRow = Database['public']['Tables']['push_tokens']['Row'];
 export type PushPublicationRow = Database['public']['Tables']['push_publications']['Row'];
@@ -621,6 +623,18 @@ export function buildKnowledgeCategory(
   };
 }
 
+/** A file removed from an Ajuda document, waiting for the media Worker (RAPP-1076). */
+export function buildKnowledgeFileDeletion(
+  overrides: Partial<KnowledgeFileDeletionRow> = {},
+): KnowledgeFileDeletionRow {
+  return {
+    object_key: `${SEED_ORGANIZATION_ID}/knowledge-base/5eed0000-0000-4000-8000-000000000002/2026/12/00000000000000000000000000000000.pdf`,
+    org_id: SEED_ORGANIZATION_ID,
+    queued_at: FIXTURE_TIMESTAMP,
+    ...overrides,
+  };
+}
+
 export function buildKnowledgeArticle(
   overrides: Partial<KnowledgeArticleRow> = {},
 ): KnowledgeArticleRow {
@@ -654,6 +668,8 @@ export function buildKnowledgeArticle(
     file_name: null,
     file_content_type: null,
     file_size: null,
+    files: {},
+    notify_players: false,
     content_type: 'article',
     story_status: null,
     submission_language: null,

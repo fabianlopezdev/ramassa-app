@@ -9,7 +9,12 @@ import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { resolveLocalizedText, useLanguage } from '@ramassa/shared/i18n';
-import type { KnowledgeArticleListRow, KnowledgeContentType } from '@ramassa/shared/knowledge';
+import {
+  hasKnowledgeFiles,
+  knowledgeArticleFiles,
+  type KnowledgeArticleListRow,
+  type KnowledgeContentType,
+} from '@ramassa/shared/knowledge';
 import { photoFocusFromColumns } from '@ramassa/shared/photo-focus';
 
 function typeTranslationKey(contentType: KnowledgeContentType, hasFile: boolean) {
@@ -76,7 +81,9 @@ export const KnowledgeArticleCard = memo(function KnowledgeArticleCard({
 
   const isStory = article.content_type === 'participant_story';
   const hasPhoto = imageSource !== null;
-  const type = t(typeTranslationKey(article.content_type, article.file_object_key !== null));
+  const type = t(
+    typeTranslationKey(article.content_type, hasKnowledgeFiles(knowledgeArticleFiles(article))),
+  );
   const attribution =
     article.author_first_name === null
       ? null

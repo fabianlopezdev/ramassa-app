@@ -5,6 +5,7 @@ import {
   checkKnowledgeFile,
   hasAlignedKnowledgeBlocks,
   knowledgeArticleFile,
+  knowledgeArticleFiles,
   knowledgeArticleInputSchema,
   knowledgeCategoryInputSchema,
   knowledgeFileDownloadKey,
@@ -12,6 +13,7 @@ import {
   normalizeVideoEmbedUrl,
   participantStoryEditableDraft,
   resendParticipantStory,
+  resolveKnowledgeFile,
   resolveLocalizedKnowledgeBlocks,
   translateKnowledgeBody,
   type KnowledgeBlock,
@@ -173,7 +175,7 @@ describe('a document in Ajuda as an uploaded file (RAPP-1039)', () => {
     categoryId: '5eed0000-0000-4000-8004-000000000001',
     title: completeTitle,
     body: {},
-    file,
+    files: { ca: file },
     imageUrl: null,
     imageFocus: null,
     videoUrl: null,
@@ -198,7 +200,7 @@ describe('a document in Ajuda as an uploaded file (RAPP-1039)', () => {
   });
 
   test('a written document without a file still needs its body', () => {
-    expect(knowledgeArticleInputSchema.safeParse({ ...document, file: null }).success).toBe(false);
+    expect(knowledgeArticleInputSchema.safeParse({ ...document, files: {} }).success).toBe(false);
   });
 
   test('a file needs its title in every language to publish', () => {
@@ -249,13 +251,15 @@ describe('a document in Ajuda as an uploaded file (RAPP-1039)', () => {
     expect(check('Calendari.xlsx', excel, 0)).toEqual({ ok: false, code: 'UPLOAD-3' });
 
     expect(
-      knowledgeArticleInputSchema.safeParse({ ...document, file: { ...file, contentType: excel } })
-        .success,
+      knowledgeArticleInputSchema.safeParse({
+        ...document,
+        files: { ca: { ...file, contentType: excel } },
+      }).success,
     ).toBe(true);
     expect(
       knowledgeArticleInputSchema.safeParse({
         ...document,
-        file: { ...file, contentType: 'application/msword' },
+        files: { ca: { ...file, contentType: 'application/msword' } },
       }).success,
     ).toBe(false);
   });
@@ -273,21 +277,71 @@ describe('a document in Ajuda as an uploaded file (RAPP-1039)', () => {
   });
 
   test('a stored row gives its file, or null when it is written', () => {
-    const row = {
-      file_object_key: file.objectKey,
-      file_name: file.name,
-      file_content_type: file.contentType,
-      file_size: file.size,
-    };
-    expect(knowledgeArticleFile(row)).toEqual(file);
+    expect(knowledgeArticleFile({ files: { ca: file } }, 'ca')).toEqual(file);
+    expect(knowledgeArticleFile({ files: {} }, 'ca')).toBeNull();
+  });
+});
+
+describe('a document holds one file per language (RAPP-1076)', () => {
+  const fileIn = (language: string) => ({
+    objectKey: `5eed0000-0000-4000-8000-000000000000/knowledge-base/5eed0000-0000-4000-8000-000000000002/2026/12/${language.padEnd(32, '0')}.pdf`,
+    name: `Guia ${language}.pdf`,
+    contentType: 'application/pdf' as const,
+    size: 1_200,
+  });
+  const ca = fileIn('ca');
+  const es = fileIn('e5');
+  const fr = fileIn('f0');
+  const ar = fileIn('a0');
+
+  test('she opens the file in her language', () => {
+    expect(resolveKnowledgeFile({ ca, es, fr }, 'fr')).toEqual(fr);
+    expect(resolveKnowledgeFile({ ca, es, fr }, 'ca')).toEqual(ca);
+  });
+
+  test('with none in her language, the Spanish one', () => {
+    expect(resolveKnowledgeFile({ ca, es, fr }, 'fa')).toEqual(es);
+  });
+
+  test('with no Spanish one either, the first in the app order', () => {
+    expect(resolveKnowledgeFile({ ar, fr }, 'en')).toEqual(fr);
+    expect(resolveKnowledgeFile({ ar }, 'es')).toEqual(ar);
+  });
+
+  test('a written document has no file to open', () => {
+    expect(resolveKnowledgeFile({}, 'es')).toBeNull();
+  });
+
+  test('a stored row keeps only the well-formed files of known languages', () => {
     expect(
-      knowledgeArticleFile({
-        file_object_key: null,
-        file_name: null,
-        file_content_type: null,
-        file_size: null,
+      knowledgeArticleFiles({
+        files: { ca, fr, de: es, en: { objectKey: 'x' } },
       }),
-    ).toBeNull();
+    ).toEqual({ ca, fr });
+    expect(knowledgeArticleFiles({ files: null })).toEqual({});
+  });
+
+  test('a document can hold files in several languages and publish', () => {
+    expect(
+      knowledgeArticleInputSchema.safeParse({
+        categoryId: '5eed0000-0000-4000-8004-000000000001',
+        title: completeTitle,
+        body: {},
+        files: { ca, es, fr },
+        imageUrl: null,
+        imageFocus: null,
+        videoUrl: null,
+        externalUrl: null,
+        contentType: 'article',
+        storyStatus: null,
+        authorId: null,
+        reviewerNote: null,
+        isPublished: true,
+        publishedAt: '2026-12-12T10:00:00.000Z',
+        expiresAt: null,
+        notifyPlayers: true,
+      }).success,
+    ).toBe(true);
   });
 });
 

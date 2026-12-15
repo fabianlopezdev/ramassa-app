@@ -36,7 +36,7 @@ import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-nativ
 import { isContentVisible } from '@ramassa/shared/announcements';
 import { useAuth } from '@ramassa/shared/auth';
 import { getErrorMessageKey, toAppError } from '@ramassa/shared/errors';
-import { DEFAULT_LANGUAGE, LANGUAGE_NATIVE_NAMES } from '@ramassa/shared/i18n';
+import { DEFAULT_LANGUAGE, LANGUAGE_NATIVE_NAMES, useLanguage } from '@ramassa/shared/i18n';
 import { knowledgeArticleFile, resolveLocalizedKnowledgeBlocks } from '@ramassa/shared/knowledge';
 import { tokens } from '@ramassa/shared/tokens';
 import { knowledgeStatusKey, knowledgeTitle, knowledgeTypeKey } from './knowledge-labels';
@@ -60,6 +60,7 @@ export function KnowledgeDetail({
   const { t: tAnnouncements } = useTranslation('announcements');
   const { t: tErrors } = useTranslation('errors');
   const fontClass = useLanguageFontClass();
+  const { language } = useLanguage();
   const canPublish = useAccountAccess().permissions.has('knowledge.publish');
   const { session } = useAuth();
   const { push } = useRouter();
@@ -96,7 +97,8 @@ export function KnowledgeDetail({
 
   const title = knowledgeTitle(data);
   const blocks = resolveLocalizedKnowledgeBlocks(data.body, data.submission_language ?? 'ca');
-  const file = knowledgeArticleFile(data);
+  // The file she would open as a player in her language (RAPP-1076).
+  const file = knowledgeArticleFile(data, language);
   const failure = remove.error;
   const confirmDelete = () => {
     const done = () =>

@@ -1,9 +1,12 @@
 import { pageClassName } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { purgeRemovedKnowledgeFilesQuietly } from '@/lib/knowledge-file-purge';
 import { mediaWorkerUrl } from '@/lib/media-worker';
 import { safeAsync } from '@/lib/observability';
 import { supabase } from '@/lib/supabase';
@@ -22,8 +25,9 @@ import {
   applyStepImageUrls,
   checkKnowledgeFile,
   createKnowledgeArticle,
+  hasKnowledgeFiles,
   KNOWLEDGE_CONTENT_TYPES,
-  knowledgeArticleFile,
+  knowledgeArticleFiles,
   knowledgeArticleInputSchema,
   MAX_KNOWLEDGE_TITLE_LENGTH,
   nextStoryPublicationState,
@@ -34,6 +38,7 @@ import {
   type KnowledgeCategoryRow,
   type KnowledgeContentType,
   type KnowledgeFile,
+  type KnowledgeFiles,
   type LocalizedKnowledgeBody,
   type StoryStatus,
 } from '@ramassa/shared/knowledge';
@@ -149,16 +154,32 @@ export function KnowledgeEditor({
   const [isSaving, setIsSaving] = useState(false);
   const [errorCode, setErrorCode] = useState<EditorError | null>(null);
   const titleReview = useTranslationReview(reviewOptions(article));
-  const storedFile = article === undefined ? null : knowledgeArticleFile(article);
+  const storedFiles = article === undefined ? {} : knowledgeArticleFiles(article);
+  const hasStoredFiles = hasKnowledgeFiles(storedFiles);
   const [documentKind, setDocumentKind] = useState<DocumentKind>(
-    storedFile === null ? 'written' : 'file',
+    hasStoredFiles ? 'file' : 'written',
   );
-  const [pickedFile, setPickedFile] = useState<File | null>(null);
-  // The choice is offered for the base documents, and kept for a stored file
-  // wherever it was moved.
+  // One file per language (RAPP-1076): files chosen here, and stored ones removed here.
+  const [pickedFiles, setPickedFiles] = useState<Partial<Record<SupportedLanguage, File>>>({});
+  const [removedLanguages, setRemovedLanguages] = useState<ReadonlySet<SupportedLanguage>>(
+    () => new Set(),
+  );
+  const keptFiles: KnowledgeFiles = Object.fromEntries(
+    Object.entries(storedFiles).filter(
+      ([language]) =>
+        !removedLanguages.has(language as SupportedLanguage) &&
+        pickedFiles[language as SupportedLanguage] === undefined,
+    ),
+  );
+  const hasFile = hasKnowledgeFiles(keptFiles) || Object.keys(pickedFiles).length > 0;
+  // Publishing can notify every player (RAPP-1077); off by default so a correction pings no one.
+  const [notifyPlayers, setNotifyPlayers] = useState(article?.notify_players ?? false);
+  const isStory = article?.content_type === 'participant_story';
+  // The choice is offered for the base documents, and kept for stored files
+  // wherever they were moved.
   const offersFile =
     categories.find((category) => category.id === categoryId)?.is_base_documents === true ||
-    storedFile !== null;
+    hasStoredFiles;
   const isFile = offersFile && documentKind === 'file';
 
   async function generateTranslations() {
@@ -223,9 +244,17 @@ export function KnowledgeEditor({
     return applyStepImageUrls(body, Object.fromEntries(uploaded));
   }
 
-  /** The document's file: the one chosen here, uploaded now, or the stored one. */
-  async function uploadDocumentFile(): Promise<KnowledgeFile | null> {
-    if (pickedFile === null) return storedFile;
+  /** The document's files: the ones kept, and the ones chosen here, uploaded now. */
+  async function uploadDocumentFiles(): Promise<KnowledgeFiles> {
+    const uploaded = await Promise.all(
+      Object.entries(pickedFiles).map(
+        async ([language, picked]) => [language, await uploadDocumentFile(picked)] as const,
+      ),
+    );
+    return { ...keptFiles, ...Object.fromEntries(uploaded) };
+  }
+
+  async function uploadDocumentFile(pickedFile: File): Promise<KnowledgeFile> {
     if (mediaWorkerUrl.length === 0) throw new AppError('UPLOAD-1');
     const { data, error } = await supabase.auth.getSession();
     if (error || data.session === null) throw new AppError('AUTH-2');
@@ -251,7 +280,7 @@ export function KnowledgeEditor({
   }
 
   /** A PDF, Word or Excel file; any other file asks for one of those three. */
-  function selectDocumentFile(file: File) {
+  function selectDocumentFile(language: SupportedLanguage, file: File) {
     setErrorCode(null);
     const checked = checkKnowledgeFile({
       name: file.name,
@@ -262,7 +291,14 @@ export function KnowledgeEditor({
       setErrorCode(checked.code === 'UPLOAD-2' ? 'FILE-REQUIRED' : checked.code);
       return;
     }
-    setPickedFile(file);
+    setPickedFiles((current) => ({ ...current, [language]: file }));
+  }
+
+  function removeDocumentFile(language: SupportedLanguage) {
+    setPickedFiles((current) =>
+      Object.fromEntries(Object.entries(current).filter(([picked]) => picked !== language)),
+    );
+    setRemovedLanguages((current) => new Set([...current, language]));
   }
 
   function downloadStoredFile(file: KnowledgeFile) {
@@ -293,7 +329,7 @@ export function KnowledgeEditor({
     event.preventDefault();
     setErrorCode(null);
     const publishing = mode !== 'draft';
-    if (isFile && pickedFile === null && storedFile === null) {
+    if (isFile && !hasFile) {
       setErrorCode('FILE-REQUIRED');
       return;
     }
@@ -311,7 +347,7 @@ export function KnowledgeEditor({
     const result = await safeAsync(
       async () => {
         const storedBody = isFile ? {} : await uploadStepImages();
-        const file = isFile ? await uploadDocumentFile() : null;
+        const files = isFile ? await uploadDocumentFiles() : {};
         const input = {
           categoryId,
           title: {
@@ -323,7 +359,7 @@ export function KnowledgeEditor({
             ),
           },
           body: storedBody,
-          file,
+          files,
           imageUrl: article?.image_url ?? null,
           // The cover is not edited here, so it keeps its focus (RAPP-932).
           imageFocus: photoFocusFromColumns(article?.image_focus_x, article?.image_focus_y),
@@ -342,11 +378,14 @@ export function KnowledgeEditor({
           isPublished: publishing,
           publishedAt: publicationTime(),
           expiresAt: publishing && expiresAt ? new Date(expiresAt).toISOString() : null,
+          notifyPlayers: !isStory && notifyPlayers,
         };
         const parsed = knowledgeArticleInputSchema.safeParse(input);
         if (!parsed.success) throw new AppError('VALIDATION-1');
         if (article === undefined) await createKnowledgeArticle(supabase, parsed.data);
         else await updateKnowledgeArticle(supabase, article.id, parsed.data);
+        // Removed or replaced files leave storage (RAPP-1076).
+        await purgeRemovedKnowledgeFilesQuietly();
         await onSaved();
       },
       {
@@ -458,10 +497,11 @@ export function KnowledgeEditor({
       />
       {isFile ? (
         <KnowledgeFileField
-          storedFile={storedFile}
-          pickedFile={pickedFile}
+          storedFiles={keptFiles}
+          pickedFiles={pickedFiles}
           disabled={isSaving}
           onSelect={selectDocumentFile}
+          onRemove={removeDocumentFile}
           onDownload={downloadStoredFile}
         />
       ) : (
@@ -556,6 +596,19 @@ export function KnowledgeEditor({
         onPublishedAtChange={setPublishedAt}
         onExpiresAtChange={setExpiresAt}
       />
+      {isStory || mode === 'draft' ? null : (
+        <Field orientation="horizontal">
+          <Checkbox
+            id="knowledge-notify-players"
+            data-testid="knowledge-notify-players"
+            checked={notifyPlayers}
+            onCheckedChange={(checked) => setNotifyPlayers(checked === true)}
+          />
+          <FieldLabel htmlFor="knowledge-notify-players" className="font-normal">
+            {t('knowledge:notifyPlayers')}
+          </FieldLabel>
+        </Field>
+      )}
       {errorCode === null ? null : (
         <p role="alert" data-testid="knowledge-form-error" className="text-sm text-destructive">
           {errorCode === 'TRANSLATION-4'

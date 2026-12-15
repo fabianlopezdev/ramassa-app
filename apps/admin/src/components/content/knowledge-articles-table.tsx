@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TableCard } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
+import { purgeRemovedKnowledgeFilesQuietly } from '@/lib/knowledge-file-purge';
 import {
   KNOWLEDGE_SCOPE_NEW,
   KNOWLEDGE_SCOPE_PATHS,
@@ -22,7 +23,9 @@ import type { AppErrorCode } from '@ramassa/shared/errors';
 import { resolveLocalizedText } from '@ramassa/shared/i18n';
 import {
   deleteKnowledgeArticle,
+  hasKnowledgeFiles,
   KNOWLEDGE_PAGE_SIZE,
+  knowledgeArticleFiles,
   transitionParticipantStory,
   type KnowledgeArticleListRow,
   type KnowledgeArticlePage,
@@ -139,9 +142,11 @@ export function KnowledgeArticlesTable({ page, search, scope }: KnowledgeArticle
             data-testid={`knowledge-delete-${row.original.id}`}
             onClick={() => {
               if (!window.confirm(t('knowledge:deleteConfirm'))) return;
-              void mutateRow(row.original.id, () =>
-                deleteKnowledgeArticle(supabase, row.original.id),
-              );
+              void mutateRow(row.original.id, async () => {
+                await deleteKnowledgeArticle(supabase, row.original.id);
+                // Its files leave storage too (RAPP-1076).
+                await purgeRemovedKnowledgeFilesQuietly();
+              });
             }}
           >
             {t('knowledge:delete')}
@@ -267,6 +272,6 @@ function camelLabel(value: string): string {
 
 function typeLabel(article: KnowledgeArticleListRow, t: (key: string) => string): string {
   // A document can be an uploaded file (RAPP-1039).
-  if (article.file_object_key !== null) return t('knowledge:typeFile');
+  if (hasKnowledgeFiles(knowledgeArticleFiles(article))) return t('knowledge:typeFile');
   return t(`knowledge:type${camelLabel(article.content_type)}`);
 }

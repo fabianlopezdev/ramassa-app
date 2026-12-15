@@ -161,3 +161,37 @@ export async function canReadCustomAnswerObject(
   if (!response.ok) throw new AppError('DB-1');
   return (await response.json()) === true;
 }
+
+/** Removed help files waiting in her organisation's queue (RAPP-1076), read with her own token. */
+export async function listPendingKnowledgeFileDeletions(
+  options: Omit<RpcOptions, 'mediaItemId'>,
+): Promise<readonly string[]> {
+  const response = await (options.fetchImplementation ?? fetch)(
+    `${options.supabaseUrl}/rest/v1/rpc/pending_knowledge_file_deletions`,
+    { method: 'POST', headers: rpcHeaders({ ...options, mediaItemId: '' }), body: '{}' },
+  );
+  if (!response.ok) throw new AppError(response.status === 403 ? 'AUTH-3' : 'DB-1');
+  const rows = (await response.json()) as unknown;
+  if (!Array.isArray(rows)) throw new AppError('DB-1');
+  return rows.flatMap((row: unknown) => {
+    const key = (row as { object_key?: unknown } | null)?.object_key;
+    return typeof key === 'string' ? [key] : [];
+  });
+}
+
+/** Clears the keys the Worker deleted from storage (RAPP-1076). */
+export async function completeKnowledgeFileDeletions(
+  options: Omit<RpcOptions, 'mediaItemId'> & { readonly objectKeys: readonly string[] },
+): Promise<number> {
+  const response = await (options.fetchImplementation ?? fetch)(
+    `${options.supabaseUrl}/rest/v1/rpc/complete_knowledge_file_deletions`,
+    {
+      method: 'POST',
+      headers: rpcHeaders({ ...options, mediaItemId: '' }),
+      body: JSON.stringify({ p_object_keys: options.objectKeys }),
+    },
+  );
+  if (!response.ok) throw new AppError(response.status === 403 ? 'AUTH-3' : 'DB-1');
+  const cleared = (await response.json()) as unknown;
+  return typeof cleared === 'number' ? cleared : 0;
+}

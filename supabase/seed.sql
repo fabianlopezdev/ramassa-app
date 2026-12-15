@@ -2568,6 +2568,15 @@ values
   )
 on conflict (id) do nothing;
 
+-- A file removed from an Ajuda document, waiting for the media Worker to
+-- delete it (RAPP-1076). The object does not exist; deleting it is harmless.
+insert into public.knowledge_file_deletions (object_key, org_id)
+values (
+  '5eed0000-0000-4000-8000-000000000000/knowledge-base/5eed0000-0000-4000-8000-000000000002/2026/12/00000000000000000000000000000000.pdf',
+  '5eed0000-0000-4000-8000-000000000000'
+)
+on conflict (object_key) do nothing;
+
 -- Direct messaging (RAPP-47) ---------------------------------------------------
 -- One player thread and one entity thread make both client surfaces reachable
 -- after every reset. The player starts with one unread staff reply so badge and

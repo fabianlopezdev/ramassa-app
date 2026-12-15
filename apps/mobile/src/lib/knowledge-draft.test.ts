@@ -256,15 +256,16 @@ describe('a document as an uploaded PDF (RAPP-1039)', () => {
       title: { ca: 'Codi de conducta' },
       body: {},
       content_type: 'article',
-      file_object_key: file.objectKey,
-      file_name: file.name,
-      file_content_type: file.contentType,
-      file_size: file.size,
+      files: { ca: file },
+      notify_players: true,
       is_published: false,
       published_at: null,
       expires_at: null,
     } as unknown as KnowledgeArticleListRow;
     expect(startingKnowledgeDraft(row, CATEGORY, NOW).documentKind).toBe('file');
+    // The choice to notify starts as stored (RAPP-1077).
+    expect(startingKnowledgeDraft(row, CATEGORY, NOW).notifyPlayers).toBe(true);
+    expect(startingKnowledgeDraft(undefined, CATEGORY, NOW).notifyPlayers).toBe(false);
   });
 
   test('publishing needs only the title translated, and stores the file without a body', () => {
@@ -279,16 +280,28 @@ describe('a document as an uploaded PDF (RAPP-1039)', () => {
     const input = toKnowledgeInput(form, approvedTitle('Guia'), {
       stored: undefined,
       canPublish: true,
-      file,
+      files: { ca: file, fr: { ...file, name: 'Code de conduite.pdf' } },
       now: NOW,
     });
-    expect([input.body, input.file, input.videoUrl, input.contentType]).toEqual([
+    expect([input.body, input.files, input.videoUrl, input.contentType]).toEqual([
       {},
-      file,
+      { ca: file, fr: { ...file, name: 'Code de conduite.pdf' } },
       null,
       'article',
     ]);
     expect(knowledgeArticleInputSchema.safeParse(input).success).toBe(true);
+  });
+
+  test('only someone who may publish chooses to notify the players (RAPP-1077)', () => {
+    const form = { ...translatedForm(), mode: 'now' as const, notifyPlayers: true };
+    const context = { stored: undefined, files: { ca: file }, now: NOW };
+    expect(
+      toKnowledgeInput(form, approvedTitle('Guia'), { ...context, canPublish: true }).notifyPlayers,
+    ).toBe(true);
+    expect(
+      toKnowledgeInput(form, approvedTitle('Guia'), { ...context, canPublish: false })
+        .notifyPlayers,
+    ).toBe(false);
   });
 });
 

@@ -17,6 +17,7 @@ import * as Sentry from '@sentry/cloudflare';
 import {
   MEDIA_OBJECT_PATH_PREFIX,
   MINT_UPLOAD_URL_PATH,
+  PURGE_KNOWLEDGE_FILES_PATH,
   PURGE_PARTICIPANT_MEDIA_PATH,
 } from '@ramassa/shared/upload-client';
 import { UPLOAD_URL_TTL_SECONDS } from './constants';
@@ -31,13 +32,16 @@ import {
   canReadMediaObject,
   canReadProfilePhotoObject,
   canReadStockObject,
+  completeKnowledgeFileDeletions,
   completeMediaItemDeletion,
+  listPendingKnowledgeFileDeletions,
   prepareMediaItemDeletion,
 } from './media-item-deletion-rpc';
 import { recordMediaPurgeReceipt } from './media-purge-receipt';
 import { handleMintUploadUrl, type SignedUploadTarget, type UploadTarget } from './mint-upload-url';
 import { createWorkerObservability } from './observability';
 import { presignR2Upload } from './presign';
+import { handlePurgeKnowledgeFiles } from './purge-knowledge-files';
 import { handlePurgeParticipantMedia } from './purge-participant-media';
 import { handleServeMediaObject } from './serve-media-object';
 import {
@@ -182,6 +186,29 @@ const handler: ExportedHandler<Env> = {
             supabaseUrl: config.supabaseUrl,
             supabasePublishableKey: config.supabasePublishableKey,
           }),
+        corsHeaders,
+        onError: (thrown, context) => observability.reportError(thrown, context),
+      });
+    }
+
+    // Removed help files leave storage (RAPP-1076).
+    if (url.pathname === PURGE_KNOWLEDGE_FILES_PATH) {
+      // Read only after the identity check, which refuses a missing token.
+      const rpc = () => ({
+        token: readBearerToken(request),
+        supabaseUrl: config.supabaseUrl,
+        supabasePublishableKey: config.supabasePublishableKey,
+      });
+      return handlePurgeKnowledgeFiles(request, {
+        resolveIdentity: (incoming) =>
+          resolveCallerIdentity({
+            request: incoming,
+            supabaseUrl: config.supabaseUrl,
+            supabasePublishableKey: config.supabasePublishableKey,
+          }),
+        listPending: () => listPendingKnowledgeFileDeletions(rpc()),
+        deleteObjects: (keys) => env.MEDIA_BUCKET.delete([...keys]),
+        completeDeletion: (keys) => completeKnowledgeFileDeletions({ ...rpc(), objectKeys: keys }),
         corsHeaders,
         onError: (thrown, context) => observability.reportError(thrown, context),
       });

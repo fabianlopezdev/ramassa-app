@@ -172,5 +172,7 @@
   "categoryCancel": "لغو",
   "categoryEdit": "ویرایش",
   "categoryDelete": "حذف",
-  "categoryDeleteConfirm": "این دسته حذف شود؟"
+  "categoryDeleteConfirm": "این دسته حذف شود؟",
+  "removeFile": "حذف فایل",
+  "notifyPlayers": "اطلاع به شرکت‌کنندگان"
 }

@@ -27,7 +27,25 @@ import {
   type KnowledgeStoryStatusFilter,
   type StoryStatus,
 } from '@ramassa/shared/knowledge';
+import { purgeRemovedKnowledgeFiles } from '@ramassa/shared/upload-client';
+import { mediaWorkerUrl, sessionAccessToken } from './open-stored-document';
 import { supabase } from './supabase';
+
+/**
+ * Asks the media server to delete the files help documents no longer use
+ * (RAPP-1076), after a save or a delete. A failure is left for the next call:
+ * the database keeps the list.
+ */
+export async function purgeRemovedKnowledgeFilesQuietly(): Promise<void> {
+  try {
+    await purgeRemovedKnowledgeFiles({
+      mediaWorkerUrl: mediaWorkerUrl(),
+      accessToken: await sessionAccessToken(),
+    });
+  } catch {
+    // Kept in the queue for the next save or delete.
+  }
+}
 
 const SIGNED_OUT = 'signed-out';
 
@@ -84,7 +102,10 @@ export function useKnowledgeActions() {
   });
   const remove = useMutation({
     mutationFn: (id: string) => deleteKnowledgeArticle(supabase, id),
-    onSuccess: refresh,
+    onSuccess: () => {
+      void purgeRemovedKnowledgeFilesQuietly();
+      return refresh();
+    },
   });
   // A story published from its detail (RAPP-801), through the editor's own update.
   const publish = useMutation({

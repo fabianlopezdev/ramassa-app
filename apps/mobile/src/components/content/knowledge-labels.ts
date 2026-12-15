@@ -8,10 +8,12 @@ import {
   type AnnouncementLifecycle,
 } from '@ramassa/shared/announcements';
 import { resolveLocalizedText } from '@ramassa/shared/i18n';
-import type {
-  KnowledgeArticleListRow,
-  KnowledgeContentType,
-  StoryStatus,
+import {
+  hasKnowledgeFiles,
+  knowledgeArticleFiles,
+  type KnowledgeArticleListRow,
+  type KnowledgeContentType,
+  type StoryStatus,
 } from '@ramassa/shared/knowledge';
 
 export const KNOWLEDGE_TYPE_KEYS = {
@@ -24,9 +26,11 @@ export const KNOWLEDGE_TYPE_KEYS = {
 
 /** The kind a list or a detail names: a document's file (RAPP-1039), or its content type. */
 export function knowledgeTypeKey(
-  article: Pick<KnowledgeArticleListRow, 'content_type' | 'file_object_key'>,
+  article: Pick<KnowledgeArticleListRow, 'content_type' | 'files'>,
 ): string {
-  return article.file_object_key === null ? KNOWLEDGE_TYPE_KEYS[article.content_type] : 'typeFile';
+  return hasKnowledgeFiles(knowledgeArticleFiles(article))
+    ? 'typeFile'
+    : KNOWLEDGE_TYPE_KEYS[article.content_type];
 }
 
 export const STORY_STATUS_KEYS = {

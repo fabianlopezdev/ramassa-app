@@ -172,5 +172,7 @@
   "categoryCancel": "Cancelar",
   "categoryEdit": "Editar",
   "categoryDelete": "Eliminar",
-  "categoryDeleteConfirm": "¿Quieres eliminar esta categoría?"
+  "categoryDeleteConfirm": "¿Quieres eliminar esta categoría?",
+  "removeFile": "Quitar el archivo",
+  "notifyPlayers": "Notificar a las participantes"
 }

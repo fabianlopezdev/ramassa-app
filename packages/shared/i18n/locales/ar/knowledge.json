@@ -172,5 +172,7 @@
   "categoryCancel": "إلغاء",
   "categoryEdit": "تعديل",
   "categoryDelete": "حذف",
-  "categoryDeleteConfirm": "هل تريد حذف هذه الفئة؟"
+  "categoryDeleteConfirm": "هل تريد حذف هذه الفئة؟",
+  "removeFile": "إزالة الملف",
+  "notifyPlayers": "إشعار المشاركات"
 }

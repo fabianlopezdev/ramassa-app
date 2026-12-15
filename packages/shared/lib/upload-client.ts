@@ -27,6 +27,7 @@ import {
 export const MINT_UPLOAD_URL_PATH = '/uploads/url';
 export const PURGE_PARTICIPANT_MEDIA_PATH = '/participants/media';
 export const GALLERY_ITEMS_PATH = '/gallery/items';
+export const PURGE_KNOWLEDGE_FILES_PATH = '/knowledge-base/purge';
 export const MEDIA_OBJECT_PATH_PREFIX = '/objects';
 
 function buildMediaWorkerEndpoint(mediaWorkerUrl: string, path: string): string {
@@ -99,6 +100,42 @@ export async function deleteMediaItem(
       }
     },
     { code: 'UPLOAD-7', context: { mediaItemId: options.mediaItemId }, onError: options.onError },
+  );
+}
+
+export interface PurgeRemovedKnowledgeFilesOptions {
+  readonly mediaWorkerUrl: string;
+  readonly accessToken: string;
+  readonly fetchImplementation?: typeof fetch;
+  readonly onError?: (error: AppError) => void;
+}
+
+/**
+ * Asks the media Worker to delete the files help documents no longer use
+ * (RAPP-1076): a removed or replaced language, a deleted document. Staff call
+ * it after they save or delete a help item. The database keeps the queue, so a
+ * failed call is retried by the next one.
+ */
+export async function purgeRemovedKnowledgeFiles(
+  options: PurgeRemovedKnowledgeFilesOptions,
+): Promise<Result<number, AppError>> {
+  return safeAsync(
+    async () => {
+      const response = await fetchOrThrowNetworkError(
+        options.fetchImplementation ?? fetch,
+        buildMediaWorkerEndpoint(options.mediaWorkerUrl, PURGE_KNOWLEDGE_FILES_PATH),
+        { method: 'POST', headers: { authorization: `Bearer ${options.accessToken}` } },
+      );
+      if (!response.ok) {
+        throw new AppError(await readWorkerErrorCode(response), {
+          context: { status: response.status },
+        });
+      }
+      const body = (await response.json().catch(() => undefined)) as
+        { deleted?: unknown } | undefined;
+      return typeof body?.deleted === 'number' ? body.deleted : 0;
+    },
+    { code: 'UPLOAD-7', onError: options.onError },
   );
 }
 

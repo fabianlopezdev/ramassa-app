@@ -172,5 +172,7 @@
   "categoryCancel": "Cancel",
   "categoryEdit": "Edit",
   "categoryDelete": "Delete",
-  "categoryDeleteConfirm": "Delete this category?"
+  "categoryDeleteConfirm": "Delete this category?",
+  "removeFile": "Remove the file",
+  "notifyPlayers": "Notify the players"
 }

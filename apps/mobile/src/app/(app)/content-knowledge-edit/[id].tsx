@@ -10,8 +10,9 @@
  * (RAPP-801).
  *
  * A document in the base documents can be a PDF, a Word or an Excel file
- * instead of a written body (RAPP-1039): she chooses the kind, then the file
- * from the phone's files.
+ * instead of a written body (RAPP-1039): she chooses the kind, then a file per
+ * language from the phone's files (RAPP-1076). Publishing can notify every
+ * player (RAPP-1077).
  *
  * The form is kept on the device while she writes (`knowledge-draft.ts`); a
  * chosen step photo or file is not kept, as it is uploaded only at save. Without
@@ -28,18 +29,21 @@ import {
   KnowledgeSourceBlocks,
   KnowledgeTranslatedBodies,
 } from '@/components/content/knowledge-body-editor';
+import { KnowledgeFileSlots } from '@/components/content/knowledge-file-slots';
 import { KNOWLEDGE_TYPE_KEYS } from '@/components/content/knowledge-labels';
 import { MultilingualField } from '@/components/content/multilingual-field';
 import { ChoiceOption } from '@/components/equipment/choice-option';
 import { FailureNotice } from '@/components/error-code-line';
 import { FieldLabel } from '@/components/forms/field-label';
 import { RaisedActionButton } from '@/components/forms/raised-action-button';
+import { SwitchCard } from '@/components/forms/switch-card';
 import { KnowledgeArticle } from '@/components/knowledge/knowledge-article';
 import { WizardFrame } from '@/components/onboarding/wizard-frame';
 import { DraftPreviewSheet } from '@/components/preview/draft-preview-sheet';
 import { PUBLISH_MODES } from '@/lib/announcement-draft';
 import {
   contentKnowledgeRoot,
+  purgeRemovedKnowledgeFilesQuietly,
   useContentKnowledgeArticle,
   useContentKnowledgeCategories,
 } from '@/lib/content-knowledge';
@@ -97,22 +101,29 @@ import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@ramassa/shared/auth';
 import { AppError, getErrorMessageKey, type AppErrorCode } from '@ramassa/shared/errors';
-import { formatFileSize } from '@ramassa/shared/file-size';
-import { LANGUAGE_NATIVE_NAMES } from '@ramassa/shared/i18n';
+import {
+  LANGUAGE_NATIVE_NAMES,
+  SUPPORTED_LANGUAGES,
+  useLanguage,
+  type SupportedLanguage,
+} from '@ramassa/shared/i18n';
 import {
   checkKnowledgeFile,
   createKnowledgeArticle,
+  hasKnowledgeFiles,
   KNOWLEDGE_CONTENT_TYPES,
   KNOWLEDGE_FILE_CONTENT_TYPES,
-  knowledgeArticleFile,
+  knowledgeArticleFiles,
   knowledgeArticleInputSchema,
   MAX_KNOWLEDGE_TITLE_LENGTH,
+  resolveKnowledgeFile,
   translateKnowledgeBody,
   updateKnowledgeArticle,
   type KnowledgeArticleListRow,
   type KnowledgeCategoryRow,
   type KnowledgeFile,
   type KnowledgeFileContentType,
+  type KnowledgeFiles,
 } from '@ramassa/shared/knowledge';
 import { useTranslationReview } from '@ramassa/shared/translation/react';
 
@@ -159,10 +170,11 @@ function KnowledgeForm({
   readonly article: KnowledgeArticleListRow | undefined;
   readonly categories: readonly KnowledgeCategoryRow[];
 }) {
-  const { t, i18n } = useTranslation('knowledge');
+  const { t } = useTranslation('knowledge');
   const { t: tAnnouncements } = useTranslation('announcements');
   const { t: tErrors } = useTranslation('errors');
   const { t: tCommon } = useTranslation('common');
+  const { language } = useLanguage();
   const fontClass = useLanguageFontClass();
   const { back } = useRouter();
   const queryClient = useQueryClient();
@@ -177,13 +189,28 @@ function KnowledgeForm({
     () => restored ?? startingKnowledgeDraft(article, categories[0]?.id ?? ''),
   );
   const [pendingPhotos, setPendingPhotos] = useState<Record<number, PickedPhoto>>({});
-  const storedFile = article === undefined ? null : knowledgeArticleFile(article);
-  const [pickedFile, setPickedFile] = useState<PickedFile | null>(null);
-  const [isPickingFile, setIsPickingFile] = useState(false);
-  const sizes = useMemo(
-    () => new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 1 }),
-    [i18n.resolvedLanguage],
+  const storedFiles = useMemo(
+    () => (article === undefined ? {} : knowledgeArticleFiles(article)),
+    [article],
   );
+  // Files chosen here per language, uploaded at save; and stored ones she removed.
+  const [pickedFiles, setPickedFiles] = useState<Partial<Record<SupportedLanguage, PickedFile>>>(
+    {},
+  );
+  const [removedLanguages, setRemovedLanguages] = useState<readonly SupportedLanguage[]>([]);
+  const [isPickingFile, setIsPickingFile] = useState(false);
+  // The stored files that stay as they are.
+  const keptFiles: KnowledgeFiles = Object.fromEntries(
+    SUPPORTED_LANGUAGES.flatMap((language) => {
+      const stored = storedFiles[language];
+      return stored === undefined ||
+        removedLanguages.includes(language) ||
+        pickedFiles[language] !== undefined
+        ? []
+        : [[language, stored]];
+    }),
+  );
+  const shownFiles = { ...keptFiles, ...pickedFiles };
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -207,10 +234,9 @@ function KnowledgeForm({
   const offersFile =
     !isStory &&
     (categories.find((category) => category.id === form.categoryId)?.is_base_documents === true ||
-      storedFile !== null);
+      hasKnowledgeFiles(storedFiles));
   const isFile = offersFile && form.documentKind === 'file';
-  const shownFile =
-    pickedFile ?? (storedFile === null ? null : { name: storedFile.name, size: storedFile.size });
+  const hasShownFile = Object.keys(shownFiles).length > 0;
   // The player preview of this draft (RAPP-373): its unsaved text in every language.
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const previewTitle = draftLocalizedContent(form.title, titleReview.review, source);
@@ -262,7 +288,7 @@ function KnowledgeForm({
   const completeBlocks = completeSourceBlocks(sourceBlocks, pendingSet);
   const canGenerate = form.title.trim().length > 0 && (isFile || completeBlocks !== null);
 
-  const pickFile = async () => {
+  const pickFile = async (language: SupportedLanguage) => {
     setError(null);
     setIsPickingFile(true);
     const picked = await safeAsync(
@@ -293,7 +319,18 @@ function KnowledgeForm({
       return;
     }
     touch();
-    setPickedFile({ uri: asset.uri, name: asset.name, contentType: checked.contentType, size });
+    setPickedFiles((current) => ({
+      ...current,
+      [language]: { uri: asset.uri, name: asset.name, contentType: checked.contentType, size },
+    }));
+  };
+
+  const removeFile = (language: SupportedLanguage) => {
+    touch();
+    setPickedFiles((current) =>
+      Object.fromEntries(Object.entries(current).filter(([picked]) => picked !== language)),
+    );
+    setRemovedLanguages((current) => [...new Set([...current, language])]);
   };
 
   /** Only the title is translated for a file. */
@@ -343,6 +380,8 @@ function KnowledgeForm({
 
   const finish = async () => {
     clearKnowledgeDraft(privateStorage, userId, articleId);
+    // A removed or replaced file leaves storage (RAPP-1076).
+    void purgeRemovedKnowledgeFilesQuietly();
     await queryClient.invalidateQueries({ queryKey: contentKnowledgeRoot(userId) });
     playHaptic('success');
     back();
@@ -350,7 +389,7 @@ function KnowledgeForm({
 
   const save = async () => {
     setError(null);
-    if (isFile && shownFile === null) {
+    if (isFile && !hasShownFile) {
       setError('FILE-REQUIRED');
       playHaptic('warning');
       return;
@@ -364,16 +403,22 @@ function KnowledgeForm({
       return;
     }
     const context = { stored: article, canPublish };
-    const placeholderFile: KnowledgeFile | null = !isFile
-      ? null
-      : pickedFile === null
-        ? storedFile
-        : {
-            objectKey: PENDING_FILE_KEY,
-            name: pickedFile.name,
-            contentType: pickedFile.contentType,
-            size: pickedFile.size,
-          };
+    const placeholderFiles: KnowledgeFiles = !isFile
+      ? {}
+      : {
+          ...keptFiles,
+          ...Object.fromEntries(
+            Object.entries(pickedFiles).map(([language, picked]) => [
+              language,
+              {
+                objectKey: PENDING_FILE_KEY,
+                name: picked.name,
+                contentType: picked.contentType,
+                size: picked.size,
+              } satisfies KnowledgeFile,
+            ]),
+          ),
+        };
     // Checked with stand-ins first, so nothing is uploaded for a form that cannot save.
     const placeholders = Object.fromEntries([...pendingSet].map((index) => [index, PENDING_IMAGE]));
     const checked = safeAsync(
@@ -381,7 +426,7 @@ function KnowledgeForm({
         toKnowledgeInput(form, titleReview.review, {
           ...context,
           stepImageUrls: placeholders,
-          file: placeholderFile,
+          files: placeholderFiles,
         }),
       { code: 'VALIDATION-1', context: { operation: 'check-knowledge' } },
     );
@@ -398,8 +443,19 @@ function KnowledgeForm({
     setIsSaving(true);
     const result = await safeAsync(
       async () => {
-        const file =
-          isFile && pickedFile !== null ? await uploadPickedFile(pickedFile) : placeholderFile;
+        const files: KnowledgeFiles = !isFile
+          ? {}
+          : {
+              ...keptFiles,
+              ...Object.fromEntries(
+                await Promise.all(
+                  Object.entries(pickedFiles).map(
+                    async ([language, picked]) =>
+                      [language, await uploadPickedFile(picked)] as const,
+                  ),
+                ),
+              ),
+            };
         const uploaded = await Promise.all(
           (isFile ? [] : Object.entries(pendingPhotos)).map(
             async ([index, photo]) =>
@@ -409,7 +465,7 @@ function KnowledgeForm({
         const input = toKnowledgeInput(form, titleReview.review, {
           ...context,
           stepImageUrls: Object.fromEntries(uploaded),
-          file,
+          files,
         });
         if (!knowledgeArticleInputSchema.safeParse(input).success)
           throw new AppError('VALIDATION-1');
@@ -537,24 +593,12 @@ function KnowledgeForm({
         {...reviewHandlers(titleReview, touch)}
       />
       {isFile ? (
-        <View className="gap-sm" testID="knowledge-file">
-          {shownFile === null ? null : (
-            <Text
-              testID="knowledge-file-name"
-              className={`text-start text-md text-neutral-900 ${fontClass}`}
-              numberOfLines={2}
-            >
-              {`${shownFile.name} · ${formatFileSize(shownFile.size, sizes)}`}
-            </Text>
-          )}
-          <RaisedActionButton
-            testID="knowledge-file-choose"
-            label={shownFile === null ? t('chooseFile') : t('replaceFile')}
-            icon="document"
-            onPress={() => void pickFile()}
-            isDisabled={isPickingFile || isSaving}
-          />
-        </View>
+        <KnowledgeFileSlots
+          files={shownFiles}
+          isDisabled={isPickingFile || isSaving}
+          onPick={(language) => void pickFile(language)}
+          onRemove={removeFile}
+        />
       ) : (
         <KnowledgeSourceBlocks
           blocks={sourceBlocks}
@@ -648,6 +692,14 @@ function KnowledgeForm({
                 emptyLabel={tAnnouncements('noExpiry')}
               />
             )}
+            {form.mode === 'draft' || isStory ? null : (
+              <SwitchCard
+                testID="knowledge-notify-players"
+                label={t('notifyPlayers')}
+                value={form.notifyPlayers ?? false}
+                onValueChange={(notifyPlayers) => set({ notifyPlayers })}
+              />
+            )}
           </>
         ) : (
           <Text className={`text-start text-sm text-neutral-700 ${fontClass}`}>
@@ -682,8 +734,8 @@ function KnowledgeForm({
             externalUrl:
               isFile || form.externalUrl.trim().length === 0 ? null : form.externalUrl.trim(),
             storyImageUrls: article?.story_image_urls ?? [],
-            // A file chosen here opens once it is saved; the stored one opens now.
-            file: isFile && pickedFile === null ? storedFile : null,
+            // A file chosen here opens once it is saved; a stored one opens now.
+            file: isFile ? resolveKnowledgeFile(keptFiles, language) : null,
           }}
           accessToken={session?.access_token}
           onOpenExternal={() => undefined}

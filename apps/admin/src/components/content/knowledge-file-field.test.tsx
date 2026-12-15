@@ -1,7 +1,8 @@
 import { fireEvent, render } from '@testing-library/react';
 import { expect, mock, test } from 'bun:test';
+import type { SupportedLanguage } from '@ramassa/shared/i18n';
 import type { KnowledgeFile } from '@ramassa/shared/knowledge';
-import { KnowledgeFileField } from './knowledge-file-field';
+import { KnowledgeFileField, type KnowledgeFileFieldProps } from './knowledge-file-field';
 
 const storedFile: KnowledgeFile = {
   objectKey:
@@ -11,18 +12,32 @@ const storedFile: KnowledgeFile = {
   size: 240_000,
 };
 
-test('a new document asks for a PDF, a Word or an Excel file (RAPP-1039)', () => {
-  const onSelect = mock((file: File) => void file);
-  const view = render(
+function renderField(props: Partial<KnowledgeFileFieldProps> = {}) {
+  return render(
     <KnowledgeFileField
-      storedFile={null}
-      pickedFile={null}
+      storedFiles={{}}
+      pickedFiles={{}}
       disabled={false}
-      onSelect={onSelect}
+      onSelect={() => undefined}
+      onRemove={() => undefined}
       onDownload={() => undefined}
+      {...props}
     />,
   );
-  const input = view.getByTestId('knowledge-file-input') as HTMLInputElement;
+}
+
+test('a new document has one slot per app language (RAPP-1076)', () => {
+  const view = renderField();
+  for (const language of ['ca', 'es', 'en', 'fr', 'ar', 'fa']) {
+    expect(view.getByTestId(`knowledge-file-${language}`)).not.toBeNull();
+    expect(view.queryByTestId(`knowledge-file-remove-${language}`)).toBeNull();
+  }
+});
+
+test('each slot asks for a PDF, a Word or an Excel file for its language (RAPP-1039)', () => {
+  const onSelect = mock((language: SupportedLanguage, file: File) => void [language, file]);
+  const view = renderField({ onSelect });
+  const input = view.getByTestId('knowledge-file-input-fr') as HTMLInputElement;
   expect(input.accept.split(',')).toEqual([
     'application/pdf',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -31,45 +46,32 @@ test('a new document asks for a PDF, a Word or an Excel file (RAPP-1039)', () =>
     '.docx',
     '.xlsx',
   ]);
-  expect(view.queryByTestId('knowledge-file-download')).toBeNull();
-  const pdf = new File(['%PDF'], 'Codi.pdf', { type: 'application/pdf' });
+  const pdf = new File(['%PDF'], 'Code.pdf', { type: 'application/pdf' });
   fireEvent.change(input, { target: { files: [pdf] } });
-  expect(onSelect).toHaveBeenCalledWith(pdf);
+  expect(onSelect).toHaveBeenCalledWith('fr', pdf);
 });
 
-test('a stored file shows its name, downloads, and can be replaced (RAPP-1039)', () => {
+test('a stored file shows in its language, downloads, and can be removed (RAPP-1076)', () => {
   const onDownload = mock((file: KnowledgeFile) => void file);
-  const view = render(
-    <KnowledgeFileField
-      storedFile={storedFile}
-      pickedFile={null}
-      disabled={false}
-      onSelect={() => undefined}
-      onDownload={onDownload}
-    />,
-  );
-  expect(view.getByTestId('knowledge-file-name').textContent).toContain('Codi de conducta.pdf');
-  expect(view.getByText(/Replace the file|replaceFile/)).not.toBeNull();
-  expect(view.getByTestId('knowledge-file-download').textContent).toMatch(
+  const onRemove = mock((language: SupportedLanguage) => void language);
+  const view = renderField({ storedFiles: { es: storedFile }, onDownload, onRemove });
+  expect(view.getByTestId('knowledge-file-name-es').textContent).toContain('Codi de conducta.pdf');
+  expect(view.queryByTestId('knowledge-file-name-ca')).toBeNull();
+  expect(view.getByTestId('knowledge-file-download-es').textContent).toMatch(
     /Download the PDF|downloadPdf/,
   );
-  fireEvent.click(view.getByTestId('knowledge-file-download'));
+  fireEvent.click(view.getByTestId('knowledge-file-download-es'));
   expect(onDownload).toHaveBeenCalledWith(storedFile);
+  fireEvent.click(view.getByTestId('knowledge-file-remove-es'));
+  expect(onRemove).toHaveBeenCalledWith('es');
 });
 
 test('a chosen file replaces the stored one on screen until it is saved (RAPP-1039)', () => {
   const picked = new File(['%PDF'], 'Codi nou.pdf', { type: 'application/pdf' });
-  const view = render(
-    <KnowledgeFileField
-      storedFile={storedFile}
-      pickedFile={picked}
-      disabled={false}
-      onSelect={() => undefined}
-      onDownload={() => undefined}
-    />,
-  );
-  expect(view.getByTestId('knowledge-file-name').textContent).toContain('Codi nou.pdf');
-  expect(view.queryByTestId('knowledge-file-download')).toBeNull();
+  const view = renderField({ storedFiles: { ca: storedFile }, pickedFiles: { ca: picked } });
+  expect(view.getByTestId('knowledge-file-name-ca').textContent).toContain('Codi nou.pdf');
+  expect(view.queryByTestId('knowledge-file-download-ca')).toBeNull();
+  expect(view.getByTestId('knowledge-file-remove-ca')).not.toBeNull();
 });
 
 test('a stored Excel file is downloaded under its own type (RAPP-1039)', () => {
@@ -79,16 +81,8 @@ test('a stored Excel file is downloaded under its own type (RAPP-1039)', () => {
     name: 'Calendari.xlsx',
     contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   };
-  const view = render(
-    <KnowledgeFileField
-      storedFile={excel}
-      pickedFile={null}
-      disabled={false}
-      onSelect={() => undefined}
-      onDownload={() => undefined}
-    />,
-  );
-  expect(view.getByTestId('knowledge-file-download').textContent).toMatch(
+  const view = renderField({ storedFiles: { ca: excel } });
+  expect(view.getByTestId('knowledge-file-download-ca').textContent).toMatch(
     /Download the Excel file|downloadExcel/,
   );
 });

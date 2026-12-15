@@ -172,5 +172,7 @@
   "categoryCancel": "Cancel·la",
   "categoryEdit": "Edita",
   "categoryDelete": "Elimina",
-  "categoryDeleteConfirm": "Vols eliminar aquesta categoria?"
+  "categoryDeleteConfirm": "Vols eliminar aquesta categoria?",
+  "removeFile": "Treu el fitxer",
+  "notifyPlayers": "Notifica les participants"
 }
