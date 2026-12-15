@@ -30,7 +30,9 @@ export type PushDetailQueryRoot =
   // An entity's update on a referral, for the referral's team member (X4).
   | 'participants'
   // A player reported an incident, for incidents.manage (RAPP-973).
-  | 'incidents';
+  | 'incidents'
+  // A document or guide in Ajuda was published for her (RAPP-1077).
+  | 'player-knowledge';
 
 export function pushDetailQueryRoot(contentType: unknown): PushDetailQueryRoot | null {
   if (contentType === 'announcement') return 'player-announcements';
@@ -41,6 +43,7 @@ export function pushDetailQueryRoot(contentType: unknown): PushDetailQueryRoot |
   if (contentType === 'forum_flag') return 'forum-moderation';
   if (contentType === 'referral_update') return 'participants';
   if (contentType === 'incident_report') return 'incidents';
+  if (contentType === 'knowledge_article') return 'player-knowledge';
   return null;
 }
 
@@ -62,6 +65,8 @@ export function resolvePushDetailRoute(data: unknown, access: PushRouteAccess): 
   if (typeof contentId !== 'string' || !uuidPattern.test(contentId)) return null;
   if (contentType === 'announcement') return `/announcement/${contentId}` as Href;
   if (contentType === 'event') return `/event/${contentId}` as Href;
+  // A document or guide in Ajuda (RAPP-1077).
+  if (contentType === 'knowledge_article') return `/knowledge/${contentId}` as Href;
   if (contentType === 'message') return '/team-chat' as Href;
   if (contentType === 'mentoring_update') return '/mentoring' as Href;
   // The id is her response: the link opens the form she was asked (RAPP-700).

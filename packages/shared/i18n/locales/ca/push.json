@@ -15,5 +15,6 @@
   "mentoringUpdateBody": "Obre l'aplicació d'AE Ramassà per veure el dia i l’hora.",
   "incidentReportTitle": "Nou incident",
   "incidentReportBody": "Obre'l a l'app.",
-  "customFormFallbackBody": "Toca per respondre'l."
+  "customFormFallbackBody": "Toca per respondre'l.",
+  "knowledgeFallbackBody": "Toca per obrir-lo."
 }

@@ -31,7 +31,9 @@ export type PushContentType =
   // A player reported an incident (RAPP-973): the team's push, with no content and no name.
   | 'incident_report'
   // Sent from the dashboard page "Notificacions push" (RAPP-1013): the team's words per language.
-  | 'targeted_notification';
+  | 'targeted_notification'
+  // A document or guide in Ajuda published with the choice to notify (RAPP-1077): its title.
+  | 'knowledge_article';
 export type LocalizedPushText = Readonly<Partial<Record<PushLanguage, string>>>;
 
 export interface PushContent {
@@ -167,7 +169,9 @@ export function resolvePushText(
       ? fallbackCatalog.eventFallbackBody
       : content.contentType === 'custom_form'
         ? fallbackCatalog.customFormFallbackBody
-        : fallbackCatalog.announcementFallbackBody;
+        : content.contentType === 'knowledge_article'
+          ? fallbackCatalog.knowledgeFallbackBody
+          : fallbackCatalog.announcementFallbackBody;
 
   return {
     title: resolvedTitle.text,

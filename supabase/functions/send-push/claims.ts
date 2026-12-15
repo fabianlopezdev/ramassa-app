@@ -64,6 +64,8 @@ const LOCALIZED_CONTENT_TYPES: ReadonlySet<string> = new Set<PushContentType>([
   'custom_form',
   // A notification sent from the dashboard page "Notificacions push" (RAPP-1013).
   'targeted_notification',
+  // A help item published with the choice to notify (RAPP-1077): its title, no body.
+  'knowledge_article',
 ]);
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

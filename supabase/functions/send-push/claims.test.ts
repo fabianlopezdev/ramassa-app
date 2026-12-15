@@ -173,3 +173,25 @@ describe('a batch with one row the function cannot read', () => {
     expect(parseDeliveryClaims({ rows: [] })).toBeNull();
   });
 });
+
+describe('a help item published with the choice to notify (RAPP-1077)', () => {
+  test('is a readable claim with its title and no body', () => {
+    const parsed = parseDeliveryClaims([
+      claimRow({
+        content_type: 'knowledge_article',
+        content_id: '5eed0000-0000-4000-8005-000000000001',
+        title: { ca: 'Guia de la jugadora', es: 'Guía de la jugadora' },
+        body: null,
+      }),
+    ]);
+    const [message] = prepareDeliveryBatch(parsed?.readable ?? []).messages;
+
+    expect(parsed?.unreadableDeliveryIds).toEqual([]);
+    expect(message?.title).toBe('Guía de la jugadora');
+    expect(message?.body).toBe('Toca para abrirlo.');
+    expect(message?.data).toEqual({
+      contentType: 'knowledge_article',
+      contentId: '5eed0000-0000-4000-8005-000000000001',
+    });
+  });
+});

@@ -25,6 +25,7 @@ export function renderPushEdgeCatalog(): string {
         incidentReportTitle: catalog.incidentReportTitle,
         incidentReportBody: catalog.incidentReportBody,
         customFormFallbackBody: catalog.customFormFallbackBody,
+        knowledgeFallbackBody: catalog.knowledgeFallbackBody,
       },
     ]),
   );

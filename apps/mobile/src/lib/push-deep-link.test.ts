@@ -220,3 +220,16 @@ describe('a notification that arrives refreshes the screen behind it (RAPP-1013)
     expect(pushRefreshQueryRoots(undefined)).toEqual([]);
   });
 });
+
+describe('help item pushes (RAPP-1077)', () => {
+  test('a tap opens the document or guide and refreshes Ajuda', () => {
+    expect(
+      resolvePushDetailRoute(
+        { contentType: 'knowledge_article', contentId: '70000000-0000-4000-8000-000000000001' },
+        player,
+      ),
+    ).toBe('/knowledge/70000000-0000-4000-8000-000000000001' as Href);
+    expect(pushDetailQueryRoot('knowledge_article')).toBe('player-knowledge');
+    expect(pushRefreshQueryRoots('knowledge_article')).toEqual(['player-knowledge']);
+  });
+});

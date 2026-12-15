@@ -16,7 +16,8 @@ export const PUSH_NOTIFICATION_FALLBACK_BODIES = {
     "mentoringUpdateBody": "Obre l'aplicació d'AE Ramassà per veure el dia i l’hora.",
     "incidentReportTitle": "Nou incident",
     "incidentReportBody": "Obre'l a l'app.",
-    "customFormFallbackBody": "Toca per respondre'l."
+    "customFormFallbackBody": "Toca per respondre'l.",
+    "knowledgeFallbackBody": "Toca per obrir-lo."
   },
   "es": {
     "announcementFallbackBody": "Toca para leer el aviso.",
@@ -31,7 +32,8 @@ export const PUSH_NOTIFICATION_FALLBACK_BODIES = {
     "mentoringUpdateBody": "Abre la aplicación de AE Ramassà para ver el día y la hora.",
     "incidentReportTitle": "Nuevo incidente",
     "incidentReportBody": "Ábrelo en la app.",
-    "customFormFallbackBody": "Toca para responderlo."
+    "customFormFallbackBody": "Toca para responderlo.",
+    "knowledgeFallbackBody": "Toca para abrirlo."
   },
   "en": {
     "announcementFallbackBody": "Tap to read the announcement.",
@@ -46,7 +48,8 @@ export const PUSH_NOTIFICATION_FALLBACK_BODIES = {
     "mentoringUpdateBody": "Open the AE Ramassà app to see the date and time.",
     "incidentReportTitle": "New incident",
     "incidentReportBody": "Open it in the app.",
-    "customFormFallbackBody": "Tap to answer it."
+    "customFormFallbackBody": "Tap to answer it.",
+    "knowledgeFallbackBody": "Tap to open it."
   },
   "fr": {
     "announcementFallbackBody": "Appuie pour lire l’annonce.",
@@ -61,7 +64,8 @@ export const PUSH_NOTIFICATION_FALLBACK_BODIES = {
     "mentoringUpdateBody": "Ouvre l’application d’AE Ramassà pour voir le jour et l’heure.",
     "incidentReportTitle": "Nouvel incident",
     "incidentReportBody": "Ouvre-le dans l’app.",
-    "customFormFallbackBody": "Appuie pour y répondre."
+    "customFormFallbackBody": "Appuie pour y répondre.",
+    "knowledgeFallbackBody": "Appuie pour l’ouvrir."
   },
   "ar": {
     "announcementFallbackBody": "اضغطي لقراءة الإعلان.",
@@ -76,7 +80,8 @@ export const PUSH_NOTIFICATION_FALLBACK_BODIES = {
     "mentoringUpdateBody": "افتحي تطبيق AE Ramassà لرؤية اليوم والوقت.",
     "incidentReportTitle": "حادثة جديدة",
     "incidentReportBody": "افتحيها في التطبيق.",
-    "customFormFallbackBody": "اضغطي للإجابة عليه."
+    "customFormFallbackBody": "اضغطي للإجابة عليه.",
+    "knowledgeFallbackBody": "اضغطي لفتحه."
   },
   "fa": {
     "announcementFallbackBody": "برای خواندن اطلاعیه ضربه بزنید.",
@@ -91,7 +96,8 @@ export const PUSH_NOTIFICATION_FALLBACK_BODIES = {
     "mentoringUpdateBody": "برنامه AE Ramassà را باز کنید تا روز و ساعت را ببینید.",
     "incidentReportTitle": "حادثهٔ جدید",
     "incidentReportBody": "آن را در برنامه باز کنید.",
-    "customFormFallbackBody": "برای پاسخ دادن ضربه بزنید."
+    "customFormFallbackBody": "برای پاسخ دادن ضربه بزنید.",
+    "knowledgeFallbackBody": "برای باز کردن ضربه بزنید."
   }
 } as const;
 

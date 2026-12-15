@@ -157,6 +157,36 @@ describe('recipient language selection', () => {
   });
 
   test.each([
+    ['fr', 'Guide de la joueuse', 'Appuie pour l’ouvrir.'],
+    ['fa', 'راهنمای بازیکن', 'برای باز کردن ضربه بزنید.'],
+    ['es', 'Guía de la jugadora', 'Toca para abrirlo.'],
+  ] as const)(
+    'a help item is titled in her language (%s) and opens it (RAPP-1077)',
+    (language, title, body) => {
+      const content: PushContent = {
+        contentType: 'knowledge_article',
+        contentId: '5eed0000-0000-4000-8005-000000000001',
+        title: {
+          ca: 'Guia de la jugadora',
+          es: 'Guía de la jugadora',
+          fr: 'Guide de la joueuse',
+          fa: 'راهنمای بازیکن',
+        },
+        body: null,
+        expiresAt: null,
+      };
+
+      const message = buildExpoMessage('ExponentPushToken[test]', content, language);
+      expect(message.title).toBe(title);
+      expect(message.body).toBe(body);
+      expect(message.data).toEqual({
+        contentType: 'knowledge_article',
+        contentId: '5eed0000-0000-4000-8005-000000000001',
+      });
+    },
+  );
+
+  test.each([
     ['ar', 'تم إلغاء التدريب', 'لا يوجد تدريب اليوم.'],
     ['fa', 'تمرین لغو شد', 'امروز تمرین نداریم.'],
     ['es', 'Entrenamiento cancelado', 'Hoy no entrenamos.'],

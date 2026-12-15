@@ -15,5 +15,6 @@
   "mentoringUpdateBody": "Open the AE Ramassà app to see the date and time.",
   "incidentReportTitle": "New incident",
   "incidentReportBody": "Open it in the app.",
-  "customFormFallbackBody": "Tap to answer it."
+  "customFormFallbackBody": "Tap to answer it.",
+  "knowledgeFallbackBody": "Tap to open it."
 }
