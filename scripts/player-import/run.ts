@@ -6,6 +6,7 @@
  *
  * Flags:
  *   --apply              create the invitations (without it: a dry run that writes nothing)
+ *   --emails <list>      load only the rows whose address is in this comma separated list
  *   --sheet <name>       the workbook sheet to read (default: the first)
  *   --url <url>          the Supabase project URL (default: PLAYER_IMPORT_SUPABASE_URL, else local)
  *   --key <key>          its publishable key (default: PLAYER_IMPORT_PUBLISHABLE_KEY, else local)
@@ -16,11 +17,19 @@
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
+import { parseEmailList, selectRowsByEmail } from './lib/emails';
 import { loadInvites } from './lib/load';
-import { parseMappingFile, resolveMapping, type MappingProblem } from './lib/mapping';
+import {
+  fileHeaderFor,
+  ignoredHeaders,
+  parseMappingFile,
+  resolveMapping,
+  type MappingProblem,
+} from './lib/mapping';
 import { planImport } from './lib/plan';
 import { readSheet } from './lib/read-sheet';
 import {
+  emailSelectionLines,
   mappingLines,
   planLines,
   problemLines,
@@ -28,6 +37,7 @@ import {
   resultLines,
   resultSummary,
   seasonalFieldIds,
+  skippedColumnLines,
 } from './lib/report';
 import {
   connect,
@@ -49,6 +59,8 @@ interface Options {
   readonly signInAs: string;
   readonly apply: boolean;
   readonly sheet: string | undefined;
+  /** Only these addresses, normalized; undefined loads every row. */
+  readonly emails: readonly string[] | undefined;
   readonly url: string;
   readonly key: string;
   readonly result: string;
@@ -66,7 +78,9 @@ function parseArgs(argv: readonly string[]): Options {
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] as string;
     if (arg === '--apply') apply = true;
-    else if (['--mapping', '--as', '--sheet', '--url', '--key', '--result'].includes(arg)) {
+    else if (
+      ['--mapping', '--as', '--emails', '--sheet', '--url', '--key', '--result'].includes(arg)
+    ) {
       const value = argv[index + 1];
       if (value === undefined) fail(`${arg} needs a value`);
       values.set(arg, value);
@@ -79,15 +93,19 @@ function parseArgs(argv: readonly string[]): Options {
   const signInAs = values.get('--as');
   if (file === undefined || mapping === undefined || signInAs === undefined) {
     fail(
-      'usage: run.ts <players.xlsx|.csv> --mapping <mapping.json> --as <team member email> [--apply]',
+      'usage: run.ts <players.xlsx|.csv> --mapping <mapping.json> --as <team member email> [--emails a@x.com,b@y.org] [--apply]',
     );
   }
+  const emailList = values.get('--emails');
+  const emails = emailList === undefined ? undefined : parseEmailList(emailList);
+  if (emails !== undefined && emails.length === 0) fail('--emails holds no address');
   return {
     file,
     mapping,
     signInAs,
     apply,
     sheet: values.get('--sheet'),
+    emails,
     url: values.get('--url') ?? process.env.PLAYER_IMPORT_SUPABASE_URL ?? LOCAL_URL,
     key: values.get('--key') ?? process.env.PLAYER_IMPORT_PUBLISHABLE_KEY ?? LOCAL_PUBLISHABLE_KEY,
     result:
@@ -109,6 +127,17 @@ async function main() {
   const sheet = await readSheet(options.file, options.sheet);
   const host = new URL(options.url).host;
   console.log(`${options.apply ? 'REAL RUN' : 'Dry run (writes nothing)'} against ${host}`);
+
+  // `--emails`: only the rows whose address is listed, chosen before signing in.
+  let rows = sheet.rows;
+  if (options.emails !== undefined) {
+    const emailHeader =
+      fileHeaderFor(mapping, sheet.headers, 'email') ??
+      fail('--emails needs the column the mapping loads as "email", and the file has none');
+    const selection = selectRowsByEmail(sheet.rows, emailHeader, options.emails);
+    console.log(emailSelectionLines(selection, sheet.rows.length).join('\n'));
+    rows = selection.rows;
+  }
 
   const client = connect(options.url, options.key);
   await signInAsTeamMember(client, options.signInAs, ask);
@@ -135,18 +164,13 @@ async function main() {
           detail: 'answered per season, and the organization has no current season',
         }));
   const problems = [...resolved.problems, ...seasonProblems];
-  const ignored = sheet.headers.filter((header) =>
-    Object.entries(mapping.columns).some(
-      ([name, target]) =>
-        target === 'ignore' &&
-        name.trim().toLocaleLowerCase('ca') === header.toLocaleLowerCase('ca'),
-    ),
-  );
-  const plan = planImport(sheet.rows, resolved.columns, systemFields, existing);
+  const ignored = ignoredHeaders(mapping, sheet.headers);
+  const plan = planImport(rows, resolved.columns, systemFields, existing);
 
   console.log(
     [
       ...mappingLines(resolved.columns, ignored, layout),
+      ...skippedColumnLines(resolved.skipped),
       ...problemLines(problems),
       ...planLines(plan),
       ...rateLimitLines(plan.invites.length),

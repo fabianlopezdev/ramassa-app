@@ -5,8 +5,9 @@
  */
 
 import { textIn, type ProfileLayout } from '@ramassa/shared/intake-builder';
+import type { EmailSelection } from './emails';
 import type { LoadResult } from './load';
-import type { MappingProblem, ResolvedColumn } from './mapping';
+import type { MappingProblem, ResolvedColumn, SkippedColumn } from './mapping';
 import type { ImportPlan, RowRefusal } from './plan';
 
 const REFUSAL_TEXT: Readonly<Record<RowRefusal, string>> = {
@@ -15,8 +16,6 @@ const REFUSAL_TEXT: Readonly<Record<RowRefusal, string>> = {
   'bad-email': 'no valid email address',
   'missing-name': 'first name or last name missing',
   'duplicate-in-file': 'the same address is on more than one row',
-  'already-invited': 'already invited (an open invitation exists)',
-  'already-joined': 'already has an account (her invitation was accepted)',
   'outside-choices': "a value outside the question's choices",
   'invalid-value': 'a value the question does not accept',
   'follow-up-without-its-answer': 'a follow-up answer without the answer that opens it',
@@ -77,6 +76,24 @@ export function mappingLines(
   ];
 }
 
+/** One line per mapped column the file does not have: left out of this load. */
+export function skippedColumnLines(skipped: readonly SkippedColumn[]): string[] {
+  return skipped.map(({ header }) => `  column "${header}" is not in this file, not prefilled`);
+}
+
+/** What `--emails` kept: counts, and the listed addresses the file lacks, masked. */
+export function emailSelectionLines(selection: EmailSelection, rowsInFile: number): string[] {
+  const lines = [
+    `Only the listed addresses: ${selection.rows.length} of ${rowsInFile} rows match the ${selection.listed} addresses given`,
+  ];
+  if (selection.notInFileMasked.length > 0) {
+    lines.push(
+      `  ${selection.notInFileMasked.length} not in the file: ${selection.notInFileMasked.join(', ')}`,
+    );
+  }
+  return lines;
+}
+
 export function problemLines(problems: readonly MappingProblem[]): string[] {
   if (problems.length === 0) return [];
   return [
@@ -90,6 +107,7 @@ export function planLines(plan: ImportPlan): string[] {
     `Rows with data: ${plan.rowCount}`,
     `Would invite: ${plan.invites.length}${plan.invites.length > 0 ? ` (rows ${rowRanges(plan.invites.map((each) => each.rowNumber))})` : ''}`,
     `Answers filled in: ${plan.invites.reduce((sum, each) => sum + each.answerCount, 0)}`,
+    ...alreadyLoadedLines(plan),
     `Would refuse: ${plan.refused.length}`,
   ];
   const groups = new Map<string, number[]>();
@@ -104,6 +122,21 @@ export function planLines(plan: ImportPlan): string[] {
     lines.push(`  ${rows.length} x ${reason}: rows ${rowRanges(rows)}`);
   }
   return lines;
+}
+
+/** The rows already in the organization, apart from the refusals. */
+function alreadyLoadedLines(plan: ImportPlan): string[] {
+  const invited = plan.alreadyLoaded.filter((row) => row.reason === 'already-invited');
+  const joined = plan.alreadyLoaded.filter((row) => row.reason === 'already-joined');
+  const part = (label: string, rows: readonly { rowNumber: number }[]) =>
+    rows.length === 0
+      ? []
+      : [`  ${rows.length} x ${label}: rows ${rowRanges(rows.map((row) => row.rowNumber))}`];
+  return [
+    `Already loaded, skipped: ${plan.alreadyLoaded.length}`,
+    ...part('invited earlier (her invitation is open)', invited),
+    ...part('joined already (her invitation was accepted)', joined),
+  ];
 }
 
 /** The hourly ceiling of `create_participant_invite` per team member. */
@@ -124,6 +157,8 @@ export interface ResultSummary {
   readonly finishedAt: string;
   readonly rowsWithData: number;
   readonly created: number;
+  /** Rows already in the organization, all kinds together: the three counts below. */
+  readonly alreadyLoadedSkipped: number;
   readonly skippedAlreadyInvited: number;
   readonly skippedAlreadyAccount: number;
   readonly refusedByChecks: number;
@@ -138,21 +173,19 @@ export function resultSummary(
   startedAt: Date,
   finishedAt: Date,
 ): ResultSummary {
-  const skippedByPlan = plan.refused.filter(
-    (refusal) => refusal.reason === 'already-invited' || refusal.reason === 'already-joined',
-  );
+  const invited = plan.alreadyLoaded.filter((row) => row.reason === 'already-invited').length;
+  const joined = plan.alreadyLoaded.filter((row) => row.reason === 'already-joined').length;
   return {
     mode: 'apply',
     startedAt: startedAt.toISOString(),
     finishedAt: finishedAt.toISOString(),
     rowsWithData: plan.rowCount,
     created: result.created.length,
-    skippedAlreadyInvited: skippedByPlan.filter((refusal) => refusal.reason === 'already-invited')
-      .length,
-    skippedAlreadyAccount:
-      result.alreadyAccount.length +
-      skippedByPlan.filter((refusal) => refusal.reason === 'already-joined').length,
-    refusedByChecks: plan.refused.length - skippedByPlan.length,
+    alreadyLoadedSkipped: invited + joined + result.alreadyAccount.length,
+    skippedAlreadyInvited: invited,
+    // Joined already, or an account the database found during the run (23505).
+    skippedAlreadyAccount: joined + result.alreadyAccount.length,
+    refusedByChecks: plan.refused.length,
     notTried: result.notTried.length,
     stoppedAtRow: result.stopped?.rowNumber ?? null,
     stopReason: result.stopped?.reason ?? null,
@@ -162,8 +195,9 @@ export function resultSummary(
 export function resultLines(summary: ResultSummary, result: LoadResult): string[] {
   const lines = [
     `Invited now: ${summary.created}${result.created.length > 0 ? ` (rows ${rowRanges(result.created)})` : ''}`,
-    `Skipped, already invited: ${summary.skippedAlreadyInvited}`,
-    `Skipped, already an account: ${summary.skippedAlreadyAccount}${result.alreadyAccount.length > 0 ? ` (found now: rows ${rowRanges(result.alreadyAccount)})` : ''}`,
+    `Already loaded, skipped: ${summary.alreadyLoadedSkipped}`,
+    `  invited earlier: ${summary.skippedAlreadyInvited}`,
+    `  already an account: ${summary.skippedAlreadyAccount}${result.alreadyAccount.length > 0 ? ` (found by the database now: rows ${rowRanges(result.alreadyAccount)})` : ''}`,
     `Refused by the checks: ${summary.refusedByChecks}`,
   ];
   if (result.stopped?.reason === 'rate-limited') {

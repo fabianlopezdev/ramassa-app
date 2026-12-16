@@ -20,6 +20,17 @@ describe('readSheet', () => {
     expect(sheet.rows[1]?.hasCellsPastLastColumn).toBe(true);
   });
 
+  it('names a column without a heading by its position when it holds data, and drops it when empty', async () => {
+    // The club's export: a trailing separator in the header line, and data in that tenth column.
+    const path = join(folder, 'headerless.csv');
+    writeFileSync(path, 'Nom,,Correu,,\nAina,x,aina@example.test,,\nBerta,,berta@example.test,,\n');
+    const sheet = await readSheet(path);
+    expect(sheet.headers).toEqual(['Nom', '(column 2)', 'Correu']);
+    expect(sheet.rows.map((row) => row.hasCellsPastLastColumn)).toEqual([false, false]);
+    expect(sheet.rows[0]?.cells.get('(column 2)')).toBe('x');
+    expect(sheet.rows[1]?.cells.get('Correu')).toBe('berta@example.test');
+  });
+
   it('reads an xlsx workbook, keeping dates and numbers', async () => {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Jugadores');

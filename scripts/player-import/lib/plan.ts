@@ -18,6 +18,7 @@ import {
   createParticipantInviteSchema,
 } from '@ramassa/shared/schemas';
 import { cellAnswer, seasonNumber, textOf, type CellRefusal } from './cell-values';
+import { normalizedEmail } from './emails';
 import type { ResolvedColumn } from './mapping';
 import type { SheetRow } from './read-sheet';
 
@@ -26,8 +27,6 @@ export type RowRefusal =
   | 'bad-email'
   | 'missing-name'
   | 'duplicate-in-file'
-  | 'already-invited'
-  | 'already-joined'
   | CellRefusal
   | 'follow-up-without-its-answer';
 
@@ -57,9 +56,21 @@ export interface RefusedRow {
   readonly column?: string;
 }
 
+/**
+ * A row whose address the organization already has: an open invitation, or
+ * one she accepted. Skipped without a call, so a rerun of a file that mixes
+ * players already loaded with new ones creates only the new ones.
+ */
+export interface AlreadyLoadedRow {
+  readonly rowNumber: number;
+  readonly reason: 'already-invited' | 'already-joined';
+}
+
 export interface ImportPlan {
   readonly rowCount: number;
   readonly invites: readonly PlannedInvite[];
+  /** Already in the organization: skipped, kept apart from the refusals. */
+  readonly alreadyLoaded: readonly AlreadyLoadedRow[];
   readonly refused: readonly RefusedRow[];
 }
 
@@ -94,12 +105,14 @@ function planRow(
     const column = columns.find((each) => each.kind === 'identity' && each.target === target);
     return column === undefined ? '' : textOf(cellOf(row, column.header));
   };
+  // Her address without the invisible characters a copied cell can carry.
+  const email = normalizedEmail(identity('email'));
   const invitation = (target: 'reference_entity' | 'season_number') =>
     columns.find((each) => each.kind === 'invitation' && each.target === target);
 
   // The form's own check: the address as login normalizes it, both names.
   const details = createParticipantInviteSchema.safeParse({
-    email: identity('email'),
+    email,
     firstName: identity('first_name'),
     lastName: identity('last_name'),
     referenceEntity: (() => {
@@ -168,40 +181,50 @@ function planRow(
   };
 }
 
-/** The plan for every row: one invitation each, or the reason it is refused. */
+/** The plan for every row: one invitation each, already loaded, or the reason it is refused. */
 export function planImport(
   rows: readonly SheetRow[],
   columns: readonly ResolvedColumn[],
   systemFields: SystemFieldIndex,
   existing: ExistingInvites,
 ): ImportPlan {
-  const results = rows.map((row) => planRow(row, columns, systemFields));
-
   // An address on two rows: which row is right is the club's call, so both
   // wait, even when the other row is refused for another reason.
   const emailColumn = columns.find(
     (column) => column.kind === 'identity' && column.target === 'email',
   );
+  const emailOf = (row: SheetRow) =>
+    emailColumn === undefined ? '' : normalizedEmail(textOf(cellOf(row, emailColumn.header)));
   const rowsByEmail = new Map<string, number>();
   for (const row of rows) {
-    const email =
-      emailColumn === undefined ? '' : textOf(cellOf(row, emailColumn.header)).toLowerCase();
+    const email = emailOf(row);
     if (email !== '') rowsByEmail.set(email, (rowsByEmail.get(email) ?? 0) + 1);
   }
+  const isDuplicate = (email: string) => (rowsByEmail.get(email) ?? 0) > 1;
 
   const invites: PlannedInvite[] = [];
+  const alreadyLoaded: AlreadyLoadedRow[] = [];
   const refused: RefusedRow[] = [];
-  for (const result of results) {
-    if (!result.ok) {
-      refused.push(result.refusal);
-      continue;
+  for (const row of rows) {
+    const { rowNumber } = row;
+    // Her address is already in the organization: nothing would be created
+    // whatever the rest of the row says, so a rerun reports her as loaded.
+    const address = emailOf(row);
+    if (address !== '' && !isDuplicate(address)) {
+      if (existing.accepted.has(address)) {
+        alreadyLoaded.push({ rowNumber, reason: 'already-joined' });
+        continue;
+      }
+      if (existing.open.has(address)) {
+        alreadyLoaded.push({ rowNumber, reason: 'already-invited' });
+        continue;
+      }
     }
-    const { email } = result.invite.payload;
-    const rowNumber = result.invite.rowNumber;
-    if ((rowsByEmail.get(email) ?? 0) > 1) refused.push({ rowNumber, reason: 'duplicate-in-file' });
-    else if (existing.accepted.has(email)) refused.push({ rowNumber, reason: 'already-joined' });
-    else if (existing.open.has(email)) refused.push({ rowNumber, reason: 'already-invited' });
-    else invites.push(result.invite);
+    const result = planRow(row, columns, systemFields);
+    if (!result.ok) refused.push(result.refusal);
+    else if (isDuplicate(result.invite.payload.email)) {
+      refused.push({ rowNumber, reason: 'duplicate-in-file' });
+    } else invites.push(result.invite);
   }
-  return { rowCount: rows.length, invites, refused };
+  return { rowCount: rows.length, invites, alreadyLoaded, refused };
 }

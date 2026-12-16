@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { parseMappingFile, resolveMapping, type CallerPermissions } from './mapping';
+import {
+  fileHeaderFor,
+  headerKey,
+  ignoredHeaders,
+  parseMappingFile,
+  resolveMapping,
+  type CallerPermissions,
+} from './mapping';
 import { EVERY_PERMISSION, PHONE, TEST_LAYOUT } from './testing';
 
 const HEADERS = ['Nom', 'Cognoms', 'Correu', 'Talla', 'Notes'];
@@ -22,16 +29,15 @@ describe('resolveMapping', () => {
     ).toEqual(['first_name', 'last_name', 'email', 'clothing_size']);
   });
 
-  it('stops on a column the mapping does not name, and on a named column the file lacks', () => {
+  it('stops on a column the mapping does not name', () => {
     const { problems } = resolveMapping(
       MAPPING,
-      ['Nom', 'Cognoms', 'Correu', 'Talla', 'Telèfon'],
+      ['Nom', 'Cognoms', 'Correu', 'Talla', 'Notes', 'Telèfon'],
       TEST_LAYOUT,
       EVERY_PERMISSION,
     );
     expect(problems.map((problem) => [problem.code, problem.subject])).toEqual([
       ['unknown-column', 'Telèfon'],
-      ['missing-column', 'Notes'],
     ]);
   });
 
@@ -93,5 +99,78 @@ describe('resolveMapping', () => {
   it('refuses a mapping file with an unknown target', () => {
     expect(() => parseMappingFile({ columns: { Nom: 'first' } })).toThrow();
     expect(() => parseMappingFile({ columns: {}, extra: true })).toThrow();
+  });
+});
+
+describe('column names as the club writes them', () => {
+  const mapping = parseMappingFile({
+    columns: {
+      Nombre: 'first_name',
+      Apellido: 'last_name',
+      'Correo electronico': 'email',
+      Nacionalidad: { field: 'clothing_size' },
+      'Respondió encuesta necesidades?': 'ignore',
+    },
+  });
+
+  it('match with or without accents, in any case, with extra or trailing spaces', () => {
+    const headers = [
+      'NOMBRE',
+      ' apellido',
+      'Correo   electrónico',
+      'Nacionalidad ',
+      'respondio encuesta necesidades? ',
+    ];
+    const { columns, problems, skipped } = resolveMapping(
+      mapping,
+      headers,
+      TEST_LAYOUT,
+      EVERY_PERMISSION,
+    );
+    expect(problems).toEqual([]);
+    expect(skipped).toEqual([]);
+    expect(columns.map((column) => column.header)).toEqual(headers.slice(0, 4));
+    expect(ignoredHeaders(mapping, headers)).toEqual(['respondio encuesta necesidades? ']);
+    expect(fileHeaderFor(mapping, headers, 'email')).toBe('Correo   electrónico');
+  });
+
+  it('match through invisible characters', () => {
+    expect(headerKey('\uFEFFCorreo electrónico\u200B')).toBe(headerKey('correo electronico'));
+  });
+
+  it('skips a mapped answer, entity or ignored column the file lacks, and says which', () => {
+    const withEntity = parseMappingFile({
+      columns: { ...mapping.columns, Entitat: 'reference_entity' },
+    });
+    const { problems, skipped, columns } = resolveMapping(
+      withEntity,
+      ['Nombre', 'Apellido', 'Correo electrónico'],
+      TEST_LAYOUT,
+      EVERY_PERMISSION,
+    );
+    expect(problems).toEqual([]);
+    expect(skipped).toEqual([{ header: 'Nacionalidad' }, { header: 'Entitat' }]);
+    expect(columns).toHaveLength(3);
+  });
+
+  it('still stops when her address or a name column is missing, once per column', () => {
+    const { problems } = resolveMapping(
+      mapping,
+      ['Nombre', 'Nacionalidad'],
+      TEST_LAYOUT,
+      EVERY_PERMISSION,
+    );
+    expect(problems.map((problem) => [problem.code, problem.subject])).toEqual([
+      ['missing-column', 'Apellido'],
+      ['missing-column', 'Correo electronico'],
+    ]);
+  });
+
+  it('refuses a mapping that names one column twice', () => {
+    expect(() =>
+      parseMappingFile({
+        columns: { 'Correo electronico': 'email', 'correo electrónico ': 'ignore' },
+      }),
+    ).toThrow('name the same column');
   });
 });

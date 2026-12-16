@@ -21,14 +21,18 @@ export interface SheetRow {
   /** Its cells by column name. */
   readonly cells: ReadonlyMap<string, Cell>;
   /**
-   * A cell is filled past the last named column: usually a separator inside an
-   * unquoted CSV cell, which shifts every cell after it. The row is refused.
+   * A cell is filled past the last column of the header line: usually a
+   * separator inside an unquoted CSV cell, which shifts every cell after it.
+   * The row is refused.
    */
   readonly hasCellsPastLastColumn: boolean;
 }
 
 export interface Sheet {
-  /** The column names, trimmed, in file order. */
+  /**
+   * The column names, trimmed, in file order. A column without a heading that
+   * holds data is named by its position, "(column 10)".
+   */
   readonly headers: readonly string[];
   /** Every row with at least one cell filled. */
   readonly rows: readonly SheetRow[];
@@ -38,17 +42,31 @@ function isEmptyCell(cell: Cell): boolean {
   return cell === null || (typeof cell === 'string' && cell.trim() === '');
 }
 
+/** The name a column without a heading gets: its position, counted from 1 ("(column 10)"). */
+export function headerlessColumnName(position: number): string {
+  return `(column ${position})`;
+}
+
 function sheetFrom(headerCells: readonly Cell[], bodyRows: readonly (readonly Cell[])[]) {
-  const headers = headerCells.map((cell) => (cell === null ? '' : String(cell).trim()));
-  // Trailing empty header cells are Excel's formatting: they name no column.
-  while (headers.length > 0 && headers[headers.length - 1] === '') headers.pop();
+  const headings = headerCells.map((cell) => (cell === null ? '' : String(cell).trim()));
+  const hasData = (column: number) => bodyRows.some((cells) => !isEmptyCell(cells[column] ?? null));
+  // A column the header line holds but leaves without a heading: dropped when
+  // every cell below is empty too (Excel's formatting, or a trailing separator),
+  // and named by its position when it holds data, so the mapping can name it
+  // ("ignore" it) and the load never guesses what it means.
+  const columns = headings.flatMap((heading, index) => {
+    if (heading !== '') return [{ header: heading, index }];
+    return hasData(index) ? [{ header: headerlessColumnName(index + 1), index }] : [];
+  });
+  const headers = columns.map((column) => column.header);
   const rows: SheetRow[] = [];
   bodyRows.forEach((cells, index) => {
     if (cells.every(isEmptyCell)) return;
     rows.push({
       rowNumber: index + 2,
-      cells: new Map(headers.map((header, column) => [header, cells[column] ?? null] as const)),
-      hasCellsPastLastColumn: cells.slice(headers.length).some((cell) => !isEmptyCell(cell)),
+      cells: new Map(columns.map(({ header, index: at }) => [header, cells[at] ?? null] as const)),
+      // Cells past the header line's own width: usually a separator inside an unquoted cell.
+      hasCellsPastLastColumn: cells.slice(headings.length).some((cell) => !isEmptyCell(cell)),
     });
   });
   return { headers, rows };

@@ -117,10 +117,46 @@ describe('planImport', () => {
       { rowNumber: 6, reason: 'outside-choices', column: 'Talla' },
       { rowNumber: 7, reason: 'follow-up-without-its-answer', column: 'Quants' },
       { rowNumber: 8, reason: 'outside-choices', column: 'Temporades' },
-      { rowNumber: 9, reason: 'already-invited' },
-      { rowNumber: 10, reason: 'already-joined' },
       { rowNumber: 11, reason: 'cells-past-last-column' },
     ]);
+    expect(plan.alreadyLoaded).toEqual([
+      { rowNumber: 9, reason: 'already-invited' },
+      { rowNumber: 10, reason: 'already-joined' },
+    ]);
     expect(plan.rowCount).toBe(10);
+  });
+});
+
+describe('planImport on a rerun', () => {
+  it('cleans invisible characters out of her address before checking and sending it', () => {
+    const plan = planImport(
+      [testRow(2, { Nom: 'A', Cognoms: 'B', Correu: '\uFEFFAina@Example.com\u200B' })],
+      columns,
+      TEST_SYSTEM_FIELDS,
+      NONE,
+    );
+    expect(plan.refused).toEqual([]);
+    expect(plan.invites[0]?.payload.email).toBe('aina@example.com');
+  });
+
+  it('counts players already loaded apart from the refusals, whatever else the row says', () => {
+    const plan = planImport(
+      [
+        testRow(2, { Nom: 'A', Cognoms: 'B', Correu: 'loaded@example.com' }),
+        // Already loaded and an answer that would be refused: still "already loaded".
+        testRow(3, { Nom: 'A', Cognoms: 'B', Correu: 'Joined@example.com\u200B', Talla: 'XXXL' }),
+        testRow(4, { Nom: 'A', Cognoms: 'B', Correu: 'new@example.com' }),
+        testRow(5, { Nom: 'A', Cognoms: 'B', Correu: 'new.bad@example.com', Talla: 'XXXL' }),
+      ],
+      columns,
+      TEST_SYSTEM_FIELDS,
+      { open: new Set(['loaded@example.com']), accepted: new Set(['joined@example.com']) },
+    );
+    expect(plan.invites.map((invite) => invite.rowNumber)).toEqual([4]);
+    expect(plan.alreadyLoaded).toEqual([
+      { rowNumber: 2, reason: 'already-invited' },
+      { rowNumber: 3, reason: 'already-joined' },
+    ]);
+    expect(plan.refused).toEqual([{ rowNumber: 5, reason: 'outside-choices', column: 'Talla' }]);
   });
 });

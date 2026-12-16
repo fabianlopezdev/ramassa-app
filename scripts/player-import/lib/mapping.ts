@@ -16,6 +16,7 @@ import {
   type ProfileField,
   type ProfileLayout,
 } from '@ramassa/shared/intake-builder';
+import { withoutInvisibleCharacters } from './emails';
 
 export const IDENTITY_TARGETS = ['first_name', 'last_name', 'email'] as const;
 export const INVITATION_TARGETS = ['reference_entity', 'season_number'] as const;
@@ -109,6 +110,15 @@ export interface MappingProblem {
   readonly detail: string;
 }
 
+/**
+ * A mapped column the file does not have, left out of this load: an answer,
+ * her entity or her season count. A new file may carry only some columns.
+ */
+export interface SkippedColumn {
+  /** The column as the mapping names it. */
+  readonly header: string;
+}
+
 /** What the signed-in team member may do, read once before the plan. */
 export interface CallerPermissions {
   readonly invite: boolean;
@@ -150,8 +160,21 @@ const FIELDS_WITH_OWN_TARGET: Readonly<Record<string, string>> = {
   reference_entity: 'reference_entity',
 };
 
-function normalizedHeader(header: string): string {
-  return header.trim().toLocaleLowerCase('ca');
+const COMBINING_MARKS = /[\u0300-\u036f]/g;
+
+/**
+ * A column name as matched: without invisible characters and accents, spaces
+ * collapsed and trimmed, lowercased. So "Correo electrónico", "correo
+ * electronico" and "Nacionalidad " (with its trailing space) all match the
+ * mapping's "Correo electronico" and "Nacionalidad".
+ */
+export function headerKey(header: string): string {
+  return withoutInvisibleCharacters(header)
+    .normalize('NFD')
+    .replace(COMBINING_MARKS, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase('ca');
 }
 
 /** The mapping file as JSON, checked: a mistake names the column it is in. */
@@ -162,6 +185,15 @@ export function parseMappingFile(raw: unknown): MappingFile {
     Object.keys(raw).some((key) => key !== 'columns')
   ) {
     throw new Error('the mapping file is {"columns": {"<column name>": <target>, ...}}');
+  }
+  // Two names that match the same column once accents, case and spaces are set aside.
+  const namesByKey = new Map<string, string>();
+  for (const header of Object.keys(raw.columns)) {
+    const earlier = namesByKey.get(headerKey(header));
+    if (earlier !== undefined) {
+      throw new Error(`columns "${earlier}" and "${header}" name the same column`);
+    }
+    namesByKey.set(headerKey(header), header);
   }
   return {
     columns: Object.fromEntries(
@@ -190,19 +222,24 @@ export function resolveMapping(
   headers: readonly string[],
   layout: ProfileLayout,
   permissions: CallerPermissions,
-): { readonly columns: readonly ResolvedColumn[]; readonly problems: readonly MappingProblem[] } {
+): {
+  readonly columns: readonly ResolvedColumn[];
+  readonly problems: readonly MappingProblem[];
+  readonly skipped: readonly SkippedColumn[];
+} {
   const problems: MappingProblem[] = [];
   const columns: ResolvedColumn[] = [];
+  const skipped: SkippedColumn[] = [];
   const mappedByHeader = new Map(
     Object.entries(mapping.columns).map(([header, target]) => [
-      normalizedHeader(header),
+      headerKey(header),
       { header, target },
     ]),
   );
-  const fileHeaders = new Set(headers.map(normalizedHeader));
+  const fileHeaders = new Set(headers.map(headerKey));
 
   for (const header of headers) {
-    if (!mappedByHeader.has(normalizedHeader(header))) {
+    if (!mappedByHeader.has(headerKey(header))) {
       problems.push({
         code: 'unknown-column',
         subject: header,
@@ -211,13 +248,21 @@ export function resolveMapping(
       });
     }
   }
-  for (const { header } of mappedByHeader.values()) {
-    if (!fileHeaders.has(normalizedHeader(header))) {
+  // A mapped column the file lacks: her address and names stop the load; an
+  // answer, her entity or her season count is left out of this load (a new
+  // file may carry only some columns); an ignored column changes nothing.
+  const missingRequired = new Set<string>();
+  for (const { header, target } of mappedByHeader.values()) {
+    if (fileHeaders.has(headerKey(header)) || target === 'ignore') continue;
+    if (typeof target === 'string' && (IDENTITY_TARGETS as readonly string[]).includes(target)) {
+      missingRequired.add(target);
       problems.push({
         code: 'missing-column',
         subject: header,
-        detail: 'the mapping names a column the file does not have',
+        detail: `the file has no column "${header}", and every row needs ${target}`,
       });
+    } else {
+      skipped.push({ header });
     }
   }
 
@@ -237,7 +282,7 @@ export function resolveMapping(
   };
 
   for (const header of headers) {
-    const entry = mappedByHeader.get(normalizedHeader(header));
+    const entry = mappedByHeader.get(headerKey(header));
     if (entry === undefined || entry.target === 'ignore') continue;
     const { target } = entry;
     if (typeof target === 'string') {
@@ -301,7 +346,8 @@ export function resolveMapping(
   }
 
   for (const target of IDENTITY_TARGETS) {
-    if (!usedTargets.has(target)) {
+    // Already reported as its missing column.
+    if (!usedTargets.has(target) && !missingRequired.has(target)) {
       problems.push({ code: 'missing-target', subject: target, detail: 'no column loads it' });
     }
   }
@@ -312,7 +358,7 @@ export function resolveMapping(
       detail: 'inviting needs participants.invite',
     });
   }
-  return { columns, problems };
+  return { columns, problems, skipped };
 }
 
 /**
@@ -335,4 +381,26 @@ export function extraPermissionsOf(layout: ProfileLayout): readonly string[] {
       layout.fields.flatMap((field) => (field.readPermission ? [field.readPermission] : [])),
     ),
   ];
+}
+
+/** The file's column the mapping loads as `target` ("email"), matched as `resolveMapping` does. */
+export function fileHeaderFor(
+  mapping: MappingFile,
+  headers: readonly string[],
+  target: IdentityTarget,
+): string | undefined {
+  const mappedKeys = Object.entries(mapping.columns)
+    .filter(([, mapped]) => mapped === target)
+    .map(([name]) => headerKey(name));
+  return headers.find((header) => mappedKeys.includes(headerKey(header)));
+}
+
+/** The file's columns the mapping sets to "ignore". */
+export function ignoredHeaders(mapping: MappingFile, headers: readonly string[]): string[] {
+  const ignoredKeys = new Set(
+    Object.entries(mapping.columns)
+      .filter(([, mapped]) => mapped === 'ignore')
+      .map(([name]) => headerKey(name)),
+  );
+  return headers.filter((header) => ignoredKeys.has(headerKey(header)));
 }
