@@ -1,0 +1,14 @@
+{
+  "columns": {
+    "Nombre": "first_name",
+    "Apellido": "last_name",
+    "Correo electronico": "email",
+    "Nacionalidad": { "field": "nationality" },
+    "DNI/NIE/PASAPORTE": "ignore",
+    "fecha de nacimiento": "ignore",
+    "Autorizació entregada?": "ignore",
+    "Activa": "ignore",
+    "Respondió encuesta necesidades?": "ignore",
+    "(column 10)": "ignore"
+  }
+}
