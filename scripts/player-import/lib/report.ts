@@ -16,6 +16,7 @@ const REFUSAL_TEXT: Readonly<Record<RowRefusal, string>> = {
   'bad-email': 'no valid email address',
   'missing-name': 'first name or last name missing',
   'duplicate-in-file': 'the same address is on more than one row',
+  'unknown-language': 'a language the mapping does not name (add it under "values")',
   'outside-choices': "a value outside the question's choices",
   'invalid-value': 'a value the question does not accept',
   'follow-up-without-its-answer': 'a follow-up answer without the answer that opens it',
@@ -45,6 +46,11 @@ export function rowRanges(rowNumbers: readonly number[]): string {
 }
 
 function columnTarget(column: ResolvedColumn, isSeasonal: (fieldId: string) => boolean): string {
+  if (column.kind === 'language') {
+    return column.emptyLanguage === null
+      ? column.target
+      : `${column.target} (empty cell: ${column.emptyLanguage})`;
+  }
   if (column.kind !== 'field') return column.target;
   const { field } = column;
   const name = field.systemKey ?? field.id;
@@ -69,16 +75,21 @@ export function mappingLines(
   const seasonal = seasonalFieldIds(layout);
   return [
     'Columns:',
-    ...columns.map(
-      (column) => `  "${column.header}" -> ${columnTarget(column, (id) => seasonal.has(id))}`,
-    ),
+    ...columns
+      // A language column the file lacks is told by `skippedColumnLines`.
+      .filter((column) => !(column.kind === 'language' && column.absent))
+      .map((column) => `  "${column.header}" -> ${columnTarget(column, (id) => seasonal.has(id))}`),
     ...ignored.map((header) => `  "${header}" -> not loaded`),
   ];
 }
 
 /** One line per mapped column the file does not have: left out of this load. */
 export function skippedColumnLines(skipped: readonly SkippedColumn[]): string[] {
-  return skipped.map(({ header }) => `  column "${header}" is not in this file, not prefilled`);
+  return skipped.map(({ header, everyRowGets }) =>
+    everyRowGets === undefined
+      ? `  column "${header}" is not in this file, not prefilled`
+      : `  column "${header}" is not in this file, every row gets language "${everyRowGets}"`,
+  );
 }
 
 /** What `--emails` kept: counts, and the listed addresses the file lacks, masked. */

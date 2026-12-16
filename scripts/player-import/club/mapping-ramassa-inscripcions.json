@@ -9,6 +9,18 @@
     "Autorizació entregada?": "ignore",
     "Activa": "ignore",
     "Respondió encuesta necesidades?": "ignore",
-    "(column 10)": "ignore"
+    "(column 10)": {
+      "target": "preferred_language",
+      "values": {
+        "SPA": "es",
+        "SP": "es",
+        "ENG": "en",
+        "FRA": "fr",
+        "ARAB": "ar",
+        "CAT": "ca",
+        "FARSI": "fa"
+      },
+      "empty": "es"
+    }
   }
 }

@@ -11,6 +11,7 @@
  * answers by field, saved by the database with the invitation.
  */
 
+import { isSupportedLanguage } from '@ramassa/shared/i18n/languages';
 import type { CustomAnswerValue, SystemFieldIndex } from '@ramassa/shared/intake-builder';
 import { appFormField } from '@ramassa/shared/intake-builder';
 import {
@@ -18,15 +19,16 @@ import {
   createParticipantInviteSchema,
 } from '@ramassa/shared/schemas';
 import { cellAnswer, seasonNumber, textOf, type CellRefusal } from './cell-values';
-import { normalizedEmail } from './emails';
+import { normalizedEmail, withoutInvisibleCharacters } from './emails';
 import type { ResolvedColumn } from './mapping';
-import type { SheetRow } from './read-sheet';
+import type { Cell, SheetRow } from './read-sheet';
 
 export type RowRefusal =
   | 'cells-past-last-column'
   | 'bad-email'
   | 'missing-name'
   | 'duplicate-in-file'
+  | 'unknown-language'
   | CellRefusal
   | 'follow-up-without-its-answer';
 
@@ -39,6 +41,8 @@ export interface InvitePayload {
   readonly referral_id: null;
   readonly is_test_account: false;
   readonly season_number?: string;
+  /** Her app language, which her download email follows too. Absent: the organization's default. */
+  readonly preferred_language?: string;
   readonly answers: Readonly<Record<string, CustomAnswerValue>>;
 }
 
@@ -86,6 +90,23 @@ type RowResult =
 
 function cellOf(row: SheetRow, header: string) {
   return row.cells.get(header) ?? null;
+}
+
+type LanguageColumn = Extract<ResolvedColumn, { kind: 'language' }>;
+
+/**
+ * Her language as the file says it: the mapping's word for it, or a code the
+ * app has. An empty cell (or no column) gets the mapping's `empty`. Anything
+ * else is refused: the loader never guesses a language.
+ */
+export function languageOf(
+  cell: Cell,
+  column: LanguageColumn,
+): { readonly ok: true; readonly code: string | null } | { readonly ok: false } {
+  const text = withoutInvisibleCharacters(textOf(cell)).trim().toLocaleLowerCase('ca');
+  if (text === '') return { ok: true, code: column.emptyLanguage };
+  const code = column.values.get(text) ?? text;
+  return isSupportedLanguage(code) ? { ok: true, code } : { ok: false };
 }
 
 function planRow(
@@ -146,6 +167,17 @@ function planRow(
     if (!opens) return refuse('follow-up-without-its-answer', column.header);
   }
 
+  let language: string | null = null;
+  const languageColumn = columns.find((each): each is LanguageColumn => each.kind === 'language');
+  if (languageColumn !== undefined) {
+    const answer = languageOf(
+      languageColumn.absent ? null : cellOf(row, languageColumn.header),
+      languageColumn,
+    );
+    if (!answer.ok) return refuse('unknown-language', languageColumn.header);
+    language = answer.code;
+  }
+
   let season: string | undefined;
   const seasonColumn = invitation('season_number');
   if (seasonColumn !== undefined) {
@@ -174,6 +206,7 @@ function planRow(
         referral_id: null,
         is_test_account: false,
         ...(season === undefined ? {} : { season_number: season }),
+        ...(language === null ? {} : { preferred_language: language }),
         answers: allAnswers,
       },
       answerCount: Object.keys(allAnswers).length,

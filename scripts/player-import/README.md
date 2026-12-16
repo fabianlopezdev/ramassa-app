@@ -39,7 +39,7 @@ The load creates the invitations and sends no email. Her first download email, a
 through the dashboard: the participants table, "Torna a enviar el correu" (RAPP-1078). A paper
 signature is recorded with "Registra la signatura en paper" on her row.
 
-Why the club mapping loads only her names, her address and her nationality:
+Why the club mapping loads only her names, her address, her nationality and her language:
 
 - `fecha de nacimiento` is ignored because the club's sheet mixes day/month and month/day. A wrong
   date would count as answered, so her onboarding would never ask it again.
@@ -47,8 +47,13 @@ Why the club mapping loads only her names, her address and her nationality:
   `private.apply_document_rule` drops a document number saved without a type
   (`supabase/migrations/20261025192642_profile_writers_write_field_answers.sql`). Mapping it would
   only pretend to load it.
-- The sheet's tenth column has no heading. The tool names it `(column 10)` and the mapping ignores
-  it.
+- The sheet's tenth column (column J) has no heading and holds her language. The tool names it
+  `(column 10)` and the mapping turns the club's words into the app's codes (`SPA` and `SP` to `es`,
+  `ENG` to `en`, `FRA` to `fr`, `ARAB` to `ar`, `CAT` to `ca`, `FARSI` to `fa`, any case). The club's
+  rule is to take what the sheet says and never infer it, and Spanish when it says nothing, so an
+  empty cell (or a file without the column) gets `es`. A word not in that list refuses the row.
+  Her download email follows this language: the dashboard resend takes the language stored on her
+  account, then her profile's language, then Spanish.
 
 ## Commands
 
@@ -140,6 +145,12 @@ heading but with data is named by its position, `(column 10)`.
 
 - `first_name`, `last_name`, `email` are required. `reference_entity` is her entity, `season_number`
   her season count (1 to 5).
+- `preferred_language` is her app language, which her download email follows too. A cell must hold
+  one of the app's codes (`ca`, `es`, `en`, `fr`, `ar`, `fa`) unless the object form
+  `{ "target": "preferred_language", "values": { "SPA": "es" }, "empty": "es" }` translates the
+  club's words (any case). `empty` is the code an empty cell, or a file without the column, gets.
+  Without it an empty cell sends no language and her profile keeps the organization's default
+  (`ca` unless the organization locks another). Any other value refuses the row.
 - `{ "field": ... }` is her answer to one question, by its key (`clothing_size`, `date_of_birth`,
   `phone`...) or, for a question the club created, by its id. The dry run lists every mapped question
   with its type and privacy level.
